@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 
-use std::net::IpAddr;
+use std::net::{IpAddr, Ipv4Addr};
 
-use netlink_packet_core::{DefaultNla, Emitable, NLA_F_NESTED, Nla, ParseableParametrized};
+use netlink_packet_core::{
+    DefaultNla, Emitable, Nla, ParseableParametrized, NLA_F_NESTED,
+};
 
 use crate::{
     conntrack::{
@@ -450,20 +452,33 @@ fn test_new_conntrack() {
 #[test]
 fn test_nested_in_other_conntrack_attr() {
     let raw = vec![
-        0x02, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x19, 0x80, 0x08, 0x00, 0x01, 0x00,
-        0x00, 0x01, 0x02, 0x03,
+        0x02, 0x00, 0x00, 0x00, 0x24, 0x00, 0x01, 0x80, 0x0c, 0x00, 0x01, 0x80,
+        0x08, 0x00, 0x02, 0x00, 0x7f, 0x00, 0x00, 0x01, 0x14, 0x00, 0x02, 0x80,
+        0x06, 0x00, 0x03, 0x00, 0x1f, 0x40, 0x00, 0x00, 0x05, 0x00, 0x01, 0x00,
+        0x06, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x19, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0x2a, 0x00, 0x00, 0x00,
     ];
 
-    let inner_nla = DefaultNla::new(1, vec![0x0, 0x1, 0x2, 0x3]);
-    let mut nested_buf = Vec::new();
-    inner_nla.emit(&mut nested_buf).unwrap();
+    let dst_ip = Ipv4Addr::new(127, 0, 0, 1);
+    let dst_port = 8000;
+    let flags = CTA_FILTER_F_CTA_IP_DST
+        | CTA_FILTER_F_CTA_PROTO_NUM
+        | CTA_FILTER_F_CTA_PROTO_DST_PORT;
 
-    let nla = DefaultNla::new(NLA_F_NESTED | 0x19, nested_buf);
-    let attributes = vec![ConntrackAttribute::Other(nla)];
+    let attributes = vec![
+        ConntrackAttribute::CtaTupleOrig(vec![
+            Tuple::Ip(vec![IPTuple::DestinationAddress(IpAddr::V4(dst_ip))]),
+            Tuple::Proto(vec![
+                ProtoTuple::DestinationPort(dst_port),
+                ProtoTuple::Protocol(Protocol::Tcp),
+            ]),
+        ]),
+        ConntrackAttribute::Other(build_nested_cta_filter(flags)),
+    ];
 
     let expected = NetfilterMessage::new(
         NetfilterHeader::new(NetfilterProtoFamily::IPv4, 0, 0),
-        ConntrackMessage::Delete(attributes)
+        ConntrackMessage::Delete(attributes),
     );
 
     let mut buffer = Vec::new();
@@ -478,6 +493,22 @@ fn test_nested_in_other_conntrack_attr() {
         NetfilterMessage::parse_with_param(&raw, message_type).unwrap(),
         expected
     );
+}
+
+const CTA_FILTER_ORIG_FLAGS: u16 = 1;
+const CTA_FILTER: u16 = 25;
+const CTA_FILTER_F_CTA_IP_DST: u32 = 2;
+const CTA_FILTER_F_CTA_PROTO_NUM: u32 = 8;
+const CTA_FILTER_F_CTA_PROTO_DST_PORT: u32 = 32;
+
+fn build_nested_cta_filter(flags: u32) -> DefaultNla {
+    let inner =
+        DefaultNla::new(CTA_FILTER_ORIG_FLAGS, flags.to_ne_bytes().to_vec());
+
+    let mut nested_buf = Vec::new();
+    inner.emit(&mut nested_buf).unwrap();
+
+    DefaultNla::new(NLA_F_NESTED | CTA_FILTER, nested_buf)
 }
 
 // TODO: test nftables subsystem
