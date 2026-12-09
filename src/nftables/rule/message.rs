@@ -5,7 +5,8 @@ use netlink_packet_core::{DecodeError, ErrorContext as _, Parseable};
 use crate::nftables::rule::RuleAttribute;
 use crate::nlas::parse_all_nlas;
 
-#[derive(Debug, PartialEq, Eq, Clone)]
+#[derive(Debug, PartialEq, Eq, Clone, Default)]
+#[non_exhaustive]
 pub struct RuleMessage {
     pub attributes: Vec<RuleAttribute>,
 }
