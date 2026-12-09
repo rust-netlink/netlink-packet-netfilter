@@ -5,18 +5,28 @@ use std::fmt::Debug;
 
 mod bitwise;
 mod cmp;
+mod ct;
 mod immediate;
+mod limit;
+mod log;
 mod lookup;
 mod meta;
 mod payload;
 mod register;
+mod rt;
 
 use crate::nftables::attributes::ListAttribute;
 
 pub use self::{
-    bitwise::Bitwise, cmp::Cmp, cmp::Operator, immediate::Immediate,
-    lookup::Lookup, meta::Meta, meta::MetaKey, payload::ChecksumFlags,
-    payload::ChecksumType, payload::Payload, register::Register,
+    bitwise::Bitwise, cmp::Cmp, cmp::Operator,
+    ct::ConntrackExpressionAttribute, ct::ConntrackExpressionDirection,
+    ct::ConntrackExpressionKey, immediate::Immediate,
+    limit::LimitExpressionAttribute, limit::LimitExpressionFlags,
+    limit::LimitExpressionType, log::LogExpressionAttribute,
+    log::LogExpressionFlags, log::LogExpressionLevel, lookup::Lookup,
+    meta::Meta, meta::MetaKey, payload::ChecksumFlags, payload::ChecksumType,
+    payload::Payload, register::Register, rt::RouteExpressionAttribute,
+    rt::RouteExpressionKey,
 };
 
 use netlink_packet_core::{
@@ -33,10 +43,14 @@ const NFTA_EXPR_DATA: u16 = 2;
 pub enum Expressions {
     Bitwise(Vec<Bitwise>),
     Cmp(Vec<Cmp>),
+    Conntrack(Vec<ConntrackExpressionAttribute>),
     Immediate(Vec<Immediate>),
+    Limit(Vec<LimitExpressionAttribute>),
+    Log(Vec<LogExpressionAttribute>),
     Lookup(Vec<Lookup>),
     Meta(Vec<Meta>),
     Payload(Vec<Payload>),
+    Route(Vec<RouteExpressionAttribute>),
     Unknown(Vec<DefaultNla>),
     Other {
         expression_type: String,
@@ -60,10 +74,14 @@ impl From<Expressions> for ListAttribute<ExpressionAttribute> {
         let name = match &ex {
             Expressions::Bitwise(_) => Some("bitwise"),
             Expressions::Cmp(_) => Some("cmp"),
+            Expressions::Conntrack(_) => Some("ct"),
             Expressions::Immediate(_) => Some("immediate"),
+            Expressions::Limit(_) => Some("limit"),
+            Expressions::Log(_) => Some("log"),
             Expressions::Lookup(_) => Some("lookup"),
             Expressions::Meta(_) => Some("meta"),
             Expressions::Payload(_) => Some("payload"),
+            Expressions::Route(_) => Some("rt"),
             Expressions::Unknown(_) => None,
             Expressions::Other {
                 ref expression_type,
@@ -86,10 +104,14 @@ impl Emitable for Expressions {
         match self {
             Self::Bitwise(attrs) => attrs.as_slice().emit(out)?,
             Self::Cmp(attrs) => attrs.as_slice().emit(out)?,
+            Self::Conntrack(attrs) => attrs.as_slice().emit(out)?,
             Self::Immediate(attrs) => attrs.as_slice().emit(out)?,
+            Self::Limit(attrs) => attrs.as_slice().emit(out)?,
+            Self::Log(attrs) => attrs.as_slice().emit(out)?,
             Self::Lookup(attrs) => attrs.as_slice().emit(out)?,
             Self::Meta(attrs) => attrs.as_slice().emit(out)?,
             Self::Payload(attrs) => attrs.as_slice().emit(out)?,
+            Self::Route(attrs) => attrs.as_slice().emit(out)?,
             Self::Unknown(attrs) => attrs.as_slice().emit(out)?,
             Self::Other { attributes, .. } => {
                 attributes.as_slice().emit(out)?
@@ -130,12 +152,33 @@ impl<T: AsRef<[u8]> + ?Sized + Debug> ParseableParametrized<T, Option<String>>
                     }
                     Self::Cmp(nlas)
                 }
+                "ct" => {
+                    let mut nlas = vec![];
+                    for nla in NlasIterator::new(buf)? {
+                        nlas.push(ConntrackExpressionAttribute::parse(&nla)?);
+                    }
+                    Self::Conntrack(nlas)
+                }
                 "immediate" => {
                     let mut nlas = vec![];
                     for nla in NlasIterator::new(buf)? {
                         nlas.push(Immediate::parse(&nla)?);
                     }
                     Self::Immediate(nlas)
+                }
+                "limit" => {
+                    let mut nlas = vec![];
+                    for nla in NlasIterator::new(buf)? {
+                        nlas.push(LimitExpressionAttribute::parse(&nla)?);
+                    }
+                    Self::Limit(nlas)
+                }
+                "log" => {
+                    let mut nlas = vec![];
+                    for nla in NlasIterator::new(buf)? {
+                        nlas.push(LogExpressionAttribute::parse(&nla)?);
+                    }
+                    Self::Log(nlas)
                 }
                 "lookup" => {
                     let mut nlas = vec![];
@@ -157,6 +200,13 @@ impl<T: AsRef<[u8]> + ?Sized + Debug> ParseableParametrized<T, Option<String>>
                         nlas.push(Payload::parse(&nla)?);
                     }
                     Self::Payload(nlas)
+                }
+                "rt" => {
+                    let mut nlas = vec![];
+                    for nla in NlasIterator::new(buf)? {
+                        nlas.push(RouteExpressionAttribute::parse(&nla)?);
+                    }
+                    Self::Route(nlas)
                 }
                 name => {
                     let mut nlas = vec![];

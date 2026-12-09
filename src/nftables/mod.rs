@@ -15,9 +15,14 @@ mod table;
 
 pub use self::{
     attributes::{
-        Bitwise, ChecksumFlags, ChecksumType, Cmp, DataAttribute,
-        ExpressionAttribute, Expressions, Immediate, ListAttribute, Lookup,
-        Meta, MetaKey, Operator, Payload, Register, Verdict, VerdictAttribute,
+        Bitwise, ChecksumFlags, ChecksumType, Cmp,
+        ConntrackExpressionAttribute, ConntrackExpressionDirection,
+        ConntrackExpressionKey, DataAttribute, ExpressionAttribute,
+        Expressions, Immediate, LimitExpressionAttribute, LimitExpressionFlags,
+        LimitExpressionType, ListAttribute, LogExpressionAttribute,
+        LogExpressionFlags, LogExpressionLevel, Lookup, Meta, MetaKey,
+        Operator, Payload, Register, RouteExpressionAttribute,
+        RouteExpressionKey, Verdict, VerdictAttribute,
     },
     chain::{
         ChainAttribute, ChainFlags, ChainMessage, DevHookNumber, Hook,
