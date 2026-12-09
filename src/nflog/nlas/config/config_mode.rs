@@ -93,6 +93,14 @@ impl ConfigMode {
         Self::new(copy_range, CopyMode::Packet)
     }
 
+    pub const fn copy_range(&self) -> u32 {
+        self.copy_range
+    }
+
+    pub const fn copy_mode(&self) -> CopyMode {
+        self.copy_mode
+    }
+
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
         let (raw, _) =
             ConfigModeBuffer::ref_from_prefix(payload).map_err(|_| {
@@ -127,5 +135,22 @@ impl Nla for ConfigMode {
         let raw = ConfigModeBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn constructor_and_accessors_round_trip() {
+        let mode = ConfigMode::new_packet(128);
+        let mut buffer = Vec::new();
+
+        mode.emit_value(&mut buffer).unwrap();
+
+        assert_eq!(mode.copy_range(), 128);
+        assert_eq!(mode.copy_mode(), CopyMode::Packet);
+        assert_eq!(ConfigMode::parse(&buffer).unwrap(), mode);
     }
 }

@@ -32,6 +32,18 @@ pub struct TimeStamp {
 }
 
 impl TimeStamp {
+    pub const fn new(sec: u64, usec: u64) -> Self {
+        Self { sec, usec }
+    }
+
+    pub const fn sec(&self) -> u64 {
+        self.sec
+    }
+
+    pub const fn usec(&self) -> u64 {
+        self.usec
+    }
+
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
         let (raw, _) =
             TimeStampBuffer::ref_from_prefix(payload).map_err(|_| {
@@ -65,5 +77,22 @@ impl Nla for TimeStamp {
         let raw = TimeStampBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn constructor_and_accessors_round_trip() {
+        let timestamp = TimeStamp::new(1_700_000_000, 123_456);
+        let mut buffer = Vec::new();
+
+        timestamp.emit_value(&mut buffer).unwrap();
+
+        assert_eq!(timestamp.sec(), 1_700_000_000);
+        assert_eq!(timestamp.usec(), 123_456);
+        assert_eq!(TimeStamp::parse(&buffer).unwrap(), timestamp);
     }
 }

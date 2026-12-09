@@ -16,6 +16,10 @@ impl Timeout {
     pub fn new(hundredth: u32) -> Self {
         Self { hundredth }
     }
+
+    pub const fn hundredths(&self) -> u32 {
+        self.hundredth
+    }
 }
 
 impl From<Duration> for Timeout {
@@ -34,5 +38,18 @@ impl Nla for Timeout {
     fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
         append_u32_be(out, self.hundredth);
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn constructor_and_accessor() {
+        let timeout = Timeout::new(250);
+
+        assert_eq!(timeout.hundredths(), 250);
+        assert_eq!(timeout, Duration::from_millis(2500).into());
     }
 }

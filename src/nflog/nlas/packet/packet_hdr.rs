@@ -33,6 +33,18 @@ pub struct PacketHdr {
 }
 
 impl PacketHdr {
+    pub const fn new(hw_protocol: u16, hook: u8) -> Self {
+        Self { hw_protocol, hook }
+    }
+
+    pub const fn hw_protocol(&self) -> u16 {
+        self.hw_protocol
+    }
+
+    pub const fn hook(&self) -> u8 {
+        self.hook
+    }
+
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
         let (raw, _) =
             PacketHdrBuffer::ref_from_prefix(payload).map_err(|_| {
@@ -67,5 +79,22 @@ impl Nla for PacketHdr {
         let raw = PacketHdrBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn constructor_and_accessors_round_trip() {
+        let header = PacketHdr::new(0x0800, 1);
+        let mut buffer = Vec::new();
+
+        header.emit_value(&mut buffer).unwrap();
+
+        assert_eq!(header.hw_protocol(), 0x0800);
+        assert_eq!(header.hook(), 1);
+        assert_eq!(PacketHdr::parse(&buffer).unwrap(), header);
     }
 }

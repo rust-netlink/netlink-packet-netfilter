@@ -31,6 +31,10 @@ pub struct TCPFlags {
 }
 
 impl TCPFlags {
+    pub const fn new(flags: u8, mask: u8) -> Self {
+        Self { flags, mask }
+    }
+
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
         let (raw, _) =
             TCPFlagsBuffer::ref_from_prefix(payload).map_err(|_| {
@@ -60,5 +64,20 @@ impl Emitable for TCPFlags {
         let raw = TCPFlagsBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn constructor_round_trips() {
+        let flags = TCPFlags::new(0x12, 0x34);
+        let mut buffer = Vec::new();
+
+        flags.emit_value(&mut buffer).unwrap();
+
+        assert_eq!(TCPFlags::parse(&buffer).unwrap(), flags);
     }
 }
