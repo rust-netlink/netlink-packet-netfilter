@@ -23,7 +23,7 @@ const NFULNL_COPY_PACKET: u8 = libc::NFULNL_COPY_PACKET as u8;
     Unaligned,
 )]
 #[repr(C, packed)]
-pub struct ConfigModeBuffer {
+pub(crate) struct ConfigModeBuffer {
     copy_range: u32,
     copy_mode: u8,
     _pad: [u8; 1],

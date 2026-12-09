@@ -7,8 +7,5 @@ pub use self::{
     config::{
         ConfigCmd, ConfigFlags, ConfigMode, ConfigNla, CopyMode, Timeout,
     },
-    packet::{
-        HwAddr, HwAddrBuffer, PacketHdr, PacketHdrBuffer, PacketNla, TimeStamp,
-        TimeStampBuffer,
-    },
+    packet::{HwAddr, PacketHdr, PacketNla, TimeStamp},
 };

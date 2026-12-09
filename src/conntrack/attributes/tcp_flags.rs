@@ -18,7 +18,7 @@ use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
     Unaligned,
 )]
 #[repr(C, packed)]
-pub struct TCPFlagsBuffer {
+pub(crate) struct TCPFlagsBuffer {
     flags: u8,
     mask: u8,
 }

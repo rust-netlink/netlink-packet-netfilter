@@ -20,7 +20,7 @@ const NFULA_HWADDR: u16 = libc::NFULA_HWADDR as u16;
     Unaligned,
 )]
 #[repr(C, packed)]
-pub struct HwAddrBuffer {
+pub(crate) struct HwAddrBuffer {
     hw_addr_len: u16,
     _pad: [u8; 2],
     hw_addr: [u8; 8],

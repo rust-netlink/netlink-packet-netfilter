@@ -20,7 +20,7 @@ const NFULA_PACKET_HDR: u16 = libc::NFULA_PACKET_HDR as u16;
     Unaligned,
 )]
 #[repr(C, packed)]
-pub struct PacketHdrBuffer {
+pub(crate) struct PacketHdrBuffer {
     hw_protocol: u16,
     hook: u8,
     pad: u8,

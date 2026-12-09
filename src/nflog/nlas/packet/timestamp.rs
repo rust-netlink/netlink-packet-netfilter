@@ -20,7 +20,7 @@ const NFULA_TIMESTAMP: u16 = libc::NFULA_TIMESTAMP as u16;
     Unaligned,
 )]
 #[repr(C, packed)]
-pub struct TimeStampBuffer {
+pub(crate) struct TimeStampBuffer {
     sec: u64,
     usec: u64,
 }

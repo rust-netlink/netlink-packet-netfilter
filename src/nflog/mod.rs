@@ -9,7 +9,6 @@ pub use self::{
     message::{ULogMessage, ULogMessageType},
     nlas::{
         ConfigCmd, ConfigFlags, ConfigMode, ConfigNla, CopyMode, HwAddr,
-        HwAddrBuffer, PacketHdr, PacketHdrBuffer, PacketNla, TimeStamp,
-        TimeStampBuffer, Timeout,
+        PacketHdr, PacketNla, TimeStamp, Timeout,
     },
 };

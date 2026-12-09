@@ -83,7 +83,7 @@ pub(crate) const NETFILTER_HEADER_LEN: usize = 4;
     Unaligned,
 )]
 #[repr(C, packed)]
-pub struct NetfilterHeaderBuffer {
+pub(crate) struct NetfilterHeaderBuffer {
     family: u8,
     version: u8,
     res_id: u16,
