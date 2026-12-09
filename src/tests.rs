@@ -15,6 +15,19 @@ use crate::{
     NetfilterHeader, NetfilterMessage,
 };
 
+#[test]
+fn test_message_type_and_sub_system() {
+    let message = NetfilterMessage::new(
+        NetfilterHeader::new(NetfilterProtoFamily::Unspec, 0, 0),
+        ConntrackMessage::Get(vec![]),
+    );
+    let expected_type = ((u8::from(NetfilterSubsystem::Conntrack) as u16) << 8)
+        | (u8::from(ConntrackMessageType::Get) as u16);
+
+    assert_eq!(message.sub_system(), NetfilterSubsystem::Conntrack);
+    assert_eq!(message.message_type(), expected_type);
+}
+
 // wireshark capture of nlmon against command (netlink message header removed):
 // conntrack -L
 #[test]

@@ -251,7 +251,7 @@ impl NetfilterMessage {
         }
     }
 
-    pub fn subsys(&self) -> NetfilterSubsystem {
+    pub fn sub_system(&self) -> NetfilterSubsystem {
         match self.inner {
             NetfilterMessageInner::None(_) => NetfilterSubsystem::None,
             NetfilterMessageInner::ULog(_) => NetfilterSubsystem::ULog,
@@ -263,7 +263,12 @@ impl NetfilterMessage {
         }
     }
 
-    fn message_type(&self) -> u8 {
+    pub fn message_type(&self) -> u16 {
+        ((u8::from(self.sub_system()) as u16) << 8)
+            | self.inner_message_type() as u16
+    }
+
+    fn inner_message_type(&self) -> u8 {
         match self.inner {
             NetfilterMessageInner::None(ref message) => {
                 message.message_type().into()
@@ -343,7 +348,7 @@ impl Emitable for NetfilterMessage {
 
 impl NetlinkMessagePayload for NetfilterMessage {
     fn message_type(&self) -> u16 {
-        ((u8::from(self.subsys()) as u16) << 8) | self.message_type() as u16
+        self.message_type()
     }
 }
 
