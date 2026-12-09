@@ -3,6 +3,7 @@ authors = ["Loïc Damien <loic.damien@dzamlo.ch>"]
 name = "netlink-packet-netfilter"
 version = "0.4.0"
 edition = "2018"
+rust-version = "1.77"
 
 homepage = "https://github.com/rust-netlink/netlink-packet-netfilter"
 keywords = ["netlink", "linux", "netfilter"]
