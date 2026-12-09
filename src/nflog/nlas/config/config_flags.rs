@@ -16,13 +16,6 @@ bitflags! {
     }
 }
 
-// see https://github.com/bitflags/bitflags/issues/263
-impl ConfigFlags {
-    pub fn from_bits_preserve(bits: u16) -> Self {
-        ConfigFlags::from_bits_truncate(bits)
-    }
-}
-
 impl Nla for ConfigFlags {
     fn kind(&self) -> u16 {
         NFULA_CFG_FLAGS

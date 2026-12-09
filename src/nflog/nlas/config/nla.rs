@@ -86,7 +86,7 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for ConfigNla {
                 parse_u32_be(payload)
                     .context("invalid NFULA_CFG_QTHRESH value")?,
             ),
-            NFULA_CFG_FLAGS => ConfigFlags::from_bits_preserve(
+            NFULA_CFG_FLAGS => ConfigFlags::from_bits_retain(
                 parse_u16_be(payload)
                     .context("invalid NFULA_CFG_FLAGS value")?,
             )
@@ -94,5 +94,27 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for ConfigNla {
             _ => ConfigNla::Other(DefaultNla::parse(buf)?),
         };
         Ok(nla)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unknown_config_flags_are_preserved() {
+        let mut buffer = Vec::new();
+        ConfigNla::Flags(ConfigFlags::from_bits_retain(0x8000))
+            .emit(&mut buffer)
+            .unwrap();
+        let parsed =
+            ConfigNla::parse(&NlaBuffer::new(&buffer).unwrap()).unwrap();
+
+        match parsed {
+            ConfigNla::Flags(flags) => assert_eq!(flags.bits(), 0x8000),
+            parsed => {
+                panic!("unexpected attribute: {parsed:?}", parsed = parsed)
+            }
+        }
     }
 }
