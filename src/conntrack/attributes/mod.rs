@@ -10,10 +10,10 @@ mod tcp_flags;
 mod tuple;
 
 pub use attribute::ConntrackAttribute;
-pub use iptuple::IPTuple;
+pub use iptuple::IpTuple;
 pub use protoinfo::ProtoInfo;
-pub use protoinfotcp::ProtoInfoTCP;
+pub use protoinfotcp::ProtoInfoTcp;
 pub use prototuple::{ProtoTuple, Protocol};
 pub use status::Status;
-pub use tcp_flags::TCPFlags;
+pub use tcp_flags::TcpFlags;
 pub use tuple::Tuple;

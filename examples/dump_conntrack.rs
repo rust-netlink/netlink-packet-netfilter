@@ -21,7 +21,7 @@ fn main() {
     let packet = NetlinkMessage::new(
         nl_hdr,
         NetlinkPayload::from(NetfilterMessage::new(
-            NetfilterHeader::new(NetfilterProtoFamily::IPv4, 0, 0),
+            NetfilterHeader::new(NetfilterProtoFamily::Ipv4, 0, 0),
             ConntrackMessage::Get(vec![]),
         )),
     );

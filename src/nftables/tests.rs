@@ -188,7 +188,7 @@ fn test_nft_load_examle_file() {
         0x69, 0xa4, 0x96, 0x94,
     ];
     let new_table = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::IPv6, 0, 0),
+        NetfilterHeader::new(NetfilterProtoFamily::Ipv6, 0, 0),
         NfTablesMessage::NewTable(TableMessage {
             attributes: vec![
                 TableAttribute::Name("foo_table".to_string()),
@@ -213,7 +213,7 @@ fn test_nft_load_examle_file() {
         0xff, 0xff, 0xfe, 0xd4,
     ];
     let mut hookin_chain = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::IPv6, 0, 0),
+        NetfilterHeader::new(NetfilterProtoFamily::Ipv6, 0, 0),
         NfTablesMessage::NewChain(ChainMessage {
             attributes: vec![
                 ChainAttribute::Table("foo_table".to_string()),
@@ -237,7 +237,7 @@ fn test_nft_load_examle_file() {
         0x0c, 0x00, 0x03, 0x00, 0x66, 0x6f, 0x72, 0x77, 0x61, 0x72, 0x64, 0x00,
     ];
     let mut forward_chain = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::IPv6, 0, 0),
+        NetfilterHeader::new(NetfilterProtoFamily::Ipv6, 0, 0),
         NfTablesMessage::NewChain(ChainMessage {
             attributes: vec![
                 ChainAttribute::Table("foo_table".to_string()),
@@ -263,7 +263,7 @@ fn test_nft_load_examle_file() {
         0x06, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     ];
     let mut bar_map = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::IPv6, 0, 0),
+        NetfilterHeader::new(NetfilterProtoFamily::Ipv6, 0, 0),
         NfTablesMessage::NewSet(SetMessage {
             attributes: vec![
                 SetAttribute::Table("foo_table".to_string()),
@@ -308,7 +308,7 @@ fn test_nft_load_examle_file() {
         0x61, 0x72, 0x64, 0x00,
     ];
     let mut hookin_rule = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::IPv6, 0, 0),
+        NetfilterHeader::new(NetfilterProtoFamily::Ipv6, 0, 0),
         NfTablesMessage::NewRule(RuleMessage {
             attributes: vec![
                 RuleAttribute::Table("foo_table".to_string()),
@@ -381,7 +381,7 @@ fn test_nft_load_examle_file() {
         0x66, 0x6f, 0x72, 0x77, 0x61, 0x72, 0x64, 0x00,
     ];
     let mut hookin_rule2 = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::IPv6, 0, 0),
+        NetfilterHeader::new(NetfilterProtoFamily::Ipv6, 0, 0),
         NfTablesMessage::NewRule(RuleMessage {
             attributes: vec![
                 RuleAttribute::Table("foo_table".to_string()),
@@ -466,7 +466,7 @@ fn test_nft_load_examle_file() {
         0x6e, 0x6f, 0x74, 0x72, 0x61, 0x63, 0x6b, 0x00,
     ];
     let mut forward_rule = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::IPv6, 0, 0),
+        NetfilterHeader::new(NetfilterProtoFamily::Ipv6, 0, 0),
         NfTablesMessage::NewRule(RuleMessage {
             attributes: vec![
                 RuleAttribute::Table("foo_table".to_string()),
@@ -567,7 +567,7 @@ fn test_nft_add_map_element() {
     ];
 
     let mut set_elem = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::IPv6, 0, 0),
+        NetfilterHeader::new(NetfilterProtoFamily::Ipv6, 0, 0),
         NfTablesMessage::NewSetElement(SetElementMessage {
             attributes: vec![
                 SetElementList::Table("foo_table".to_string()),

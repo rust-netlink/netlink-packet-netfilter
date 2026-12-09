@@ -4,7 +4,7 @@ mod attributes;
 mod message;
 
 pub use self::attributes::{
-    ConntrackAttribute, IPTuple, ProtoInfo, ProtoInfoTCP, ProtoTuple, Protocol,
-    Status, TCPFlags, Tuple,
+    ConntrackAttribute, IpTuple, ProtoInfo, ProtoInfoTcp, ProtoTuple, Protocol,
+    Status, TcpFlags, Tuple,
 };
 pub use self::message::{ConntrackMessage, ConntrackMessageType};

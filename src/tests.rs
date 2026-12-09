@@ -8,8 +8,8 @@ use netlink_packet_core::{
 
 use crate::{
     conntrack::{
-        ConntrackAttribute, ConntrackMessage, ConntrackMessageType, IPTuple,
-        ProtoInfo, ProtoInfoTCP, ProtoTuple, Protocol, Status, TCPFlags, Tuple,
+        ConntrackAttribute, ConntrackMessage, ConntrackMessageType, IpTuple,
+        ProtoInfo, ProtoInfoTcp, ProtoTuple, Protocol, Status, TcpFlags, Tuple,
     },
     message::{NetfilterProtoFamily, NetfilterSubsystem},
     NetfilterHeader, NetfilterMessage,
@@ -70,8 +70,8 @@ fn test_get_conntrack_tcp_ipv4() {
     ];
 
     let src_addr =
-        IPTuple::SourceAddress(IpAddr::V4("10.57.97.124".parse().unwrap()));
-    let dst_addr = IPTuple::DestinationAddress(IpAddr::V4(
+        IpTuple::SourceAddress(IpAddr::V4("10.57.97.124".parse().unwrap()));
+    let dst_addr = IpTuple::DestinationAddress(IpAddr::V4(
         "148.113.20.105".parse().unwrap(),
     ));
 
@@ -83,23 +83,23 @@ fn test_get_conntrack_tcp_ipv4() {
     let proto_tuple = Tuple::Proto(vec![proto_num, src_port, dst_port]);
 
     let proto_info = ProtoInfo::TCP(vec![
-        ProtoInfoTCP::OriginalFlags(TCPFlags {
+        ProtoInfoTcp::OriginalFlags(TcpFlags {
             flags: 10,
             mask: 10,
         }),
-        ProtoInfoTCP::ReplyFlags(TCPFlags {
+        ProtoInfoTcp::ReplyFlags(TcpFlags {
             flags: 10,
             mask: 10,
         }),
     ]);
 
     let attributes = vec![
-        ConntrackAttribute::CtaTupleOrig(vec![ip_tuple, proto_tuple]),
-        ConntrackAttribute::CtaProtoInfo(vec![proto_info]),
+        ConntrackAttribute::TupleOrig(vec![ip_tuple, proto_tuple]),
+        ConntrackAttribute::ProtoInfo(vec![proto_info]),
     ];
 
     let expected: NetfilterMessage = NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::IPv4, 0, 0),
+        NetfilterHeader::new(NetfilterProtoFamily::Ipv4, 0, 0),
         ConntrackMessage::Get(attributes),
     );
 
@@ -133,10 +133,10 @@ fn test_get_conntrack_udp_ipv6() {
         0x06, 0x00, 0x03, 0x00, 0x01, 0xbb, 0x00, 0x00,
     ];
 
-    let src_addr = IPTuple::SourceAddress(IpAddr::V6(
+    let src_addr = IpTuple::SourceAddress(IpAddr::V6(
         "2409:40c4:e8:6bc3:d1d8:1087:4fa2:68a3".parse().unwrap(),
     ));
-    let dst_addr = IPTuple::DestinationAddress(IpAddr::V6(
+    let dst_addr = IpTuple::DestinationAddress(IpAddr::V6(
         "2404:6800:4009:81d::200e".parse().unwrap(),
     ));
 
@@ -147,13 +147,11 @@ fn test_get_conntrack_udp_ipv6() {
     let ip_tuple = Tuple::Ip(vec![src_addr, dst_addr]);
     let proto_tuple = Tuple::Proto(vec![proto_num, src_port, dst_port]);
 
-    let attributes = vec![ConntrackAttribute::CtaTupleOrig(vec![
-        ip_tuple,
-        proto_tuple,
-    ])];
+    let attributes =
+        vec![ConntrackAttribute::TupleOrig(vec![ip_tuple, proto_tuple])];
 
     let expected: NetfilterMessage = NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::IPv6, 0, 0),
+        NetfilterHeader::new(NetfilterProtoFamily::Ipv6, 0, 0),
         ConntrackMessage::Get(attributes),
     );
 
@@ -199,8 +197,8 @@ fn test_delete_conntrack_tcp_ipv4() {
     ];
 
     let orig_src_addr =
-        IPTuple::SourceAddress(IpAddr::V4("10.255.160.124".parse().unwrap()));
-    let orig_dst_addr = IPTuple::DestinationAddress(IpAddr::V4(
+        IpTuple::SourceAddress(IpAddr::V4("10.255.160.124".parse().unwrap()));
+    let orig_dst_addr = IpTuple::DestinationAddress(IpAddr::V4(
         "140.82.113.26".parse().unwrap(),
     ));
 
@@ -213,8 +211,8 @@ fn test_delete_conntrack_tcp_ipv4() {
         Tuple::Proto(vec![orig_proto_num, orig_src_port, orig_dst_port]);
 
     let reply_src_addr =
-        IPTuple::SourceAddress(IpAddr::V4("140.82.113.26".parse().unwrap()));
-    let reply_dst_addr = IPTuple::DestinationAddress(IpAddr::V4(
+        IpTuple::SourceAddress(IpAddr::V4("140.82.113.26".parse().unwrap()));
+    let reply_dst_addr = IpTuple::DestinationAddress(IpAddr::V4(
         "10.255.160.124".parse().unwrap(),
     ));
 
@@ -236,27 +234,24 @@ fn test_delete_conntrack_tcp_ipv4() {
     let mark = 0;
 
     let proto_info = vec![ProtoInfo::TCP(vec![
-        ProtoInfoTCP::State(3),
-        ProtoInfoTCP::OriginalFlags(TCPFlags { flags: 35, mask: 0 }),
-        ProtoInfoTCP::ReplyFlags(TCPFlags { flags: 35, mask: 0 }),
-        ProtoInfoTCP::OriginalWindowScale(10),
-        ProtoInfoTCP::ReplyWindowScale(10),
+        ProtoInfoTcp::State(3),
+        ProtoInfoTcp::OriginalFlags(TcpFlags { flags: 35, mask: 0 }),
+        ProtoInfoTcp::ReplyFlags(TcpFlags { flags: 35, mask: 0 }),
+        ProtoInfoTcp::OriginalWindowScale(10),
+        ProtoInfoTcp::ReplyWindowScale(10),
     ])];
 
     let attributes = vec![
-        ConntrackAttribute::CtaTupleOrig(vec![orig_ip_tuple, orig_proto_tuple]),
-        ConntrackAttribute::CtaTupleReply(vec![
-            reply_ip_tuple,
-            reply_proto_tuple,
-        ]),
-        ConntrackAttribute::CtaStatus(status),
-        ConntrackAttribute::CtaTimeout(timeout),
-        ConntrackAttribute::CtaMark(mark),
-        ConntrackAttribute::CtaProtoInfo(proto_info),
+        ConntrackAttribute::TupleOrig(vec![orig_ip_tuple, orig_proto_tuple]),
+        ConntrackAttribute::TupleReply(vec![reply_ip_tuple, reply_proto_tuple]),
+        ConntrackAttribute::Status(status),
+        ConntrackAttribute::Timeout(timeout),
+        ConntrackAttribute::Mark(mark),
+        ConntrackAttribute::ProtoInfo(proto_info),
     ];
 
     let expected: NetfilterMessage = NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::IPv4, 0, 0),
+        NetfilterHeader::new(NetfilterProtoFamily::Ipv4, 0, 0),
         ConntrackMessage::Delete(attributes),
     );
 
@@ -300,10 +295,10 @@ fn test_delete_conntrack_udp_ipv6() {
         0x00, 0x00, 0x00, 0x73, 0x08, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00,
     ];
 
-    let orig_src_addr = IPTuple::SourceAddress(IpAddr::V6(
+    let orig_src_addr = IpTuple::SourceAddress(IpAddr::V6(
         "2409:40c4:2c:433d:8a2b:74e7:61f9:d824".parse().unwrap(),
     ));
-    let orig_dst_addr = IPTuple::DestinationAddress(IpAddr::V6(
+    let orig_dst_addr = IpTuple::DestinationAddress(IpAddr::V6(
         "2404:6800:4007:839::200a".parse().unwrap(),
     ));
 
@@ -315,10 +310,10 @@ fn test_delete_conntrack_udp_ipv6() {
     let orig_proto_tuple =
         Tuple::Proto(vec![orig_proto_num, orig_src_port, orig_dst_port]);
 
-    let reply_src_addr = IPTuple::SourceAddress(IpAddr::V6(
+    let reply_src_addr = IpTuple::SourceAddress(IpAddr::V6(
         "2404:6800:4007:839::200a".parse().unwrap(),
     ));
-    let reply_dst_addr = IPTuple::DestinationAddress(IpAddr::V6(
+    let reply_dst_addr = IpTuple::DestinationAddress(IpAddr::V6(
         "2409:40c4:2c:433d:8a2b:74e7:61f9:d824".parse().unwrap(),
     ));
 
@@ -340,18 +335,15 @@ fn test_delete_conntrack_udp_ipv6() {
     let mark = 0;
 
     let attributes = vec![
-        ConntrackAttribute::CtaTupleOrig(vec![orig_ip_tuple, orig_proto_tuple]),
-        ConntrackAttribute::CtaTupleReply(vec![
-            reply_ip_tuple,
-            reply_proto_tuple,
-        ]),
-        ConntrackAttribute::CtaStatus(status),
-        ConntrackAttribute::CtaTimeout(timeout),
-        ConntrackAttribute::CtaMark(mark),
+        ConntrackAttribute::TupleOrig(vec![orig_ip_tuple, orig_proto_tuple]),
+        ConntrackAttribute::TupleReply(vec![reply_ip_tuple, reply_proto_tuple]),
+        ConntrackAttribute::Status(status),
+        ConntrackAttribute::Timeout(timeout),
+        ConntrackAttribute::Mark(mark),
     ];
 
     let expected: NetfilterMessage = NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::IPv6, 0, 0),
+        NetfilterHeader::new(NetfilterProtoFamily::Ipv6, 0, 0),
         ConntrackMessage::Delete(attributes),
     );
 
@@ -392,9 +384,9 @@ fn test_new_conntrack() {
     ];
 
     let orig_src_addr =
-        IPTuple::SourceAddress(IpAddr::V4("192.168.1.100".parse().unwrap()));
+        IpTuple::SourceAddress(IpAddr::V4("192.168.1.100".parse().unwrap()));
     let orig_dst_addr =
-        IPTuple::DestinationAddress(IpAddr::V4("10.0.0.1".parse().unwrap()));
+        IpTuple::DestinationAddress(IpAddr::V4("10.0.0.1".parse().unwrap()));
 
     let orig_proto_num = ProtoTuple::Protocol(Protocol::Tcp);
     let orig_src_port = ProtoTuple::SourcePort(12345);
@@ -405,8 +397,8 @@ fn test_new_conntrack() {
         Tuple::Proto(vec![orig_proto_num, orig_src_port, orig_dst_port]);
 
     let reply_src_addr =
-        IPTuple::SourceAddress(IpAddr::V4("10.0.0.1".parse().unwrap()));
-    let reply_dst_addr = IPTuple::DestinationAddress(IpAddr::V4(
+        IpTuple::SourceAddress(IpAddr::V4("10.0.0.1".parse().unwrap()));
+    let reply_dst_addr = IpTuple::DestinationAddress(IpAddr::V4(
         "192.168.1.100".parse().unwrap(),
     ));
 
@@ -421,29 +413,26 @@ fn test_new_conntrack() {
     let timeout = 60;
 
     let proto_info = ProtoInfo::TCP(vec![
-        ProtoInfoTCP::State(1),
-        ProtoInfoTCP::OriginalFlags(TCPFlags {
+        ProtoInfoTcp::State(1),
+        ProtoInfoTcp::OriginalFlags(TcpFlags {
             flags: 10,
             mask: 10,
         }),
-        ProtoInfoTCP::ReplyFlags(TCPFlags {
+        ProtoInfoTcp::ReplyFlags(TcpFlags {
             flags: 10,
             mask: 10,
         }),
     ]);
 
     let attributes = vec![
-        ConntrackAttribute::CtaTupleOrig(vec![orig_ip_tuple, orig_proto_tuple]),
-        ConntrackAttribute::CtaTupleReply(vec![
-            reply_ip_tuple,
-            reply_proto_tuple,
-        ]),
-        ConntrackAttribute::CtaTimeout(timeout),
-        ConntrackAttribute::CtaProtoInfo(vec![proto_info]),
+        ConntrackAttribute::TupleOrig(vec![orig_ip_tuple, orig_proto_tuple]),
+        ConntrackAttribute::TupleReply(vec![reply_ip_tuple, reply_proto_tuple]),
+        ConntrackAttribute::Timeout(timeout),
+        ConntrackAttribute::ProtoInfo(vec![proto_info]),
     ];
 
     let expected: NetfilterMessage = NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::IPv4, 0, 0),
+        NetfilterHeader::new(NetfilterProtoFamily::Ipv4, 0, 0),
         ConntrackMessage::New(attributes),
     );
 
@@ -479,8 +468,8 @@ fn test_nested_in_other_conntrack_attr() {
         | CTA_FILTER_F_CTA_PROTO_DST_PORT;
 
     let attributes = vec![
-        ConntrackAttribute::CtaTupleOrig(vec![
-            Tuple::Ip(vec![IPTuple::DestinationAddress(IpAddr::V4(dst_ip))]),
+        ConntrackAttribute::TupleOrig(vec![
+            Tuple::Ip(vec![IpTuple::DestinationAddress(IpAddr::V4(dst_ip))]),
             Tuple::Proto(vec![
                 ProtoTuple::DestinationPort(dst_port),
                 ProtoTuple::Protocol(Protocol::Tcp),
@@ -490,7 +479,7 @@ fn test_nested_in_other_conntrack_attr() {
     ];
 
     let expected = NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::IPv4, 0, 0),
+        NetfilterHeader::new(NetfilterProtoFamily::Ipv4, 0, 0),
         ConntrackMessage::Delete(attributes),
     );
 

@@ -19,12 +19,12 @@ use crate::{
 pub enum NetfilterProtoFamily {
     Unspec,
     Inet,
-    IPv4,
+    Ipv4,
     ARP,
     NetDev,
     Bridge,
-    IPv6,
-    DECNet,
+    Ipv6,
+    Decnet,
     Other(u8),
 }
 
@@ -42,12 +42,12 @@ impl From<NetfilterProtoFamily> for u8 {
         match proto_family {
             NetfilterProtoFamily::Unspec => NFPROTO_UNSPEC,
             NetfilterProtoFamily::Inet => NFPROTO_INET,
-            NetfilterProtoFamily::IPv4 => NFPROTO_IPV4,
+            NetfilterProtoFamily::Ipv4 => NFPROTO_IPV4,
             NetfilterProtoFamily::ARP => NFPROTO_ARP,
             NetfilterProtoFamily::NetDev => NFPROTO_NETDEV,
             NetfilterProtoFamily::Bridge => NFPROTO_BRIDGE,
-            NetfilterProtoFamily::IPv6 => NFPROTO_IPV6,
-            NetfilterProtoFamily::DECNet => NFPROTO_DECNET,
+            NetfilterProtoFamily::Ipv6 => NFPROTO_IPV6,
+            NetfilterProtoFamily::Decnet => NFPROTO_DECNET,
             NetfilterProtoFamily::Other(p) => p,
         }
     }
@@ -58,12 +58,12 @@ impl From<u8> for NetfilterProtoFamily {
         match proto_family_num {
             NFPROTO_UNSPEC => NetfilterProtoFamily::Unspec,
             NFPROTO_INET => NetfilterProtoFamily::Inet,
-            NFPROTO_IPV4 => NetfilterProtoFamily::IPv4,
+            NFPROTO_IPV4 => NetfilterProtoFamily::Ipv4,
             NFPROTO_ARP => NetfilterProtoFamily::ARP,
             NFPROTO_NETDEV => NetfilterProtoFamily::NetDev,
             NFPROTO_BRIDGE => NetfilterProtoFamily::Bridge,
-            NFPROTO_IPV6 => NetfilterProtoFamily::IPv6,
-            NFPROTO_DECNET => NetfilterProtoFamily::DECNet,
+            NFPROTO_IPV6 => NetfilterProtoFamily::Ipv6,
+            NFPROTO_DECNET => NetfilterProtoFamily::Decnet,
             _ => NetfilterProtoFamily::Other(proto_family_num),
         }
     }

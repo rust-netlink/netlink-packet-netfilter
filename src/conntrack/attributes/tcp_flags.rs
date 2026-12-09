@@ -25,12 +25,12 @@ pub(crate) struct TCPFlagsBuffer {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
-pub struct TCPFlags {
+pub struct TcpFlags {
     pub flags: u8,
     pub mask: u8,
 }
 
-impl TCPFlags {
+impl TcpFlags {
     pub const fn new(flags: u8, mask: u8) -> Self {
         Self { flags, mask }
     }
@@ -50,8 +50,8 @@ impl TCPFlags {
     }
 }
 
-impl From<&TCPFlags> for TCPFlagsBuffer {
-    fn from(value: &TCPFlags) -> Self {
+impl From<&TcpFlags> for TCPFlagsBuffer {
+    fn from(value: &TcpFlags) -> Self {
         Self {
             flags: value.flags,
             mask: value.mask,
@@ -59,7 +59,7 @@ impl From<&TCPFlags> for TCPFlagsBuffer {
     }
 }
 
-impl Emitable for TCPFlags {
+impl Emitable for TcpFlags {
     fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
         let raw = TCPFlagsBuffer::from(self);
         append_bytes(out, raw.as_bytes());
@@ -73,11 +73,11 @@ mod tests {
 
     #[test]
     fn constructor_round_trips() {
-        let flags = TCPFlags::new(0x12, 0x34);
+        let flags = TcpFlags::new(0x12, 0x34);
         let mut buffer = Vec::new();
 
         flags.emit_value(&mut buffer).unwrap();
 
-        assert_eq!(TCPFlags::parse(&buffer).unwrap(), flags);
+        assert_eq!(TcpFlags::parse(&buffer).unwrap(), flags);
     }
 }

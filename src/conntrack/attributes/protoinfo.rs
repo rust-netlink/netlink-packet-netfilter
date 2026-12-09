@@ -4,7 +4,7 @@ use netlink_packet_core::{
     DecodeError, DefaultNla, Nla, NlaBuffer, NlasIterator, Parseable,
 };
 
-use crate::conntrack::attributes::protoinfotcp::ProtoInfoTCP;
+use crate::conntrack::attributes::protoinfotcp::ProtoInfoTcp;
 use netlink_packet_core::EncodeError;
 
 const CTA_PROTOINFO_TCP: u16 = 1;
@@ -12,7 +12,7 @@ const CTA_PROTOINFO_TCP: u16 = 1;
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ProtoInfo {
-    TCP(Vec<ProtoInfoTCP>),
+    TCP(Vec<ProtoInfoTcp>),
     Other(DefaultNla),
 }
 impl Nla for ProtoInfo {
@@ -47,7 +47,7 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for ProtoInfo {
                 let mut proto_info_tcps = Vec::new();
                 for nlas in NlasIterator::new(payload)? {
                     let nlas = &nlas;
-                    proto_info_tcps.push(ProtoInfoTCP::parse(nlas)?);
+                    proto_info_tcps.push(ProtoInfoTcp::parse(nlas)?);
                 }
                 ProtoInfo::TCP(proto_info_tcps)
             }

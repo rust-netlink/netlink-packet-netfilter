@@ -40,7 +40,7 @@ fn main() {
 
     // Then we issue the PfBind command
     let packet = config_request(
-        NetfilterProtoFamily::IPv4,
+        NetfilterProtoFamily::Ipv4,
         0,
         vec![ConfigCmd::PfBind.into()],
     );
@@ -64,7 +64,7 @@ fn main() {
     // also set various parameters at the same time
     let timeout: Timeout = Duration::from_millis(100).into();
     let packet = config_request(
-        NetfilterProtoFamily::IPv4,
+        NetfilterProtoFamily::Ipv4,
         1,
         vec![
             ConfigCmd::Bind.into(),

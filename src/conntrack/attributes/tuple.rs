@@ -4,7 +4,7 @@ use netlink_packet_core::{
     DecodeError, DefaultNla, Nla, NlaBuffer, NlasIterator, Parseable,
 };
 
-use crate::conntrack::attributes::{iptuple::IPTuple, prototuple::ProtoTuple};
+use crate::conntrack::attributes::{iptuple::IpTuple, prototuple::ProtoTuple};
 use netlink_packet_core::EncodeError;
 
 const CTA_TUPLE_IP: u16 = 1;
@@ -13,7 +13,7 @@ const CTA_TUPLE_PROTO: u16 = 2;
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Tuple {
-    Ip(Vec<IPTuple>),
+    Ip(Vec<IpTuple>),
     Proto(Vec<ProtoTuple>),
     Other(DefaultNla),
 }
@@ -55,7 +55,7 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for Tuple {
                 let mut ip_tuples = Vec::new();
                 for nlas in NlasIterator::new(payload)? {
                     let nlas = &nlas;
-                    ip_tuples.push(IPTuple::parse(nlas)?);
+                    ip_tuples.push(IpTuple::parse(nlas)?);
                 }
                 Tuple::Ip(ip_tuples)
             }

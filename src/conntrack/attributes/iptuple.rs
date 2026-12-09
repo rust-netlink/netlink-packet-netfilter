@@ -13,7 +13,7 @@ const CTA_IP_V6_DST: u16 = 4;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum IPTuple {
+pub enum IpTuple {
     SourceAddress(IpAddr),
     DestinationAddress(IpAddr),
     Other(DefaultNla),
@@ -31,31 +31,31 @@ pub fn emit_ip(addr: &IpAddr, out: &mut Vec<u8>) {
     }
 }
 
-impl Nla for IPTuple {
+impl Nla for IpTuple {
     fn kind(&self) -> u16 {
         match self {
-            IPTuple::SourceAddress(attr) => match *attr {
+            IpTuple::SourceAddress(attr) => match *attr {
                 IpAddr::V4(_) => CTA_IP_V4_SRC,
                 IpAddr::V6(_) => CTA_IP_V6_SRC,
             },
-            IPTuple::DestinationAddress(attr) => match *attr {
+            IpTuple::DestinationAddress(attr) => match *attr {
                 IpAddr::V4(_) => CTA_IP_V4_DST,
                 IpAddr::V6(_) => CTA_IP_V6_DST,
             },
-            IPTuple::Other(attr) => attr.kind(),
+            IpTuple::Other(attr) => attr.kind(),
         }
     }
 
     fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
         match self {
-            IPTuple::SourceAddress(attr) => emit_ip(attr, out),
-            IPTuple::DestinationAddress(attr) => emit_ip(attr, out),
-            IPTuple::Other(attr) => return attr.emit_value(out),
+            IpTuple::SourceAddress(attr) => emit_ip(attr, out),
+            IpTuple::DestinationAddress(attr) => emit_ip(attr, out),
+            IpTuple::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
     }
 }
-impl<'buffer> Parseable<NlaBuffer<'buffer>> for IPTuple {
+impl<'buffer> Parseable<NlaBuffer<'buffer>> for IpTuple {
     fn parse(buf: &NlaBuffer<'buffer>) -> Result<Self, DecodeError> {
         let kind = buf.kind();
         let payload = buf.value();
@@ -67,7 +67,7 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for IPTuple {
                 parse_ip(payload)
                     .context("invalid DestinationAddress value")?,
             ),
-            _ => IPTuple::Other(DefaultNla::parse(buf)?),
+            _ => IpTuple::Other(DefaultNla::parse(buf)?),
         };
         Ok(nla)
     }
