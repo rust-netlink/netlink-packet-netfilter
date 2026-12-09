@@ -34,7 +34,7 @@ pub enum Operator {
     LessThan,
     LessThanEqual,
     GreaterThan,
-    GreatherThanEqual,
+    GreaterThanEqual,
     Other(u32),
 }
 
@@ -46,7 +46,7 @@ impl From<Operator> for u32 {
             Operator::LessThan => NFT_CMP_LT,
             Operator::LessThanEqual => NFT_CMP_LTE,
             Operator::GreaterThan => NFT_CMP_GT,
-            Operator::GreatherThanEqual => NFT_CMP_GTE,
+            Operator::GreaterThanEqual => NFT_CMP_GTE,
             Operator::Other(op_num) => op_num,
         }
     }
@@ -60,7 +60,7 @@ impl From<u32> for Operator {
             NFT_CMP_LT => Operator::LessThan,
             NFT_CMP_LTE => Operator::LessThanEqual,
             NFT_CMP_GT => Operator::GreaterThan,
-            NFT_CMP_GTE => Operator::GreatherThanEqual,
+            NFT_CMP_GTE => Operator::GreaterThanEqual,
             op_num => Operator::Other(op_num),
         }
     }

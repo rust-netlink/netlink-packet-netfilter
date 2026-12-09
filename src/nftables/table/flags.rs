@@ -15,7 +15,7 @@ bitflags! {
         /// Table is owned by a process.
         const Owner = NFT_TABLE_F_OWNER;
         /// Table shall outlive its owner.
-        const Persisent = NFT_TABLE_F_PERSIST;
+        const Persistent = NFT_TABLE_F_PERSIST;
         const _ = !0;
     }
 }

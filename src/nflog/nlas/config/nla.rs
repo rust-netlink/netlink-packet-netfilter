@@ -22,7 +22,7 @@ pub enum ConfigNla {
     Cmd(ConfigCmd),
     Mode(ConfigMode),
     #[from(ignore)]
-    NlBufSiz(u32),
+    NlBufSize(u32),
     Timeout(Timeout),
     #[from(ignore)]
     QThresh(u32),
@@ -35,7 +35,7 @@ impl Nla for ConfigNla {
         match self {
             ConfigNla::Cmd(attr) => attr.kind(),
             ConfigNla::Mode(attr) => attr.kind(),
-            ConfigNla::NlBufSiz(_) => NFULA_CFG_NLBUFSIZ,
+            ConfigNla::NlBufSize(_) => NFULA_CFG_NLBUFSIZ,
             ConfigNla::Timeout(attr) => attr.kind(),
             ConfigNla::QThresh(_) => NFULA_CFG_QTHRESH,
             ConfigNla::Flags(attr) => attr.kind(),
@@ -47,8 +47,8 @@ impl Nla for ConfigNla {
         match self {
             ConfigNla::Cmd(attr) => return attr.emit_value(out),
             ConfigNla::Mode(attr) => return attr.emit_value(out),
-            ConfigNla::NlBufSiz(buf_siz) => {
-                append_u32_be(out, *buf_siz);
+            ConfigNla::NlBufSize(buf_size) => {
+                append_u32_be(out, *buf_size);
             }
             ConfigNla::Timeout(attr) => return attr.emit_value(out),
             ConfigNla::QThresh(q_thresh) => {
@@ -73,7 +73,7 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for ConfigNla {
             NFULA_CFG_MODE => ConfigMode::parse(payload)
                 .context("invalid NFULA_CFG_MODE value")?
                 .into(),
-            NFULA_CFG_NLBUFSIZ => ConfigNla::NlBufSiz(
+            NFULA_CFG_NLBUFSIZ => ConfigNla::NlBufSize(
                 parse_u32_be(payload)
                     .context("invalid NFULA_CFG_NLBUFSIZ value")?,
             ),

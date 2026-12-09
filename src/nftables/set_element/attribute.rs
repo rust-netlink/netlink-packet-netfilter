@@ -45,8 +45,8 @@ pub enum SetElementAttribute {
     Expiration(u64),
     UserData(Vec<u8>),
     Expression(ExpressionAttribute),
-    /// Stateful object refrence.
-    ObjectRefrence(String),
+    /// Stateful object reference.
+    ObjectReference(String),
     // Closing key value
     KeyEnd(Vec<DefaultNla>),
     ListExpressions(Vec<ListAttribute<ExpressionAttribute>>),
@@ -64,7 +64,7 @@ impl Nla for SetElementAttribute {
             Self::Expiration(_) => NFTA_SET_ELEM_EXPIRATION,
             Self::UserData(_) => NFTA_SET_ELEM_USERDATA,
             Self::Expression(_) => NFTA_SET_ELEM_EXPR | NLA_F_NESTED,
-            Self::ObjectRefrence(_) => NFTA_SET_ELEM_OBJREF,
+            Self::ObjectReference(_) => NFTA_SET_ELEM_OBJREF,
             Self::KeyEnd(_) => NFTA_SET_ELEM_KEY_END | NLA_F_NESTED,
             Self::ListExpressions(_) => {
                 NFTA_SET_ELEM_EXPRESSIONS | NLA_F_NESTED
@@ -85,7 +85,7 @@ impl Nla for SetElementAttribute {
             Self::Expression(ex) => ex.emit(out)?,
             Self::KeyEnd(attr) => attr.as_slice().emit(out)?,
             Self::ListExpressions(exs) => exs.as_slice().emit(out)?,
-            Self::ObjectRefrence(string) => {
+            Self::ObjectReference(string) => {
                 append_bytes(out, string.as_bytes());
                 out.push(0);
             }
@@ -142,7 +142,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for SetElementAttribute {
                 )
                 .context("invalid NFTA_SET_ELEM_EXPR value")?,
             ),
-            NFTA_SET_ELEM_OBJREF => Self::ObjectRefrence(
+            NFTA_SET_ELEM_OBJREF => Self::ObjectReference(
                 parse_string(payload)
                     .context("invalid NFTA_SET_ELEM_OBJREF value")?,
             ),
