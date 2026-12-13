@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+// Work around a rustc nightly false positive in zerocopy-derived structs.
+#![allow(uncommon_codepoints)]
+
+mod default;
 mod message;
 pub(crate) mod nlas;
 
@@ -11,7 +15,9 @@ pub mod conntrack;
 pub mod nflog;
 pub mod nftables;
 pub mod none;
+pub use self::default::NfDefaultMessage;
 pub use self::message::{
     NetfilterHeader, NetfilterMessage, NetfilterMessageInner,
     NetfilterProtoFamily, NetfilterSubsystem,
 };
+pub use netlink_packet_core::DefaultMessage;

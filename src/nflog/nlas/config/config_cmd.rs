@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use netlink_packet_core::EncodeError;
 use netlink_packet_core::Nla;
 
@@ -52,7 +54,7 @@ impl Nla for ConfigCmd {
         NFULA_CFG_CMD
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         out.push((*self).into());
         Ok(())
     }

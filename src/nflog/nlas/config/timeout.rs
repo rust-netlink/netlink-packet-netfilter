@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use std::{convert::TryInto, time::Duration};
 
 use netlink_packet_core::EncodeError;
@@ -35,7 +37,7 @@ impl Nla for Timeout {
         NFULA_CFG_TIMEOUT
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u32_be(out, self.hundredth);
         Ok(())
     }

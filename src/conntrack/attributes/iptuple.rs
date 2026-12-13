@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use netlink_packet_core::{append_bytes, EncodeError};
 use netlink_packet_core::{
     parse_ip, DecodeError, DefaultNla, ErrorContext, Nla, NlaBuffer, Parseable,
@@ -20,7 +22,7 @@ pub enum IpTuple {
 }
 
 // Helper function needed for implementing the Nla trait
-pub fn emit_ip(addr: &IpAddr, out: &mut Vec<u8>) {
+pub fn emit_ip(addr: &IpAddr, out: &mut EmitWriter<'_>) {
     match addr {
         IpAddr::V4(ip) => {
             append_bytes(out, ip.octets().as_slice());
@@ -46,7 +48,7 @@ impl Nla for IpTuple {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             IpTuple::SourceAddress(attr) => emit_ip(attr, out),
             IpTuple::DestinationAddress(attr) => emit_ip(attr, out),
@@ -57,7 +59,7 @@ impl Nla for IpTuple {
 }
 impl<'buffer> Parseable<NlaBuffer<'buffer>> for IpTuple {
     fn parse(buf: &NlaBuffer<'buffer>) -> Result<Self, DecodeError> {
-        let kind = buf.kind();
+        let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
             CTA_IP_V4_SRC | CTA_IP_V6_SRC => Self::SourceAddress(

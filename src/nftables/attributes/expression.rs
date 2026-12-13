@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use netlink_packet_core::{append_bytes, EncodeError};
 use std::fmt::Debug;
 
@@ -82,17 +84,17 @@ impl From<Expressions> for ListAttribute<ExpressionAttribute> {
 }
 
 impl Emitable for Expressions {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Bitwise(attrs) => attrs.as_slice().emit(out)?,
-            Self::Cmp(attrs) => attrs.as_slice().emit(out)?,
-            Self::Immediate(attrs) => attrs.as_slice().emit(out)?,
-            Self::Lookup(attrs) => attrs.as_slice().emit(out)?,
-            Self::Meta(attrs) => attrs.as_slice().emit(out)?,
-            Self::Payload(attrs) => attrs.as_slice().emit(out)?,
-            Self::Unknown(attrs) => attrs.as_slice().emit(out)?,
+            Self::Bitwise(attrs) => attrs.as_slice().emit_nested(out)?,
+            Self::Cmp(attrs) => attrs.as_slice().emit_nested(out)?,
+            Self::Immediate(attrs) => attrs.as_slice().emit_nested(out)?,
+            Self::Lookup(attrs) => attrs.as_slice().emit_nested(out)?,
+            Self::Meta(attrs) => attrs.as_slice().emit_nested(out)?,
+            Self::Payload(attrs) => attrs.as_slice().emit_nested(out)?,
+            Self::Unknown(attrs) => attrs.as_slice().emit_nested(out)?,
             Self::Other { attributes, .. } => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
         }
         Ok(())
@@ -183,14 +185,14 @@ impl Nla for ExpressionAttribute {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspec => {}
             Self::Name(string) => {
                 append_bytes(out, string.as_bytes());
                 out.push(0);
             }
-            Self::Data(exps) => exps.emit(out)?,
+            Self::Data(exps) => exps.emit_nested(out)?,
             Self::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
@@ -209,7 +211,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, Option<String>>
         name: Option<String>,
     ) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             NFTA_EXPR_UNSPEC => Self::Unspec,
             NFTA_EXPR_NAME => Self::Name(
                 parse_string(payload).context("invalid NFTA_EXPR_NAME")?,

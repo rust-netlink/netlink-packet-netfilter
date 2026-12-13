@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use netlink_packet_core::{
     append_u32_be, append_u64_be, parse_string, parse_u32_be, parse_u64_be,
     DecodeError, DefaultNla, Emitable, ErrorContext as _, Nla, NlaBuffer,
@@ -70,7 +72,7 @@ impl Nla for ChainAttribute {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspecified => {}
             Self::Table(string) | Self::Name(string) | Self::Type(string) => {
@@ -78,12 +80,12 @@ impl Nla for ChainAttribute {
                 out.push(0);
             }
             Self::Handle(value) => append_u64_be(out, *value),
-            Self::Hook(attrs) => attrs.as_slice().emit(out)?,
+            Self::Hook(attrs) => attrs.as_slice().emit_nested(out)?,
             Self::Policy(value) | Self::Use(value) | Self::Id(value) => {
                 append_u32_be(out, *value)
             }
             Self::Flags(flags) => append_u32_be(out, flags.bits()),
-            Self::Counter(attrs) => attrs.as_slice().emit(out)?,
+            Self::Counter(attrs) => attrs.as_slice().emit_nested(out)?,
             Self::UserData(bytes) => append_bytes(out, bytes.as_slice()),
             Self::Other(attr) => return attr.emit_value(out),
         }
@@ -99,7 +101,7 @@ impl Nla for ChainAttribute {
 impl<'a> Parseable<NlaBuffer<'a>> for ChainAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             NFTA_CHAIN_UNSPEC => Self::Unspecified,
             NFTA_CHAIN_TABLE => Self::Table(
                 parse_string(payload)

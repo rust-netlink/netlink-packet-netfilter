@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use derive_more::{From, IsVariant};
 use netlink_packet_core::{
     append_u32_be, parse_u16_be, parse_u32_be, parse_u8, DecodeError,
@@ -43,7 +45,7 @@ impl Nla for ConfigNla {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             ConfigNla::Cmd(attr) => return attr.emit_value(out),
             ConfigNla::Mode(attr) => return attr.emit_value(out),
@@ -63,7 +65,7 @@ impl Nla for ConfigNla {
 
 impl<'buffer> Parseable<NlaBuffer<'buffer>> for ConfigNla {
     fn parse(buf: &NlaBuffer<'buffer>) -> Result<Self, DecodeError> {
-        let kind = buf.kind();
+        let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
             NFULA_CFG_CMD => ConfigCmd::from(

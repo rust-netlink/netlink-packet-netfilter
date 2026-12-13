@@ -50,14 +50,14 @@ fn main() {
     socket.send(&buf[..], 0).unwrap();
 
     // And check there is no error
-    let size = socket.recv(&mut &mut receive_buffer[..], 0).unwrap();
+    let size = socket.recv(&mut receive_buffer[..], 0).unwrap();
     let bytes = &receive_buffer[..size];
     let rx_packet =
         <NetlinkMessage<NetfilterMessage>>::deserialize(bytes).unwrap();
     println!("<<< {:?}", rx_packet);
     assert!(matches!(rx_packet.payload, NetlinkPayload::Error(_)));
     if let NetlinkPayload::Error(e) = rx_packet.payload {
-        assert_eq!(e.code, None);
+        assert_eq!(e.code, 0);
     }
 
     // After that we issue a Bind command, to start receiving packets. We can
@@ -78,19 +78,19 @@ fn main() {
     println!(">>> {:?}", packet);
     socket.send(&buf[..], 0).unwrap();
 
-    let size = socket.recv(&mut &mut receive_buffer[..], 0).unwrap();
+    let size = socket.recv(&mut receive_buffer[..], 0).unwrap();
     let bytes = &receive_buffer[..size];
     let rx_packet =
         <NetlinkMessage<NetfilterMessage>>::deserialize(bytes).unwrap();
     println!("<<< {:?}", rx_packet);
     assert!(matches!(rx_packet.payload, NetlinkPayload::Error(_)));
     if let NetlinkPayload::Error(e) = rx_packet.payload {
-        assert_eq!(e.code, None);
+        assert_eq!(e.code, 0);
     }
 
     // And now we can receive the packets
     loop {
-        match socket.recv(&mut &mut receive_buffer[..], 0) {
+        match socket.recv(&mut receive_buffer[..], 0) {
             Ok(size) => {
                 let mut offset = 0;
                 loop {

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use netlink_packet_core::EncodeError;
 use netlink_packet_core::{
     append_u16_be, parse_u16_be, parse_u8, DecodeError, DefaultNla,
@@ -96,7 +98,7 @@ impl Nla for ProtoTuple {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             ProtoTuple::Protocol(attr) => out.push((*attr).into()),
             ProtoTuple::SourcePort(attr) => append_u16_be(out, *attr),
@@ -109,7 +111,7 @@ impl Nla for ProtoTuple {
 
 impl<'buffer> Parseable<NlaBuffer<'buffer>> for ProtoTuple {
     fn parse(buf: &NlaBuffer<'buffer>) -> Result<Self, DecodeError> {
-        let kind = buf.kind();
+        let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
             CTA_PROTO_NUM => ProtoTuple::Protocol(

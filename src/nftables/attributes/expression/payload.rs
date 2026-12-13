@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use bitflags::bitflags;
 use netlink_packet_core::{
     append_u32_be, parse_u32_be, DecodeError, DefaultNla, ErrorContext as _,
@@ -103,7 +105,7 @@ impl Nla for Payload {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspecified => {}
             Self::DestinationRegister(reg) | Self::SourceRegister(reg) => {
@@ -126,7 +128,7 @@ impl Nla for Payload {
 impl<'a> Parseable<NlaBuffer<'a>> for Payload {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             NFTA_PAYLOAD_UNSPEC => Self::Unspecified,
             NFTA_PAYLOAD_DREG => Self::DestinationRegister(
                 parse_u32_be(payload)

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use std::mem::size_of;
 
 use netlink_packet_core::{append_bytes, EncodeError};
@@ -60,7 +62,7 @@ impl From<&TcpFlags> for TCPFlagsBuffer {
 }
 
 impl Emitable for TcpFlags {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = TCPFlagsBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
@@ -76,7 +78,7 @@ mod tests {
         let flags = TcpFlags::new(0x12, 0x34);
         let mut buffer = Vec::new();
 
-        flags.emit_value(&mut buffer).unwrap();
+        flags.emit(&mut buffer).unwrap();
 
         assert_eq!(TcpFlags::parse(&buffer).unwrap(), flags);
     }

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use netlink_packet_core::{append_bytes, EncodeError};
 use netlink_packet_core::{
     append_u32_be, parse_string, parse_u32_be, DecodeError, DefaultNla,
@@ -152,7 +154,7 @@ impl Nla for Hook {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspecified => {}
             Self::Number(value) => append_u32_be(out, (*value).into()),
@@ -161,7 +163,7 @@ impl Nla for Hook {
                 append_bytes(out, string.as_bytes());
                 out.push(0);
             }
-            Self::NetDevices(attrs) => attrs.as_slice().emit(out)?,
+            Self::NetDevices(attrs) => attrs.as_slice().emit_nested(out)?,
             Self::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
@@ -178,7 +180,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, HookType> for Hook {
         hook_type: HookType,
     ) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             NFTA_HOOK_UNSPEC => Self::Unspecified,
             NFTA_HOOK_HOOKNUM => {
                 let nr = parse_u32_be(payload)

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
-use netlink_packet_core::{
-    DecodeError, DefaultNla, Emitable, ErrorContext as _, ParseableParametrized,
-};
+use netlink_packet_core::EmitWriter;
 
-use crate::nlas::default_nlas;
+use netlink_packet_core::{DecodeError, Emitable, ParseableParametrized};
+
+use crate::NfDefaultMessage;
 use netlink_packet_core::EncodeError;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
@@ -12,10 +12,8 @@ use netlink_packet_core::EncodeError;
 pub enum ControlMessage {
     BatchBegin,
     BatchEnd,
-    Other {
-        message_type: u8,
-        attributes: Vec<DefaultNla>,
-    },
+    /// A control message whose type is unknown to this crate.
+    Other(NfDefaultMessage),
 }
 
 // Defined in Linux kernel: include/uapi/linux/netfilter/nfnetlink.h
@@ -55,18 +53,16 @@ impl ControlMessage {
         match self {
             Self::BatchBegin => ControlMessageType::BatchBegin,
             Self::BatchEnd => ControlMessageType::BatchEnd,
-            Self::Other { message_type, .. } => (*message_type).into(),
+            Self::Other(message) => message.message_type().into(),
         }
     }
 }
 
 impl Emitable for ControlMessage {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::BatchBegin | Self::BatchEnd => {}
-            Self::Other { attributes, .. } => {
-                attributes.as_slice().emit(out)?
-            }
+            Self::Other(message) => message.emit_nested(out)?,
         }
         Ok(())
     }
@@ -80,13 +76,8 @@ impl ParseableParametrized<[u8], u8> for ControlMessage {
         Ok(match ControlMessageType::from(message_type) {
             ControlMessageType::BatchBegin => Self::BatchBegin,
             ControlMessageType::BatchEnd => Self::BatchEnd,
-            ControlMessageType::Other(_) => {
-                let attributes =
-                    default_nlas(buf).context("failed to parse message nla")?;
-                Self::Other {
-                    message_type,
-                    attributes,
-                }
+            ControlMessageType::Other(message_type) => {
+                Self::Other(NfDefaultMessage::new(message_type, buf.to_vec()))
             }
         })
     }

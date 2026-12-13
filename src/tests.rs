@@ -3,7 +3,8 @@
 use std::net::{IpAddr, Ipv4Addr};
 
 use netlink_packet_core::{
-    DefaultNla, Emitable, Nla, ParseableParametrized, NLA_F_NESTED,
+    DefaultNla, Emitable, NetlinkMessage, NetlinkPayload, Nla,
+    ParseableParametrized, NLA_F_NESTED,
 };
 
 use crate::{
@@ -12,8 +13,25 @@ use crate::{
         ProtoInfo, ProtoInfoTcp, ProtoTuple, Protocol, Status, TcpFlags, Tuple,
     },
     message::{NetfilterProtoFamily, NetfilterSubsystem},
-    NetfilterHeader, NetfilterMessage,
+    nflog::ULogMessage,
+    nftables::NfTablesMessage,
+    none::ControlMessage,
+    DefaultMessage, NetfilterHeader, NetfilterMessage, NetfilterMessageInner,
+    NfDefaultMessage,
 };
+
+fn assert_netfilter_round_trip(
+    raw: &[u8],
+    message_type: u16,
+    expected: &NetfilterMessage,
+) {
+    let parsed = NetfilterMessage::parse_with_param(raw, message_type).unwrap();
+    assert_eq!(&parsed, expected);
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
+}
 
 #[test]
 fn test_message_type_and_sub_system() {
@@ -514,3 +532,134 @@ fn build_nested_cta_filter(flags: u32) -> DefaultNla {
 }
 
 // TODO: test nftables subsystem
+
+#[test]
+fn test_unknown_subsystem_preserves_raw_payload() {
+    // Not a valid NLA list: the length field is larger than the payload.
+    let payload = vec![0xff, 0x00, 0x01, 0x02, 0x03, 0x00];
+    let mut raw = vec![0x02, 0x00, 0x00, 0x00];
+    raw.extend_from_slice(&payload);
+
+    let message_type = 0x42fe;
+    let expected = NetfilterMessage::new(
+        NetfilterHeader::new(NetfilterProtoFamily::Ipv4, 0, 0),
+        NetfilterMessageInner::Other(DefaultMessage::new(
+            message_type,
+            payload,
+        )),
+    );
+
+    assert_eq!(expected.sub_system(), NetfilterSubsystem::Other(0x42));
+    assert_eq!(expected.message_type(), message_type);
+    assert_netfilter_round_trip(&raw, message_type, &expected);
+}
+
+#[test]
+fn test_unknown_subsystem_messages_preserve_raw_payload() {
+    // Not a valid NLA list: this would fail the old DefaultNla parser.
+    let payload = vec![0xff, 0x00, 0x01, 0x02, 0x03];
+    let mut raw = vec![0x02, 0x00, 0x00, 0x00];
+    raw.extend_from_slice(&payload);
+
+    let cases = vec![
+        (
+            0x01fe,
+            NetfilterMessageInner::Conntrack(ConntrackMessage::Other(
+                NfDefaultMessage::new(0xfe, payload.clone()),
+            )),
+        ),
+        (
+            0x04fe,
+            NetfilterMessageInner::ULog(ULogMessage::Other(
+                NfDefaultMessage::new(0xfe, payload.clone()),
+            )),
+        ),
+        (
+            0x0afe,
+            NetfilterMessageInner::NfTables(NfTablesMessage::Other(
+                NfDefaultMessage::new(0xfe, payload.clone()),
+            )),
+        ),
+        (
+            0x00fe,
+            NetfilterMessageInner::None(ControlMessage::Other(
+                NfDefaultMessage::new(0xfe, payload.clone()),
+            )),
+        ),
+    ];
+
+    for (message_type, inner) in cases {
+        let expected = NetfilterMessage::new(
+            NetfilterHeader::new(NetfilterProtoFamily::Ipv4, 0, 0),
+            inner,
+        );
+        assert_eq!(expected.message_type(), message_type);
+        assert_netfilter_round_trip(&raw, message_type, &expected);
+    }
+}
+
+#[test]
+fn test_unknown_subsystem_netlink_message_round_trip() {
+    let payload = vec![0xaa, 0xff, 0x00, 0x01];
+    let message_type = 0x42fe;
+    let expected = NetfilterMessage::new(
+        NetfilterHeader::new(NetfilterProtoFamily::Ipv4, 0, 0),
+        NetfilterMessageInner::Other(DefaultMessage::new(
+            message_type,
+            payload,
+        )),
+    );
+
+    let packet = NetlinkMessage::from(expected.clone());
+    let mut bytes = Vec::new();
+    packet.emit(&mut bytes).unwrap();
+
+    let parsed =
+        NetlinkMessage::<NetfilterMessage>::deserialize(&bytes).unwrap();
+    assert_eq!(parsed.header.message_type, message_type);
+    assert_eq!(parsed.payload, NetlinkPayload::InnerMessage(expected));
+
+    let mut reemitted = Vec::new();
+    parsed.emit(&mut reemitted).unwrap();
+    assert_eq!(reemitted, bytes);
+}
+
+#[test]
+fn test_unknown_nested_attributes_preserve_nested_flag() {
+    let nested = DefaultNla::new(NLA_F_NESTED | 0x1234, vec![0xaa, 0xbb, 0xcc]);
+    let message_type = ((u8::from(NetfilterSubsystem::Conntrack) as u16) << 8)
+        | (u8::from(ConntrackMessageType::Delete) as u16);
+
+    let cases = vec![
+        ConntrackAttribute::TupleOrig(vec![Tuple::Other(nested.clone())]),
+        ConntrackAttribute::ProtoInfo(vec![ProtoInfo::Other(nested)]),
+    ];
+
+    for attribute in cases {
+        let expected = NetfilterMessage::new(
+            NetfilterHeader::new(NetfilterProtoFamily::Ipv4, 0, 0),
+            ConntrackMessage::Delete(vec![attribute]),
+        );
+
+        let mut raw = Vec::new();
+        expected.emit(&mut raw).unwrap();
+        assert_netfilter_round_trip(&raw, message_type, &expected);
+    }
+}
+
+#[test]
+fn test_unknown_message_preserves_nla_padding() {
+    // Valid NLA length, but the three padding bytes are non-zero. Parsing
+    // this into DefaultNla and re-emitting it would normalize the padding.
+    let payload = vec![0x05, 0x00, 0x01, 0x00, 0xaa, 0xbb, 0xcc, 0xdd];
+    let mut raw = vec![0x02, 0x00, 0x00, 0x00];
+    raw.extend_from_slice(&payload);
+
+    let message_type = 0x01fe;
+    let expected = NetfilterMessage::new(
+        NetfilterHeader::new(NetfilterProtoFamily::Ipv4, 0, 0),
+        ConntrackMessage::Other(NfDefaultMessage::new(0xfe, payload)),
+    );
+
+    assert_netfilter_round_trip(&raw, message_type, &expected);
+}

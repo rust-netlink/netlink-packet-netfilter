@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use std::mem::size_of;
 
 use netlink_packet_core::{append_bytes, EncodeError};
@@ -85,7 +87,7 @@ impl Nla for HwAddr {
         NFULA_HWADDR
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = HwAddrBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
@@ -101,7 +103,9 @@ mod tests {
         let address = HwAddr::new(&[0x02, 0xaa, 0xbb, 0xcc, 0xdd, 0xee]);
         let mut buffer = Vec::new();
 
-        address.emit_value(&mut buffer).unwrap();
+        address
+            .emit_value(&mut EmitWriter::new(&mut buffer))
+            .unwrap();
 
         assert_eq!(address.len(), 6);
         assert!(!address.is_empty());

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use netlink_packet_core::{
     parse_u8, DecodeError, DefaultNla, Emitable, ErrorContext, Nla, NlaBuffer,
     Parseable,
@@ -38,13 +40,13 @@ impl Nla for ProtoInfoTcp {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             ProtoInfoTcp::State(attr) => out.push(*attr),
             ProtoInfoTcp::OriginalWindowScale(attr) => out.push(*attr),
             ProtoInfoTcp::ReplyWindowScale(attr) => out.push(*attr),
-            ProtoInfoTcp::OriginalFlags(attr) => attr.emit(out)?,
-            ProtoInfoTcp::ReplyFlags(attr) => attr.emit(out)?,
+            ProtoInfoTcp::OriginalFlags(attr) => attr.emit_nested(out)?,
+            ProtoInfoTcp::ReplyFlags(attr) => attr.emit_nested(out)?,
             ProtoInfoTcp::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
@@ -52,7 +54,7 @@ impl Nla for ProtoInfoTcp {
 }
 impl<'buffer> Parseable<NlaBuffer<'buffer>> for ProtoInfoTcp {
     fn parse(buf: &NlaBuffer<'buffer>) -> Result<Self, DecodeError> {
-        let kind = buf.kind();
+        let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
             CTA_PROTOINFO_TCP_STATE => ProtoInfoTcp::State(

@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use crate::conntrack::attributes::ConntrackAttribute;
-use crate::nlas::{default_nlas, parse_all_nlas};
+use crate::nlas::parse_all_nlas;
+use crate::NfDefaultMessage;
 use netlink_packet_core::EncodeError;
 use netlink_packet_core::{
-    DecodeError, DefaultNla, Emitable, Parseable, ParseableParametrized,
+    DecodeError, Emitable, Parseable, ParseableParametrized,
 };
 
 #[derive(Debug, PartialEq, Eq, Clone)]
@@ -13,10 +16,8 @@ pub enum ConntrackMessage {
     New(Vec<ConntrackAttribute>),
     Get(Vec<ConntrackAttribute>),
     Delete(Vec<ConntrackAttribute>),
-    Other {
-        message_type: u8,
-        attributes: Vec<DefaultNla>,
-    },
+    /// A conntrack message whose type is unknown to this crate.
+    Other(NfDefaultMessage),
 }
 
 const IPCTNL_MSG_CT_NEW: u8 = 0;
@@ -60,28 +61,24 @@ impl ConntrackMessage {
             ConntrackMessage::New(_) => ConntrackMessageType::New,
             ConntrackMessage::Get(_) => ConntrackMessageType::Get,
             ConntrackMessage::Delete(_) => ConntrackMessageType::Delete,
-            ConntrackMessage::Other { message_type, .. } => {
-                (*message_type).into()
-            }
+            ConntrackMessage::Other(message) => message.message_type().into(),
         }
     }
 }
 
 impl Emitable for ConntrackMessage {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             ConntrackMessage::New(attributes) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             ConntrackMessage::Get(attributes) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             ConntrackMessage::Delete(attributes) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
-            ConntrackMessage::Other { attributes, .. } => {
-                attributes.as_slice().emit(out)?
-            }
+            ConntrackMessage::Other(message) => message.emit_nested(out)?,
         };
         Ok(())
     }
@@ -112,10 +109,10 @@ impl ParseableParametrized<[u8], u8> for ConntrackMessage {
                 ConntrackMessage::Delete(nlas)
             }
             ConntrackMessageType::Other(message_type) => {
-                ConntrackMessage::Other {
+                ConntrackMessage::Other(NfDefaultMessage::new(
                     message_type,
-                    attributes: default_nlas(buf)?,
-                }
+                    buf.to_vec(),
+                ))
             }
         })
     }

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use std::mem::size_of;
 
 use netlink_packet_core::{append_bytes, EncodeError};
@@ -131,7 +133,7 @@ impl Nla for ConfigMode {
         NFULA_CFG_MODE
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = ConfigModeBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
@@ -147,7 +149,7 @@ mod tests {
         let mode = ConfigMode::new_packet(128);
         let mut buffer = Vec::new();
 
-        mode.emit_value(&mut buffer).unwrap();
+        mode.emit_value(&mut EmitWriter::new(&mut buffer)).unwrap();
 
         assert_eq!(mode.copy_range(), 128);
         assert_eq!(mode.copy_mode(), CopyMode::Packet);

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use std::fmt::Debug;
 
 use netlink_packet_core::EncodeError;
@@ -33,11 +35,11 @@ impl Nla for SetDescription {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspec => {}
             Self::Size(value) => append_u32_be(out, *value),
-            Self::Concat(concat) => concat.as_slice().emit(out)?,
+            Self::Concat(concat) => concat.as_slice().emit_nested(out)?,
             Self::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
@@ -47,7 +49,7 @@ impl Nla for SetDescription {
 impl<'a> Parseable<NlaBuffer<'a>> for SetDescription {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             NFTA_SET_DESC_UNSPEC => Self::Unspec,
             NFTA_SET_DESC_SIZE => Self::Size(
                 parse_u32_be(payload).context("invalid NFTA_SET_DESC_SIZE")?,

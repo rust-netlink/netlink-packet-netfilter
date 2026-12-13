@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use netlink_packet_core::{
     append_u32_be, parse_u32_be, DecodeError, DefaultNla, ErrorContext as _,
     Nla, NlaBuffer, Parseable, NLA_F_NESTED,
@@ -94,12 +96,12 @@ impl Nla for Cmp {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspecified => {}
             Self::SourceRegister(reg) => append_u32_be(out, (*reg).into()),
             Self::Op(value) => append_u32_be(out, (*value).into()),
-            Self::Data(data) => data.emit(out)?,
+            Self::Data(data) => data.emit_nested(out)?,
             Self::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
@@ -113,7 +115,7 @@ impl Nla for Cmp {
 impl<'a> Parseable<NlaBuffer<'a>> for Cmp {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             NFTA_CMP_UNSPEC => Self::Unspecified,
             NFTA_CMP_SREG => Self::SourceRegister(
                 parse_u32_be(payload)

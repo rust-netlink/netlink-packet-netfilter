@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use netlink_packet_core::{
     append_u32_be, parse_string, parse_u32_be, DecodeError, DefaultNla,
     Emitable, ErrorContext as _, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
@@ -43,14 +45,14 @@ impl Nla for SetElementList {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspecified => {}
             Self::Table(string) | Self::Set(string) => {
                 append_bytes(out, string.as_bytes());
                 out.push(0);
             }
-            Self::Elements(elems) => elems.as_slice().emit(out)?,
+            Self::Elements(elems) => elems.as_slice().emit_nested(out)?,
             Self::SetId(value) => append_u32_be(out, *value),
             Self::Other(attr) => return attr.emit_value(out),
         }
@@ -65,7 +67,7 @@ impl Nla for SetElementList {
 impl<'a> Parseable<NlaBuffer<'a>> for SetElementList {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             NFTA_SET_ELEM_LIST_UNSPEC => Self::Unspecified,
             NFTA_SET_ELEM_LIST_TABLE => Self::Table(
                 parse_string(payload)

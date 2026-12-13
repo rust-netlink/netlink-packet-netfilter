@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use std::mem::size_of;
 
 use netlink_packet_core::{append_bytes, EncodeError};
@@ -75,7 +77,7 @@ impl Nla for PacketHdr {
         NFULA_PACKET_HDR
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = PacketHdrBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
@@ -91,7 +93,9 @@ mod tests {
         let header = PacketHdr::new(0x0800, 1);
         let mut buffer = Vec::new();
 
-        header.emit_value(&mut buffer).unwrap();
+        header
+            .emit_value(&mut EmitWriter::new(&mut buffer))
+            .unwrap();
 
         assert_eq!(header.hw_protocol(), 0x0800);
         assert_eq!(header.hook(), 1);

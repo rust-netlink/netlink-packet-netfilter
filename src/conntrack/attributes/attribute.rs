@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use netlink_packet_core::{
     append_u32_be, parse_u32_be, DecodeError, DefaultNla, ErrorContext, Nla,
     NlaBuffer, NlasIterator, Parseable,
@@ -42,21 +44,21 @@ impl Nla for ConntrackAttribute {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             ConntrackAttribute::TupleOrig(attr) => {
                 for op in attr {
-                    op.emit(out)?;
+                    op.emit_nested(out)?;
                 }
             }
             ConntrackAttribute::TupleReply(attr) => {
                 for op in attr {
-                    op.emit(out)?;
+                    op.emit_nested(out)?;
                 }
             }
             ConntrackAttribute::ProtoInfo(attr) => {
                 for op in attr {
-                    op.emit(out)?;
+                    op.emit_nested(out)?;
                 }
             }
             ConntrackAttribute::Status(attr) => {
@@ -80,7 +82,7 @@ impl Nla for ConntrackAttribute {
 
 impl<'buffer> Parseable<NlaBuffer<'buffer>> for ConntrackAttribute {
     fn parse(buf: &NlaBuffer<'buffer>) -> Result<Self, DecodeError> {
-        let kind = buf.kind();
+        let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
             CTA_TUPLE_ORIG => {

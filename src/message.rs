@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use netlink_packet_core::{
-    append_bytes, DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext,
-    NetlinkDeserializable, NetlinkHeader, NetlinkMessagePayload,
-    NetlinkPayload, ParseableParametrized,
+    append_bytes, DecodeError, DefaultMessage, Emitable, EncodeError,
+    ErrorContext, NetlinkDeserializable, NetlinkHeader, NetlinkMessagePayload,
+    ParseableParametrized,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -133,7 +135,7 @@ impl From<&NetfilterHeader> for NetfilterHeaderBuffer {
 }
 
 impl Emitable for NetfilterHeader {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = NetfilterHeaderBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
@@ -187,11 +189,12 @@ pub enum NetfilterMessageInner {
     ULog(ULogMessage),
     Conntrack(ConntrackMessage),
     NfTables(NfTablesMessage),
-    Other {
-        subsys: NetfilterSubsystem,
-        message_type: u8,
-        attributes: Vec<DefaultNla>,
-    },
+    /// A message from a subsystem unknown to this crate.
+    ///
+    /// The message type is the full netlink message type:
+    /// `(subsystem << 8) | subsystem_message_type`. The payload contains the
+    /// raw bytes after the netfilter header.
+    Other(DefaultMessage),
 }
 
 impl From<ULogMessage> for NetfilterMessageInner {
@@ -219,14 +222,18 @@ impl From<ControlMessage> for NetfilterMessageInner {
 }
 
 impl Emitable for NetfilterMessageInner {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            NetfilterMessageInner::None(message) => message.emit(out)?,
-            NetfilterMessageInner::ULog(message) => message.emit(out)?,
-            NetfilterMessageInner::Conntrack(message) => message.emit(out)?,
-            NetfilterMessageInner::NfTables(message) => message.emit(out)?,
-            NetfilterMessageInner::Other { attributes, .. } => {
-                attributes.as_slice().emit(out)?
+            NetfilterMessageInner::None(message) => message.emit_nested(out)?,
+            NetfilterMessageInner::ULog(message) => message.emit_nested(out)?,
+            NetfilterMessageInner::Conntrack(message) => {
+                message.emit_nested(out)?
+            }
+            NetfilterMessageInner::NfTables(message) => {
+                message.emit_nested(out)?
+            }
+            NetfilterMessageInner::Other(message) => {
+                message.emit_nested(out)?
             }
         }
         Ok(())
@@ -252,14 +259,16 @@ impl NetfilterMessage {
     }
 
     pub fn sub_system(&self) -> NetfilterSubsystem {
-        match self.inner {
+        match &self.inner {
             NetfilterMessageInner::None(_) => NetfilterSubsystem::None,
             NetfilterMessageInner::ULog(_) => NetfilterSubsystem::ULog,
             NetfilterMessageInner::Conntrack(_) => {
                 NetfilterSubsystem::Conntrack
             }
             NetfilterMessageInner::NfTables(_) => NetfilterSubsystem::NfTables,
-            NetfilterMessageInner::Other { subsys, .. } => subsys,
+            NetfilterMessageInner::Other(message) => {
+                NetfilterSubsystem::from((message.message_type() >> 8) as u8)
+            }
         }
     }
 
@@ -269,20 +278,22 @@ impl NetfilterMessage {
     }
 
     fn inner_message_type(&self) -> u8 {
-        match self.inner {
-            NetfilterMessageInner::None(ref message) => {
+        match &self.inner {
+            NetfilterMessageInner::None(message) => {
                 message.message_type().into()
             }
-            NetfilterMessageInner::ULog(ref message) => {
+            NetfilterMessageInner::ULog(message) => {
                 message.message_type().into()
             }
-            NetfilterMessageInner::Conntrack(ref message) => {
+            NetfilterMessageInner::Conntrack(message) => {
                 message.message_type().into()
             }
-            NetfilterMessageInner::NfTables(ref message) => {
+            NetfilterMessageInner::NfTables(message) => {
                 message.message_type().into()
             }
-            NetfilterMessageInner::Other { message_type, .. } => message_type,
+            NetfilterMessageInner::Other(message) => {
+                message.message_type() as u8
+            }
         }
     }
 }
@@ -294,8 +305,9 @@ impl ParseableParametrized<[u8], u16> for NetfilterMessage {
     ) -> Result<Self, DecodeError> {
         let header = NetfilterHeader::parse(buf)
             .context("failed to parse netfilter header")?;
-        let subsys = (message_type >> 8) as u8;
-        let message_type = message_type as u8;
+        let raw_message_type = message_type;
+        let subsys = (raw_message_type >> 8) as u8;
+        let message_type = raw_message_type as u8;
         let inner = match NetfilterSubsystem::from(subsys) {
             NetfilterSubsystem::None => NetfilterMessageInner::None(
                 ControlMessage::parse_with_param(
@@ -325,14 +337,11 @@ impl ParseableParametrized<[u8], u16> for NetfilterMessage {
                 )
                 .context("failed to parse nftables payload")?,
             ),
-            subsys_enum @ NetfilterSubsystem::Other(_) => {
-                NetfilterMessageInner::Other {
-                    subsys: subsys_enum,
-                    message_type,
-                    attributes: crate::nlas::default_nlas(
-                        &buf[NETFILTER_HEADER_LEN..],
-                    )?,
-                }
+            NetfilterSubsystem::Other(_) => {
+                NetfilterMessageInner::Other(DefaultMessage::new(
+                    raw_message_type,
+                    buf[NETFILTER_HEADER_LEN..].to_vec(),
+                ))
             }
         };
         Ok(NetfilterMessage::new(header, inner))
@@ -340,9 +349,9 @@ impl ParseableParametrized<[u8], u16> for NetfilterMessage {
 }
 
 impl Emitable for NetfilterMessage {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
-        self.header.emit(out)?;
-        self.inner.emit(out)
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        self.header.emit_nested(out)?;
+        self.inner.emit_nested(out)
     }
 }
 
@@ -358,11 +367,5 @@ impl NetlinkDeserializable for NetfilterMessage {
         payload: &[u8],
     ) -> Result<Self, DecodeError> {
         NetfilterMessage::parse_with_param(payload, header.message_type)
-    }
-}
-
-impl From<NetfilterMessage> for NetlinkPayload<NetfilterMessage> {
-    fn from(message: NetfilterMessage) -> Self {
-        NetlinkPayload::InnerMessage(message)
     }
 }

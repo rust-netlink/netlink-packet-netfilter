@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use netlink_packet_core::{
-    DecodeError, DefaultNla, Emitable, Parseable, ParseableParametrized,
+    DecodeError, Emitable, Parseable, ParseableParametrized,
 };
 
 use crate::nflog::{ConfigNla, PacketNla};
 use crate::nlas::parse_all_nlas;
+use crate::NfDefaultMessage;
 use netlink_packet_core::EncodeError;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
@@ -13,10 +16,8 @@ use netlink_packet_core::EncodeError;
 pub enum ULogMessage {
     Config(Vec<ConfigNla>),
     Packet(Vec<PacketNla>),
-    Other {
-        message_type: u8,
-        nlas: Vec<DefaultNla>,
-    },
+    /// A ULog message whose type is unknown to this crate.
+    Other(NfDefaultMessage),
 }
 
 const NFULNL_MSG_CONFIG: u8 = libc::NFULNL_MSG_CONFIG as u8;
@@ -55,17 +56,17 @@ impl ULogMessage {
         match self {
             ULogMessage::Config(_) => ULogMessageType::Config,
             ULogMessage::Packet(_) => ULogMessageType::Packet,
-            ULogMessage::Other { message_type, .. } => (*message_type).into(),
+            ULogMessage::Other(message) => message.message_type().into(),
         }
     }
 }
 
 impl Emitable for ULogMessage {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            ULogMessage::Config(nlas) => nlas.as_slice().emit(out)?,
-            ULogMessage::Packet(nlas) => nlas.as_slice().emit(out)?,
-            ULogMessage::Other { nlas, .. } => nlas.as_slice().emit(out)?,
+            ULogMessage::Config(nlas) => nlas.as_slice().emit_nested(out)?,
+            ULogMessage::Packet(nlas) => nlas.as_slice().emit_nested(out)?,
+            ULogMessage::Other(message) => message.emit_nested(out)?,
         };
         Ok(())
     }
@@ -87,10 +88,9 @@ impl ParseableParametrized<[u8], u8> for ULogMessage {
                     parse_all_nlas(buf, |nla_buf| PacketNla::parse(&nla_buf))?;
                 ULogMessage::Packet(nlas)
             }
-            ULogMessageType::Other(message_type) => ULogMessage::Other {
-                message_type,
-                nlas: crate::nlas::default_nlas(buf)?,
-            },
+            ULogMessageType::Other(message_type) => ULogMessage::Other(
+                NfDefaultMessage::new(message_type, buf.to_vec()),
+            ),
         })
     }
 }

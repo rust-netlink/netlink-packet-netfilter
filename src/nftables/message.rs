@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use crate::nftables::{
     chain::ChainMessage, r#gen::GenMessage, rule::RuleMessage, set::SetMessage,
     set_element::SetElementMessage, table::TableMessage,
 };
 use crate::nlas::default_nlas;
+use crate::NfDefaultMessage;
 
 use netlink_packet_core::EncodeError;
 use netlink_packet_core::{
@@ -39,10 +42,8 @@ pub enum NfTablesMessage {
     NewFlowTable(Vec<DefaultNla>),
     GetFlowTable(Vec<DefaultNla>),
     DeleteFlowTable(Vec<DefaultNla>),
-    Other {
-        message_type: u8,
-        attributes: Vec<DefaultNla>,
-    },
+    /// An nftables message whose type is unknown to this crate.
+    Other(NfDefaultMessage),
 }
 
 // Defined in Linux kernel: include/uapi/linux/netfilter/nf_tables.h
@@ -203,89 +204,87 @@ impl NfTablesMessage {
             Self::NewFlowTable(_) => NfTablesMessageType::NewFlowTable,
             Self::GetFlowTable(_) => NfTablesMessageType::GetFlowTable,
             Self::DeleteFlowTable(_) => NfTablesMessageType::DeleteFlowTable,
-            Self::Other { message_type, .. } => (*message_type).into(),
+            Self::Other(message) => message.message_type().into(),
         }
     }
 }
 
 impl Emitable for NfTablesMessage {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             NfTablesMessage::NewTable(TableMessage { attributes }) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::GetTable(TableMessage { attributes }) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::DeleteTable(TableMessage { attributes }) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::NewChain(ChainMessage { attributes }) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::GetChain(ChainMessage { attributes }) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::DeleteChain(ChainMessage { attributes }) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::NewRule(RuleMessage { attributes }) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::GetRule(RuleMessage { attributes }) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::DeleteRule(RuleMessage { attributes }) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::NewSet(SetMessage { attributes }) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::GetSet(SetMessage { attributes }) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::DeleteSet(SetMessage { attributes }) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::NewSetElement(SetElementMessage {
                 attributes,
-            }) => attributes.as_slice().emit(out)?,
+            }) => attributes.as_slice().emit_nested(out)?,
             NfTablesMessage::GetSetElement(SetElementMessage {
                 attributes,
-            }) => attributes.as_slice().emit(out)?,
+            }) => attributes.as_slice().emit_nested(out)?,
             NfTablesMessage::DeleteSetElement(SetElementMessage {
                 attributes,
-            }) => attributes.as_slice().emit(out)?,
+            }) => attributes.as_slice().emit_nested(out)?,
             NfTablesMessage::NewGen(GenMessage { attributes }) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::GetGen(GenMessage { attributes }) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::Trace(attributes) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::NewObject(attributes) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::GetObject(attributes) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::DeleteObject(attributes) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::NewFlowTable(attributes) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::GetFlowTable(attributes) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::DeleteFlowTable(attributes) => {
-                attributes.as_slice().emit(out)?
+                attributes.as_slice().emit_nested(out)?
             }
-            NfTablesMessage::Other { attributes, .. } => {
-                attributes.as_slice().emit(out)?
-            }
+            NfTablesMessage::Other(message) => message.emit_nested(out)?,
         };
         Ok(())
     }
@@ -388,14 +387,9 @@ impl ParseableParametrized<[u8], u8> for NfTablesMessage {
                 )
             }
 
-            NfTablesMessageType::Other(message_type) => {
-                let attributes =
-                    default_nlas(buf).context("failed to parse message nla")?;
-                NfTablesMessage::Other {
-                    message_type,
-                    attributes,
-                }
-            }
+            NfTablesMessageType::Other(message_type) => NfTablesMessage::Other(
+                NfDefaultMessage::new(message_type, buf.to_vec()),
+            ),
         })
     }
 }

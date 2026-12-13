@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use std::fmt::Debug;
 
 use netlink_packet_core::{
@@ -34,11 +36,11 @@ impl Nla for DataAttribute {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspec => {}
             Self::Value(bytes) => append_bytes(out, bytes),
-            Self::Verdict(attr) => attr.as_slice().emit(out)?,
+            Self::Verdict(attr) => attr.as_slice().emit_nested(out)?,
             Self::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
@@ -52,7 +54,7 @@ impl Nla for DataAttribute {
 impl<'a> Parseable<NlaBuffer<'a>> for DataAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             NFTA_DATA_UNSPEC => Self::Unspec,
             NFTA_DATA_VALUE => Self::Value(payload.to_vec()),
             NFTA_DATA_VERDICT => {

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use std::mem::size_of;
 
 use netlink_packet_core::{append_bytes, EncodeError};
@@ -73,7 +75,7 @@ impl Nla for TimeStamp {
         NFULA_TIMESTAMP
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = TimeStampBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
@@ -89,7 +91,9 @@ mod tests {
         let timestamp = TimeStamp::new(1_700_000_000, 123_456);
         let mut buffer = Vec::new();
 
-        timestamp.emit_value(&mut buffer).unwrap();
+        timestamp
+            .emit_value(&mut EmitWriter::new(&mut buffer))
+            .unwrap();
 
         assert_eq!(timestamp.sec(), 1_700_000_000);
         assert_eq!(timestamp.usec(), 123_456);

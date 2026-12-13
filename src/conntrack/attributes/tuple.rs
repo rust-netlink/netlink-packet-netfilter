@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use netlink_packet_core::{
     DecodeError, DefaultNla, Nla, NlaBuffer, NlasIterator, Parseable,
+    NLA_F_NESTED,
 };
 
 use crate::conntrack::attributes::{iptuple::IpTuple, prototuple::ProtoTuple};
@@ -26,16 +29,16 @@ impl Nla for Tuple {
             Tuple::Other(attr) => attr.kind(),
         }
     }
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Tuple::Ip(nlas) => {
                 for op in nlas {
-                    op.emit(out)?;
+                    op.emit_nested(out)?;
                 }
             }
             Tuple::Proto(nlas) => {
                 for op in nlas {
-                    op.emit(out)?;
+                    op.emit_nested(out)?;
                 }
             }
             Tuple::Other(attr) => return attr.emit_value(out),
@@ -44,11 +47,12 @@ impl Nla for Tuple {
     }
     fn is_nested(&self) -> bool {
         matches!(self, Tuple::Ip(_) | Tuple::Proto(_))
+            || (self.kind() & NLA_F_NESTED) != 0
     }
 }
 impl<'buffer> Parseable<NlaBuffer<'buffer>> for Tuple {
     fn parse(buf: &NlaBuffer<'buffer>) -> Result<Self, DecodeError> {
-        let kind = buf.kind();
+        let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
             CTA_TUPLE_IP => {

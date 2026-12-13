@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use std::ffi::{CStr, CString};
 
 use derive_more::{From, IsVariant};
@@ -82,7 +84,7 @@ impl Nla for PacketNla {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             PacketNla::PacketHdr(attr) => return attr.emit_value(out),
             PacketNla::Mark(value) => {
@@ -133,7 +135,7 @@ impl Nla for PacketNla {
 
 impl<'buffer> Parseable<NlaBuffer<'buffer>> for PacketNla {
     fn parse(buf: &NlaBuffer<'buffer>) -> Result<Self, DecodeError> {
-        let kind = buf.kind();
+        let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
             NFULA_PACKET_HDR => PacketHdr::parse(payload)

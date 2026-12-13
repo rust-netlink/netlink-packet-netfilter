@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use netlink_packet_core::{
     DecodeError, DefaultNla, Emitable as _, ErrorContext, Nla, NlaBuffer,
     NlasIterator, Parseable, ParseableParametrized, NLA_F_NESTED,
@@ -30,10 +32,10 @@ impl<T: Nla> Nla for ListAttribute<T> {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspec => {}
-            Self::Element(elems) => elems.as_slice().emit(out)?,
+            Self::Element(elems) => elems.as_slice().emit_nested(out)?,
             Self::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
@@ -49,7 +51,7 @@ where
 {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             NFTA_LIST_UNSPEC => Self::Unspec,
             NFTA_LIST_ELEM => {
                 let error_msg = "invalid NFTA_LIST_ELEM";
@@ -68,7 +70,7 @@ where
 impl<'a> Parseable<NlaBuffer<'a>> for ListAttribute<ExpressionAttribute> {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             NFTA_LIST_UNSPEC => Self::Unspec,
             NFTA_LIST_ELEM => {
                 let error_msg = "invalid NFTA_LIST_ELEM";

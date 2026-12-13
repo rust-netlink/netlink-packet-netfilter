@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use netlink_packet_core::{append_bytes, EncodeError};
 use netlink_packet_core::{
     append_u32_be, parse_string, parse_u32_be, DecodeError, DefaultNla,
@@ -34,7 +36,7 @@ impl Nla for GenAttribute {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspecified => {}
             Self::Id(value) | GenAttribute::ProcPid(value) => {
@@ -53,7 +55,7 @@ impl Nla for GenAttribute {
 impl<'a> Parseable<NlaBuffer<'a>> for GenAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             NFTA_GEN_UNSPEC => Self::Unspecified,
             NFTA_GEN_ID => Self::Id(
                 parse_u32_be(payload).context("invalid NFTA_GEN_ID value")?,
