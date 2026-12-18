@@ -22,19 +22,19 @@ const NFULA_TIMESTAMP: u16 = libc::NFULA_TIMESTAMP as u16;
     Unaligned,
 )]
 #[repr(C, packed)]
-pub(crate) struct TimeStampBuffer {
+pub(crate) struct TimestampBuffer {
     sec: u64,
     usec: u64,
 }
 
 /// NFLOG packet timestamp (`NFULA_TIMESTAMP`).
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct NfTimeStamp {
+pub struct NfTimestamp {
     sec: u64,
     usec: u64,
 }
 
-impl NfTimeStamp {
+impl NfTimestamp {
     /// Create a timestamp from seconds and microseconds since the Unix epoch.
     pub const fn new(sec: u64, usec: u64) -> Self {
         Self { sec, usec }
@@ -53,10 +53,10 @@ impl NfTimeStamp {
     /// Parse a timestamp from its 16-byte payload.
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
         let (raw, _) =
-            TimeStampBuffer::ref_from_prefix(payload).map_err(|_| {
+            TimestampBuffer::ref_from_prefix(payload).map_err(|_| {
                 DecodeError::buffer_too_small(
                     payload.len(),
-                    size_of::<TimeStampBuffer>(),
+                    size_of::<TimestampBuffer>(),
                 )
             })?;
         Ok(Self {
@@ -66,8 +66,8 @@ impl NfTimeStamp {
     }
 }
 
-impl From<&NfTimeStamp> for TimeStampBuffer {
-    fn from(value: &NfTimeStamp) -> Self {
+impl From<&NfTimestamp> for TimestampBuffer {
+    fn from(value: &NfTimestamp) -> Self {
         Self {
             sec: value.sec.to_be(),
             usec: value.usec.to_be(),
@@ -75,13 +75,13 @@ impl From<&NfTimeStamp> for TimeStampBuffer {
     }
 }
 
-impl Nla for NfTimeStamp {
+impl Nla for NfTimestamp {
     fn kind(&self) -> u16 {
         NFULA_TIMESTAMP
     }
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        let raw = TimeStampBuffer::from(self);
+        let raw = TimestampBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
     }
@@ -93,7 +93,7 @@ mod tests {
 
     #[test]
     fn constructor_and_accessors_round_trip() {
-        let timestamp = NfTimeStamp::new(1_700_000_000, 123_456);
+        let timestamp = NfTimestamp::new(1_700_000_000, 123_456);
         let mut buffer = Vec::new();
 
         timestamp
@@ -102,6 +102,6 @@ mod tests {
 
         assert_eq!(timestamp.sec(), 1_700_000_000);
         assert_eq!(timestamp.usec(), 123_456);
-        assert_eq!(NfTimeStamp::parse(&buffer).unwrap(), timestamp);
+        assert_eq!(NfTimestamp::parse(&buffer).unwrap(), timestamp);
     }
 }

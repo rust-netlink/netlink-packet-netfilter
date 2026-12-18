@@ -11,7 +11,7 @@ use netlink_packet_core::{
 };
 
 use crate::nflog::nlas::packet::{
-    hw_addr::NfHwAddr, packet_hdr::NfPacketHdr, timestamp::NfTimeStamp,
+    hw_addr::NfHwAddr, packet_hdr::NfPacketHdr, timestamp::NfTimestamp,
 };
 use netlink_packet_core::{append_bytes, EncodeError};
 
@@ -44,7 +44,7 @@ pub enum NfPacketNla {
     Mark(u32),
     /// Packet timestamp (`NFULA_TIMESTAMP`).
     #[from]
-    Timestamp(NfTimeStamp),
+    Timestamp(NfTimestamp),
     /// Input interface index (`NFULA_IFINDEX_INDEV`).
     IfIndexInDev(u32),
     /// Output interface index (`NFULA_IFINDEX_OUTDEV`).
@@ -258,7 +258,7 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfPacketNla {
                 parse_u32_be(payload).context("invalid NFULA_MARK value")?,
             ),
             NFULA_TIMESTAMP => NfPacketNla::Timestamp(
-                NfTimeStamp::parse(payload)
+                NfTimestamp::parse(payload)
                     .context("invalid NFULA_TIMESTAMP value")?,
             ),
             NFULA_IFINDEX_INDEV => NfPacketNla::IfIndexInDev(

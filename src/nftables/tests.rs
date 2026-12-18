@@ -15,12 +15,12 @@ use crate::nftables::{
     NfLookup, NfMeta, NfMetaKey, NfOperator, NfPayload, NfRegister,
     NfRuleAttribute, NfRuleMessage, NfSetAttribute, NfSetElementAttribute,
     NfSetElementList, NfSetElementMessage, NfSetFlags, NfSetMessage,
-    NfTableAttribute, NfTableFlags, NfTableMessage, NfTablesMessage,
-    NfTablesMessageType, NfVerdict, NfVerdictAttribute,
+    NfTableAttribute, NfTableFlags, NfTableMessage, NfVerdict,
+    NfVerdictAttribute, NftablesMessage, NftablesMessageType,
 };
 
 const NFNL_SUBSYS_NFTABLES: u8 = libc::NFNL_SUBSYS_NFTABLES as u8;
-use crate::none::NfControlMessage;
+use crate::control::NfControlMessage;
 use crate::{NfDefaultMessage, NfHeader, NfMessage, NfProtoFamily};
 
 const IPV6_TYPE_NFT: u32 = 0x08;
@@ -51,7 +51,7 @@ fn test_nft_list_ruleset() {
     ];
     let get_gen = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Unspec, 0, 0),
-        NfTablesMessage::GetGen(NfGenMessage { attributes: vec![] }),
+        NftablesMessage::GetGen(NfGenMessage { attributes: vec![] }),
     ));
     msgs.push((raw_get_gen, get_gen));
 
@@ -61,7 +61,7 @@ fn test_nft_list_ruleset() {
     ];
     let mut get_table = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Unspec, 0, 0),
-        NfTablesMessage::GetTable(NfTableMessage { attributes: vec![] }),
+        NftablesMessage::GetTable(NfTableMessage { attributes: vec![] }),
     ));
     get_table.header.flags = NLM_F_ROOT | NLM_F_MATCH;
     msgs.push((raw_get_table, get_table));
@@ -72,7 +72,7 @@ fn test_nft_list_ruleset() {
     ];
     let mut get_chain = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Unspec, 0, 0),
-        NfTablesMessage::GetChain(NfChainMessage { attributes: vec![] }),
+        NftablesMessage::GetChain(NfChainMessage { attributes: vec![] }),
     ));
     get_chain.header.flags = NLM_F_ROOT | NLM_F_MATCH;
     msgs.push((raw_get_chain, get_chain));
@@ -83,7 +83,7 @@ fn test_nft_list_ruleset() {
     ];
     let mut get_set = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Unspec, 0, 0),
-        NfTablesMessage::GetSet(NfSetMessage { attributes: vec![] }),
+        NftablesMessage::GetSet(NfSetMessage { attributes: vec![] }),
     ));
     get_set.header.flags = NLM_F_ROOT | NLM_F_MATCH;
     msgs.push((raw_get_set, get_set));
@@ -95,8 +95,8 @@ fn test_nft_list_ruleset() {
 
     let mut get_obj = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Unspec, 0, 0),
-        NfTablesMessage::Other(NfDefaultMessage::new(
-            u8::from(NfTablesMessageType::GetObject),
+        NftablesMessage::Other(NfDefaultMessage::new(
+            u8::from(NftablesMessageType::GetObject),
             vec![],
         )),
     ));
@@ -109,8 +109,8 @@ fn test_nft_list_ruleset() {
     ];
     let mut get_flow_table = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Unspec, 0, 0),
-        NfTablesMessage::Other(NfDefaultMessage::new(
-            u8::from(NfTablesMessageType::GetFlowTable),
+        NftablesMessage::Other(NfDefaultMessage::new(
+            u8::from(NftablesMessageType::GetFlowTable),
             vec![],
         )),
     ));
@@ -132,7 +132,7 @@ fn test_nft_list_ruleset() {
     ];
     let mut new_gen = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Unspec, 0, 1),
-        NfTablesMessage::NewGen(NfGenMessage {
+        NftablesMessage::NewGen(NfGenMessage {
             attributes: vec![
                 NfGenAttribute::Id(1),
                 NfGenAttribute::ProcPid(0x34f2),
@@ -192,7 +192,7 @@ fn test_nft_load_examle_file() {
     ];
     let new_table = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Ipv6, 0, 0),
-        NfTablesMessage::NewTable(NfTableMessage {
+        NftablesMessage::NewTable(NfTableMessage {
             attributes: vec![
                 NfTableAttribute::Name("foo_table".to_string()),
                 NfTableAttribute::Flags(NfTableFlags::default()),
@@ -217,7 +217,7 @@ fn test_nft_load_examle_file() {
     ];
     let mut hookin_chain = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Ipv6, 0, 0),
-        NfTablesMessage::NewChain(NfChainMessage {
+        NftablesMessage::NewChain(NfChainMessage {
             attributes: vec![
                 NfChainAttribute::Table("foo_table".to_string()),
                 NfChainAttribute::Name("hookin".to_string()),
@@ -241,7 +241,7 @@ fn test_nft_load_examle_file() {
     ];
     let mut forward_chain = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Ipv6, 0, 0),
-        NfTablesMessage::NewChain(NfChainMessage {
+        NftablesMessage::NewChain(NfChainMessage {
             attributes: vec![
                 NfChainAttribute::Table("foo_table".to_string()),
                 NfChainAttribute::Name("forward".to_string()),
@@ -267,7 +267,7 @@ fn test_nft_load_examle_file() {
     ];
     let mut bar_map = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Ipv6, 0, 0),
-        NfTablesMessage::NewSet(NfSetMessage {
+        NftablesMessage::NewSet(NfSetMessage {
             attributes: vec![
                 NfSetAttribute::Table("foo_table".to_string()),
                 NfSetAttribute::Name("bar_map".to_string()),
@@ -312,7 +312,7 @@ fn test_nft_load_examle_file() {
     ];
     let mut hookin_rule = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Ipv6, 0, 0),
-        NfTablesMessage::NewRule(NfRuleMessage {
+        NftablesMessage::NewRule(NfRuleMessage {
             attributes: vec![
                 NfRuleAttribute::Table("foo_table".to_string()),
                 NfRuleAttribute::Chain("hookin".to_string()),
@@ -385,7 +385,7 @@ fn test_nft_load_examle_file() {
     ];
     let mut hookin_rule2 = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Ipv6, 0, 0),
-        NfTablesMessage::NewRule(NfRuleMessage {
+        NftablesMessage::NewRule(NfRuleMessage {
             attributes: vec![
                 NfRuleAttribute::Table("foo_table".to_string()),
                 NfRuleAttribute::Chain("hookin".to_string()),
@@ -470,7 +470,7 @@ fn test_nft_load_examle_file() {
     ];
     let mut forward_rule = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Ipv6, 0, 0),
-        NfTablesMessage::NewRule(NfRuleMessage {
+        NftablesMessage::NewRule(NfRuleMessage {
             attributes: vec![
                 NfRuleAttribute::Table("foo_table".to_string()),
                 NfRuleAttribute::Chain("forward".to_string()),
@@ -561,7 +561,7 @@ fn test_nft_add_map_element() {
 
     let mut set_elem = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Ipv6, 0, 0),
-        NfTablesMessage::NewSetElement(NfSetElementMessage {
+        NftablesMessage::NewSetElement(NfSetElementMessage {
             attributes: vec![
                 NfSetElementList::Table("foo_table".to_string()),
                 NfSetElementList::Set("bar_map".to_string()),

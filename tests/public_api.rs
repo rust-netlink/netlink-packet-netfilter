@@ -17,10 +17,11 @@ use netlink_packet_netfilter::{
         NfIpTuple, NfProtoInfo, NfProtoInfoTcp, NfProtoTuple, NfProtocol,
         NfStatus, NfTcpFlags, NfTuple,
     },
+    control::{NfControlMessage, NfControlMessageType},
     nflog::{
         config_request, NfConfigCmd, NfConfigFlags, NfConfigMode, NfConfigNla,
-        NfCopyMode, NfHwAddr, NfPacketHdr, NfPacketNla, NfTimeStamp, NfTimeout,
-        NfULogMessage, NfULogMessageType,
+        NfCopyMode, NfHwAddr, NfPacketHdr, NfPacketNla, NfTimeout, NfTimestamp,
+        NfUlogMessage, NfUlogMessageType,
     },
     nftables::{
         NfBitwise, NfChainAttribute, NfChainFlags, NfChainMessage,
@@ -31,10 +32,9 @@ use netlink_packet_netfilter::{
         NfRegister, NfRuleAttribute, NfRuleMessage, NfSetAttribute,
         NfSetDescription, NfSetElementAttribute, NfSetElementFlags,
         NfSetElementList, NfSetElementMessage, NfSetFlags, NfSetMessage,
-        NfTableAttribute, NfTableFlags, NfTableMessage, NfTablesMessage,
-        NfTablesMessageType, NfVerdict, NfVerdictAttribute,
+        NfTableAttribute, NfTableFlags, NfTableMessage, NfVerdict,
+        NfVerdictAttribute, NftablesMessage, NftablesMessageType,
     },
-    none::{NfControlMessage, NfControlMessageType},
     DefaultMessage, NfDefaultMessage, NfHeader, NfMessage, NfMessageInner,
     NfProtoFamily, NfSubsystem,
 };
@@ -60,10 +60,10 @@ fn nf_header() -> NfHeader {
 }
 
 fn nftables_other(
-    message_type: NfTablesMessageType,
+    message_type: NftablesMessageType,
     payload: Vec<u8>,
-) -> NfTablesMessage {
-    NfTablesMessage::Other(NfDefaultMessage::new(
+) -> NftablesMessage {
+    NftablesMessage::Other(NfDefaultMessage::new(
         u8::from(message_type),
         payload,
     ))
@@ -98,15 +98,15 @@ fn public_values_are_constructible() {
     assert_u8_roundtrip(NfProtoFamily::Decnet, 12);
     assert_u8_roundtrip(NfProtoFamily::Other(0xfe), 0xfe);
 
-    let _ = NfSubsystem::None;
-    let _ = NfSubsystem::ULog;
+    let _ = NfSubsystem::Control;
+    let _ = NfSubsystem::Ulog;
     let _ = NfSubsystem::Conntrack;
-    let _ = NfSubsystem::NfTables;
+    let _ = NfSubsystem::Nftables;
     let _ = NfSubsystem::Other(0x42);
-    assert_u8_roundtrip(NfSubsystem::None, 0);
+    assert_u8_roundtrip(NfSubsystem::Control, 0);
     assert_u8_roundtrip(NfSubsystem::Conntrack, 1);
-    assert_u8_roundtrip(NfSubsystem::ULog, 4);
-    assert_u8_roundtrip(NfSubsystem::NfTables, 10);
+    assert_u8_roundtrip(NfSubsystem::Ulog, 4);
+    assert_u8_roundtrip(NfSubsystem::Nftables, 10);
     assert_u8_roundtrip(NfSubsystem::Other(0x42), 0x42);
 
     let header = NfHeader::new(NfProtoFamily::Ipv6, 0, 1);
@@ -207,9 +207,9 @@ fn public_values_are_constructible() {
     let _ = NfProtoInfo::Other(other_nla.clone());
 
     // NFLOG values.
-    assert_u8_roundtrip(NfULogMessageType::Packet, 0);
-    assert_u8_roundtrip(NfULogMessageType::Config, 1);
-    assert_u8_roundtrip(NfULogMessageType::Other(0xfe), 0xfe);
+    assert_u8_roundtrip(NfUlogMessageType::Packet, 0);
+    assert_u8_roundtrip(NfUlogMessageType::Config, 1);
+    assert_u8_roundtrip(NfUlogMessageType::Other(0xfe), 0xfe);
 
     assert_u8_roundtrip(NfConfigCmd::None, 0);
     assert_u8_roundtrip(NfConfigCmd::Bind, 1);
@@ -258,11 +258,11 @@ fn public_values_are_constructible() {
         packet_hdr
     );
 
-    let timestamp = NfTimeStamp::new(1_700_000_000, 123_456);
+    let timestamp = NfTimestamp::new(1_700_000_000, 123_456);
     assert_eq!(timestamp.sec(), 1_700_000_000);
     assert_eq!(timestamp.usec(), 123_456);
     assert_eq!(
-        NfTimeStamp::parse(&emit_nla_payload(&timestamp)).unwrap(),
+        NfTimestamp::parse(&emit_nla_payload(&timestamp)).unwrap(),
         timestamp
     );
 
@@ -322,46 +322,46 @@ fn public_values_are_constructible() {
     assert!(packet_nlas[16].is_hw_header_len());
     assert!(packet_nlas[17].is_other());
 
-    let _ = NfULogMessage::Config(config_nlas.clone());
-    let _ = NfULogMessage::Packet(packet_nlas);
-    let _ = NfULogMessage::Other(NfDefaultMessage::new(0xfe, vec![]));
+    let _ = NfUlogMessage::Config(config_nlas.clone());
+    let _ = NfUlogMessage::Packet(packet_nlas);
+    let _ = NfUlogMessage::Other(NfDefaultMessage::new(0xfe, vec![]));
     let request = config_request(NfProtoFamily::Ipv4, 1, config_nlas);
     assert_eq!(request.header.flags, NLM_F_REQUEST | NLM_F_ACK);
     assert!(matches!(
         request.payload,
         NetlinkPayload::InnerMessage(NfMessage {
-            inner: NfMessageInner::ULog(NfULogMessage::Config(_)),
+            inner: NfMessageInner::Ulog(NfUlogMessage::Config(_)),
             ..
         })
     ));
 
     // nftables values.
     let nft_tables_enums = [
-        (NfTablesMessageType::NewTable, 0u8),
-        (NfTablesMessageType::GetTable, 1),
-        (NfTablesMessageType::DeleteTable, 2),
-        (NfTablesMessageType::NewChain, 3),
-        (NfTablesMessageType::GetChain, 4),
-        (NfTablesMessageType::DeleteChain, 5),
-        (NfTablesMessageType::NewRule, 6),
-        (NfTablesMessageType::GetRule, 7),
-        (NfTablesMessageType::DeleteRule, 8),
-        (NfTablesMessageType::NewSet, 9),
-        (NfTablesMessageType::GetSet, 10),
-        (NfTablesMessageType::DeleteSet, 11),
-        (NfTablesMessageType::NewSetElement, 12),
-        (NfTablesMessageType::GetSetElement, 13),
-        (NfTablesMessageType::DeleteSetElement, 14),
-        (NfTablesMessageType::NewGen, 15),
-        (NfTablesMessageType::GetGen, 16),
-        (NfTablesMessageType::Trace, 17),
-        (NfTablesMessageType::NewObject, 18),
-        (NfTablesMessageType::GetObject, 19),
-        (NfTablesMessageType::DeleteObject, 20),
-        (NfTablesMessageType::NewFlowTable, 22),
-        (NfTablesMessageType::GetFlowTable, 23),
-        (NfTablesMessageType::DeleteFlowTable, 24),
-        (NfTablesMessageType::Other(0xfe), 0xfe),
+        (NftablesMessageType::NewTable, 0u8),
+        (NftablesMessageType::GetTable, 1),
+        (NftablesMessageType::DeleteTable, 2),
+        (NftablesMessageType::NewChain, 3),
+        (NftablesMessageType::GetChain, 4),
+        (NftablesMessageType::DeleteChain, 5),
+        (NftablesMessageType::NewRule, 6),
+        (NftablesMessageType::GetRule, 7),
+        (NftablesMessageType::DeleteRule, 8),
+        (NftablesMessageType::NewSet, 9),
+        (NftablesMessageType::GetSet, 10),
+        (NftablesMessageType::DeleteSet, 11),
+        (NftablesMessageType::NewSetElement, 12),
+        (NftablesMessageType::GetSetElement, 13),
+        (NftablesMessageType::DeleteSetElement, 14),
+        (NftablesMessageType::NewGen, 15),
+        (NftablesMessageType::GetGen, 16),
+        (NftablesMessageType::Trace, 17),
+        (NftablesMessageType::NewObject, 18),
+        (NftablesMessageType::GetObject, 19),
+        (NftablesMessageType::DeleteObject, 20),
+        (NftablesMessageType::NewFlowTable, 22),
+        (NftablesMessageType::GetFlowTable, 23),
+        (NftablesMessageType::DeleteFlowTable, 24),
+        (NftablesMessageType::Other(0xfe), 0xfe),
     ];
     for (message_type, raw) in nft_tables_enums {
         assert_u8_roundtrip(message_type, raw);
@@ -728,32 +728,32 @@ fn public_values_are_constructible() {
     ];
     let _ = expressions;
 
-    let _ = NfTablesMessage::NewTable(table_message.clone());
-    let _ = NfTablesMessage::GetTable(table_message.clone());
-    let _ = NfTablesMessage::DeleteTable(table_message);
-    let _ = NfTablesMessage::NewChain(chain_message.clone());
-    let _ = NfTablesMessage::GetChain(chain_message.clone());
-    let _ = NfTablesMessage::DeleteChain(chain_message);
-    let _ = NfTablesMessage::NewRule(rule_message.clone());
-    let _ = NfTablesMessage::GetRule(rule_message.clone());
-    let _ = NfTablesMessage::DeleteRule(rule_message);
-    let _ = NfTablesMessage::NewSet(set_message.clone());
-    let _ = NfTablesMessage::GetSet(set_message.clone());
-    let _ = NfTablesMessage::DeleteSet(set_message);
-    let _ = NfTablesMessage::NewSetElement(set_element_message.clone());
-    let _ = NfTablesMessage::GetSetElement(set_element_message.clone());
-    let _ = NfTablesMessage::DeleteSetElement(set_element_message);
-    let _ = NfTablesMessage::NewGen(gen_message.clone());
-    let _ = NfTablesMessage::GetGen(gen_message);
+    let _ = NftablesMessage::NewTable(table_message.clone());
+    let _ = NftablesMessage::GetTable(table_message.clone());
+    let _ = NftablesMessage::DeleteTable(table_message);
+    let _ = NftablesMessage::NewChain(chain_message.clone());
+    let _ = NftablesMessage::GetChain(chain_message.clone());
+    let _ = NftablesMessage::DeleteChain(chain_message);
+    let _ = NftablesMessage::NewRule(rule_message.clone());
+    let _ = NftablesMessage::GetRule(rule_message.clone());
+    let _ = NftablesMessage::DeleteRule(rule_message);
+    let _ = NftablesMessage::NewSet(set_message.clone());
+    let _ = NftablesMessage::GetSet(set_message.clone());
+    let _ = NftablesMessage::DeleteSet(set_message);
+    let _ = NftablesMessage::NewSetElement(set_element_message.clone());
+    let _ = NftablesMessage::GetSetElement(set_element_message.clone());
+    let _ = NftablesMessage::DeleteSetElement(set_element_message);
+    let _ = NftablesMessage::NewGen(gen_message.clone());
+    let _ = NftablesMessage::GetGen(gen_message);
     for message_type in [
-        NfTablesMessageType::Trace,
-        NfTablesMessageType::NewObject,
-        NfTablesMessageType::GetObject,
-        NfTablesMessageType::DeleteObject,
-        NfTablesMessageType::NewFlowTable,
-        NfTablesMessageType::GetFlowTable,
-        NfTablesMessageType::DeleteFlowTable,
-        NfTablesMessageType::Other(0xfe),
+        NftablesMessageType::Trace,
+        NftablesMessageType::NewObject,
+        NftablesMessageType::GetObject,
+        NftablesMessageType::DeleteObject,
+        NftablesMessageType::NewFlowTable,
+        NftablesMessageType::GetFlowTable,
+        NftablesMessageType::DeleteFlowTable,
+        NftablesMessageType::Other(0xfe),
     ] {
         let _ = nftables_other(message_type, vec![0xaa]);
     }
@@ -762,12 +762,16 @@ fn public_values_are_constructible() {
 #[test]
 fn message_variants_encode_expected_type() {
     let control_msgs = [
-        (NfControlMessage::BatchBegin, 0x0010u16, NfSubsystem::None),
-        (NfControlMessage::BatchEnd, 0x0011, NfSubsystem::None),
+        (
+            NfControlMessage::BatchBegin,
+            0x0010u16,
+            NfSubsystem::Control,
+        ),
+        (NfControlMessage::BatchEnd, 0x0011, NfSubsystem::Control),
         (
             NfControlMessage::Other(NfDefaultMessage::new(0xfe, vec![])),
             0x00fe,
-            NfSubsystem::None,
+            NfSubsystem::Control,
         ),
     ];
     for (message, raw, subsystem) in control_msgs {
@@ -815,94 +819,94 @@ fn message_variants_encode_expected_type() {
 
     let ulog_msgs = [
         (
-            NfULogMessage::Config(vec![]),
+            NfUlogMessage::Config(vec![]),
             0x0401u16,
-            NfULogMessageType::Config,
+            NfUlogMessageType::Config,
         ),
         (
-            NfULogMessage::Packet(vec![]),
+            NfUlogMessage::Packet(vec![]),
             0x0400,
-            NfULogMessageType::Packet,
+            NfUlogMessageType::Packet,
         ),
         (
-            NfULogMessage::Other(NfDefaultMessage::new(0xfe, vec![])),
+            NfUlogMessage::Other(NfDefaultMessage::new(0xfe, vec![])),
             0x04fe,
-            NfULogMessageType::Other(0xfe),
+            NfUlogMessageType::Other(0xfe),
         ),
     ];
     for (message, raw, message_type) in ulog_msgs {
         assert_eq!(message.message_type(), message_type);
         let nf = NfMessage::new(nf_header(), message);
         assert_eq!(nf.message_type(), raw);
-        assert_eq!(nf.sub_system(), NfSubsystem::ULog);
+        assert_eq!(nf.sub_system(), NfSubsystem::Ulog);
     }
 
     let nft_msgs = [
         (
-            NfTablesMessage::NewTable(NfTableMessage::default()),
+            NftablesMessage::NewTable(NfTableMessage::default()),
             0x0a00u16,
         ),
-        (NfTablesMessage::GetTable(NfTableMessage::default()), 0x0a01),
+        (NftablesMessage::GetTable(NfTableMessage::default()), 0x0a01),
         (
-            NfTablesMessage::DeleteTable(NfTableMessage::default()),
+            NftablesMessage::DeleteTable(NfTableMessage::default()),
             0x0a02,
         ),
-        (NfTablesMessage::NewChain(NfChainMessage::default()), 0x0a03),
-        (NfTablesMessage::GetChain(NfChainMessage::default()), 0x0a04),
+        (NftablesMessage::NewChain(NfChainMessage::default()), 0x0a03),
+        (NftablesMessage::GetChain(NfChainMessage::default()), 0x0a04),
         (
-            NfTablesMessage::DeleteChain(NfChainMessage::default()),
+            NftablesMessage::DeleteChain(NfChainMessage::default()),
             0x0a05,
         ),
-        (NfTablesMessage::NewRule(NfRuleMessage::default()), 0x0a06),
-        (NfTablesMessage::GetRule(NfRuleMessage::default()), 0x0a07),
+        (NftablesMessage::NewRule(NfRuleMessage::default()), 0x0a06),
+        (NftablesMessage::GetRule(NfRuleMessage::default()), 0x0a07),
         (
-            NfTablesMessage::DeleteRule(NfRuleMessage::default()),
+            NftablesMessage::DeleteRule(NfRuleMessage::default()),
             0x0a08,
         ),
-        (NfTablesMessage::NewSet(NfSetMessage::default()), 0x0a09),
-        (NfTablesMessage::GetSet(NfSetMessage::default()), 0x0a0a),
-        (NfTablesMessage::DeleteSet(NfSetMessage::default()), 0x0a0b),
+        (NftablesMessage::NewSet(NfSetMessage::default()), 0x0a09),
+        (NftablesMessage::GetSet(NfSetMessage::default()), 0x0a0a),
+        (NftablesMessage::DeleteSet(NfSetMessage::default()), 0x0a0b),
         (
-            NfTablesMessage::NewSetElement(NfSetElementMessage::default()),
+            NftablesMessage::NewSetElement(NfSetElementMessage::default()),
             0x0a0c,
         ),
         (
-            NfTablesMessage::GetSetElement(NfSetElementMessage::default()),
+            NftablesMessage::GetSetElement(NfSetElementMessage::default()),
             0x0a0d,
         ),
         (
-            NfTablesMessage::DeleteSetElement(NfSetElementMessage::default()),
+            NftablesMessage::DeleteSetElement(NfSetElementMessage::default()),
             0x0a0e,
         ),
-        (NfTablesMessage::NewGen(NfGenMessage::default()), 0x0a0f),
-        (NfTablesMessage::GetGen(NfGenMessage::default()), 0x0a10),
-        (nftables_other(NfTablesMessageType::Trace, vec![]), 0x0a11),
+        (NftablesMessage::NewGen(NfGenMessage::default()), 0x0a0f),
+        (NftablesMessage::GetGen(NfGenMessage::default()), 0x0a10),
+        (nftables_other(NftablesMessageType::Trace, vec![]), 0x0a11),
         (
-            nftables_other(NfTablesMessageType::NewObject, vec![]),
+            nftables_other(NftablesMessageType::NewObject, vec![]),
             0x0a12,
         ),
         (
-            nftables_other(NfTablesMessageType::GetObject, vec![]),
+            nftables_other(NftablesMessageType::GetObject, vec![]),
             0x0a13,
         ),
         (
-            nftables_other(NfTablesMessageType::DeleteObject, vec![]),
+            nftables_other(NftablesMessageType::DeleteObject, vec![]),
             0x0a14,
         ),
         (
-            nftables_other(NfTablesMessageType::NewFlowTable, vec![]),
+            nftables_other(NftablesMessageType::NewFlowTable, vec![]),
             0x0a16,
         ),
         (
-            nftables_other(NfTablesMessageType::GetFlowTable, vec![]),
+            nftables_other(NftablesMessageType::GetFlowTable, vec![]),
             0x0a17,
         ),
         (
-            nftables_other(NfTablesMessageType::DeleteFlowTable, vec![]),
+            nftables_other(NftablesMessageType::DeleteFlowTable, vec![]),
             0x0a18,
         ),
         (
-            NfTablesMessage::Other(NfDefaultMessage::new(0xfe, vec![])),
+            NftablesMessage::Other(NfDefaultMessage::new(0xfe, vec![])),
             0x0afe,
         ),
     ];
@@ -910,7 +914,7 @@ fn message_variants_encode_expected_type() {
         assert_eq!(u8::from(message.message_type()), raw as u8);
         let nf = NfMessage::new(nf_header(), message);
         assert_eq!(nf.message_type(), raw);
-        assert_eq!(nf.sub_system(), NfSubsystem::NfTables);
+        assert_eq!(nf.sub_system(), NfSubsystem::Nftables);
     }
 
     let unknown = NfMessage::new(
@@ -923,7 +927,7 @@ fn message_variants_encode_expected_type() {
     let via_from = NfMessage::new(nf_header(), NfControlMessage::BatchBegin);
     assert_eq!(
         via_from.inner,
-        NfMessageInner::None(NfControlMessage::BatchBegin)
+        NfMessageInner::Control(NfControlMessage::BatchBegin)
     );
 }
 
@@ -950,7 +954,7 @@ fn nlmon_captured_messages_round_trip() {
     let parsed = assert_nlmon_round_trip(&nflog_config);
     assert_eq!(parsed.header, NfHeader::new(NfProtoFamily::Unspec, 0, 1));
     match parsed.inner {
-        NfMessageInner::ULog(NfULogMessage::Config(nlas)) => {
+        NfMessageInner::Ulog(NfUlogMessage::Config(nlas)) => {
             assert!(nlas.contains(&NfConfigNla::Cmd(NfConfigCmd::Bind)));
         }
         inner => panic!("unexpected NFLOG config message: {inner:?}"),
@@ -980,7 +984,7 @@ fn nlmon_captured_messages_round_trip() {
     let parsed = assert_nlmon_round_trip(&nflog_packet);
     assert_eq!(parsed.header, NfHeader::new(NfProtoFamily::Ipv4, 0, 1));
     match parsed.inner {
-        NfMessageInner::ULog(NfULogMessage::Packet(nlas)) => {
+        NfMessageInner::Ulog(NfUlogMessage::Packet(nlas)) => {
             assert!(nlas.contains(&NfPacketNla::PacketHdr(NfPacketHdr::new(
                 0x0800, 3
             ))));
@@ -1003,7 +1007,7 @@ fn nlmon_captured_messages_round_trip() {
     // Captured on `dev` with nlmon while creating and deleting an nftables
     // counter object and flowtable, and from `nft monitor trace` with an
     // nftrace rule.
-    let nft_messages: [(&[u8], NfTablesMessageType); 7] = [
+    let nft_messages: [(&[u8], NftablesMessageType); 7] = [
         (
             &[
                 0x58, 0x00, 0x00, 0x00, 0x12, 0x0a, 0x01, 0x04, 0x01, 0x00,
@@ -1016,7 +1020,7 @@ fn nlmon_captured_messages_round_trip() {
                 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x02, 0x00,
                 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
             ],
-            NfTablesMessageType::NewObject,
+            NftablesMessageType::NewObject,
         ),
         (
             &[
@@ -1028,7 +1032,7 @@ fn nlmon_captured_messages_round_trip() {
                 0x00, 0x00, 0x08, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01,
                 0x04, 0x00, 0x04, 0x80,
             ],
-            NfTablesMessageType::GetObject,
+            NftablesMessageType::GetObject,
         ),
         (
             &[
@@ -1040,7 +1044,7 @@ fn nlmon_captured_messages_round_trip() {
                 0x00, 0x00, 0x08, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01,
                 0x04, 0x00, 0x04, 0x80,
             ],
-            NfTablesMessageType::DeleteObject,
+            NftablesMessageType::DeleteObject,
         ),
         (
             &[
@@ -1054,7 +1058,7 @@ fn nlmon_captured_messages_round_trip() {
                 0x00, 0x00, 0x0c, 0x00, 0x03, 0x80, 0x07, 0x00, 0x01, 0x00,
                 0x6c, 0x6f, 0x00, 0x00,
             ],
-            NfTablesMessageType::NewFlowTable,
+            NftablesMessageType::NewFlowTable,
         ),
         (
             &[
@@ -1064,7 +1068,7 @@ fn nlmon_captured_messages_round_trip() {
                 0x74, 0x65, 0x73, 0x74, 0x00, 0x00, 0x07, 0x00, 0x02, 0x00,
                 0x66, 0x74, 0x00, 0x00,
             ],
-            NfTablesMessageType::GetFlowTable,
+            NftablesMessageType::GetFlowTable,
         ),
         (
             &[
@@ -1074,7 +1078,7 @@ fn nlmon_captured_messages_round_trip() {
                 0x74, 0x65, 0x73, 0x74, 0x00, 0x00, 0x07, 0x00, 0x02, 0x00,
                 0x66, 0x74, 0x00, 0x00,
             ],
-            NfTablesMessageType::DeleteFlowTable,
+            NftablesMessageType::DeleteFlowTable,
         ),
         (
             &[
@@ -1095,17 +1099,17 @@ fn nlmon_captured_messages_round_trip() {
                 0x08, 0x00, 0xfc, 0xf6, 0x72, 0x86, 0x00, 0x01, 0x52, 0xcf,
                 0x24, 0x6b, 0x00, 0x00, 0x00, 0x00, 0x49, 0x74, 0x09, 0x00,
             ],
-            NfTablesMessageType::Trace,
+            NftablesMessageType::Trace,
         ),
     ];
 
     for (raw, expected_type) in nft_messages {
         let parsed = assert_nlmon_round_trip(raw);
-        assert_eq!(parsed.sub_system(), NfSubsystem::NfTables);
+        assert_eq!(parsed.sub_system(), NfSubsystem::Nftables);
         match parsed.inner {
-            NfMessageInner::NfTables(NfTablesMessage::Other(message)) => {
+            NfMessageInner::Nftables(NftablesMessage::Other(message)) => {
                 assert_eq!(
-                    NfTablesMessageType::from(message.message_type()),
+                    NftablesMessageType::from(message.message_type()),
                     expected_type
                 );
                 assert_eq!(message.payload(), &raw[20..]);

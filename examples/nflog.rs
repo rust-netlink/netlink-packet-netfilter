@@ -14,7 +14,7 @@ use netlink_packet_core::{parse_ip, Emitable, NetlinkMessage, NetlinkPayload};
 use netlink_packet_netfilter::{
     nflog::{
         config_request, NfConfigCmd, NfConfigFlags, NfConfigMode, NfPacketNla,
-        NfTimeout, NfULogMessage,
+        NfTimeout, NfUlogMessage,
     },
     NfMessage, NfMessageInner, NfProtoFamily,
 };
@@ -22,7 +22,7 @@ use netlink_sys::Socket;
 
 fn get_packet_nlas(message: &NetlinkMessage<NfMessage>) -> &[NfPacketNla] {
     if let NetlinkPayload::InnerMessage(NfMessage {
-        inner: NfMessageInner::ULog(NfULogMessage::Packet(nlas)),
+        inner: NfMessageInner::Ulog(NfUlogMessage::Packet(nlas)),
         ..
     }) = &message.payload
     {

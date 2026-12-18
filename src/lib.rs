@@ -18,7 +18,7 @@
 //!   configuration and logged packet messages.
 //! * [`nftables`] — nftables subsystem (`NFNL_SUBSYS_NFTABLES`) tables, chains,
 //!   rules, sets, set elements, generations, objects, and flow tables.
-//! * [`none`] — nfnetlink control messages (`NFNL_SUBSYS_NONE`), including
+//! * [`control`] — nfnetlink control messages (`NFNL_SUBSYS_NONE`), including
 //!   batch begin and batch end.
 //!
 //! # Netfilter header
@@ -41,9 +41,9 @@
 //!
 //! [`NfMessage::message_type`] returns this combined value and
 //! [`NfMessage::sub_system`] returns the corresponding [`NfSubsystem`].
-//! [`NfSubsystem::None`] (0) carries control and batch messages;
-//! [`NfSubsystem::Conntrack`] (1), [`NfSubsystem::ULog`] (4), and
-//! [`NfSubsystem::NfTables`] (10) map to the kernel subsystem IDs;
+//! [`NfSubsystem::Control`] (0) carries control and batch messages;
+//! [`NfSubsystem::Conntrack`] (1), [`NfSubsystem::Ulog`] (4), and
+//! [`NfSubsystem::Nftables`] (10) map to the kernel subsystem IDs;
 //! [`NfSubsystem::Other`] preserves unknown subsystem IDs.
 //!
 //! # Unknown messages and attributes
@@ -59,7 +59,7 @@
 //!   subsystem's `Other` variant as [`NfDefaultMessage`], which holds the 8-bit
 //!   message type and the raw payload.
 //! * nftables trace, stateful object, and flow table messages are also
-//!   preserved in [`nftables::NfTablesMessage::Other`] until typed
+//!   preserved in [`nftables::NftablesMessage::Other`] until typed
 //!   representations are added.
 //! * Unknown attributes are stored as `Other(DefaultNla)` and preserve their
 //!   attribute kind, flag bits (including `NLA_F_NESTED`), and payload.
@@ -77,13 +77,13 @@
 //!     NLM_F_REQUEST,
 //! };
 //! use netlink_packet_netfilter::{
-//!     nftables::{NfGenMessage, NfTablesMessage},
+//!     nftables::{NfGenMessage, NftablesMessage},
 //!     NfHeader, NfMessage, NfProtoFamily,
 //! };
 //!
 //! let nf = NfMessage::new(
 //!     NfHeader::new(NfProtoFamily::Unspec, 0, 0),
-//!     NfTablesMessage::GetGen(NfGenMessage::default()),
+//!     NftablesMessage::GetGen(NfGenMessage::default()),
 //! );
 //! let message = NetlinkMessage::new(
 //!     NetlinkHeader::new(NLM_F_REQUEST, 1, 0),
@@ -124,9 +124,9 @@ pub(crate) mod nlas;
 mod tests;
 
 pub mod conntrack;
+pub mod control;
 pub mod nflog;
 pub mod nftables;
-pub mod none;
 pub use self::default::NfDefaultMessage;
 pub use self::message::{
     NfHeader, NfMessage, NfMessageInner, NfProtoFamily, NfSubsystem,

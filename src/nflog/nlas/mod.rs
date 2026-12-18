@@ -8,5 +8,5 @@ pub use self::{
         NfConfigCmd, NfConfigFlags, NfConfigMode, NfConfigNla, NfCopyMode,
         NfTimeout,
     },
-    packet::{NfHwAddr, NfPacketHdr, NfPacketNla, NfTimeStamp},
+    packet::{NfHwAddr, NfPacketHdr, NfPacketNla, NfTimestamp},
 };

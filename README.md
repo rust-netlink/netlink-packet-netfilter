@@ -12,7 +12,7 @@ The crate is split into one module per netfilter subsystem:
 * `nflog`: NFLOG configuration and logged packet messages.
 * `nftables`: tables, chains, rules, sets, set elements, generations, and
   expressions used by `nft`.
-* `none`: nfnetlink control and batch framing messages.
+* `control`: nfnetlink control and batch framing messages.
 
 ## Protocol encoding
 
@@ -27,7 +27,7 @@ Unknown messages are preserved as opaque payloads rather than rejected:
 unknown subsystems are stored as `NfMessageInner::Other(DefaultMessage)` and
 unknown message types inside a known subsystem are stored as
 `Other(NfDefaultMessage)`. nftables trace, stateful object, and flow table
-messages are currently preserved the same way in `NfTablesMessage::Other`.
+messages are currently preserved the same way in `NftablesMessage::Other`.
 Unknown attributes are stored as `Other(DefaultNla)`. See the crate
 documentation for details and examples.
 

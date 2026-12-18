@@ -10,8 +10,8 @@ use netlink_packet_core::{
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 use crate::{
-    conntrack::NfConntrackMessage, nflog::NfULogMessage,
-    nftables::NfTablesMessage, none::NfControlMessage,
+    conntrack::NfConntrackMessage, control::NfControlMessage,
+    nflog::NfUlogMessage, nftables::NftablesMessage,
 };
 
 /// Protocol family in the netfilter header (`nfgenmsg.nfgen_family`).
@@ -172,13 +172,13 @@ const NFNL_SUBSYS_NFTABLES: u8 = 10;
 #[non_exhaustive]
 pub enum NfSubsystem {
     /// nfnetlink control and batch messages (`NFNL_SUBSYS_NONE`).
-    None,
+    Control,
     /// NFLOG packet logging (`NFNL_SUBSYS_ULOG`).
-    ULog,
+    Ulog,
     /// Connection tracking (`NFNL_SUBSYS_CTNETLINK`).
     Conntrack,
     /// nftables (`NFNL_SUBSYS_NFTABLES`).
-    NfTables,
+    Nftables,
     /// Unknown subsystem ID.
     Other(u8),
 }
@@ -186,10 +186,10 @@ pub enum NfSubsystem {
 impl From<u8> for NfSubsystem {
     fn from(value: u8) -> Self {
         match value {
-            NFNL_SUBSYS_NONE => Self::None,
-            NFNL_SUBSYS_ULOG => Self::ULog,
+            NFNL_SUBSYS_NONE => Self::Control,
+            NFNL_SUBSYS_ULOG => Self::Ulog,
             NFNL_SUBSYS_CTNETLINK => Self::Conntrack,
-            NFNL_SUBSYS_NFTABLES => Self::NfTables,
+            NFNL_SUBSYS_NFTABLES => Self::Nftables,
             v => Self::Other(v),
         }
     }
@@ -198,10 +198,10 @@ impl From<u8> for NfSubsystem {
 impl From<NfSubsystem> for u8 {
     fn from(value: NfSubsystem) -> Self {
         match value {
-            NfSubsystem::None => NFNL_SUBSYS_NONE,
-            NfSubsystem::ULog => NFNL_SUBSYS_ULOG,
+            NfSubsystem::Control => NFNL_SUBSYS_NONE,
+            NfSubsystem::Ulog => NFNL_SUBSYS_ULOG,
             NfSubsystem::Conntrack => NFNL_SUBSYS_CTNETLINK,
-            NfSubsystem::NfTables => NFNL_SUBSYS_NFTABLES,
+            NfSubsystem::Nftables => NFNL_SUBSYS_NFTABLES,
             NfSubsystem::Other(v) => v,
         }
     }
@@ -212,13 +212,13 @@ impl From<NfSubsystem> for u8 {
 #[non_exhaustive]
 pub enum NfMessageInner {
     /// nfnetlink control message.
-    None(NfControlMessage),
+    Control(NfControlMessage),
     /// NFLOG message.
-    ULog(NfULogMessage),
+    Ulog(NfUlogMessage),
     /// Connection tracking message.
     Conntrack(NfConntrackMessage),
     /// nftables message.
-    NfTables(NfTablesMessage),
+    Nftables(NftablesMessage),
     /// A message from a subsystem unknown to this crate.
     ///
     /// The message type is the full netlink message type:
@@ -227,9 +227,9 @@ pub enum NfMessageInner {
     Other(DefaultMessage),
 }
 
-impl From<NfULogMessage> for NfMessageInner {
-    fn from(message: NfULogMessage) -> Self {
-        Self::ULog(message)
+impl From<NfUlogMessage> for NfMessageInner {
+    fn from(message: NfUlogMessage) -> Self {
+        Self::Ulog(message)
     }
 }
 
@@ -239,25 +239,25 @@ impl From<NfConntrackMessage> for NfMessageInner {
     }
 }
 
-impl From<NfTablesMessage> for NfMessageInner {
-    fn from(message: NfTablesMessage) -> Self {
-        Self::NfTables(message)
+impl From<NftablesMessage> for NfMessageInner {
+    fn from(message: NftablesMessage) -> Self {
+        Self::Nftables(message)
     }
 }
 
 impl From<NfControlMessage> for NfMessageInner {
     fn from(message: NfControlMessage) -> Self {
-        Self::None(message)
+        Self::Control(message)
     }
 }
 
 impl Emitable for NfMessageInner {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            NfMessageInner::None(message) => message.emit_nested(out)?,
-            NfMessageInner::ULog(message) => message.emit_nested(out)?,
+            NfMessageInner::Control(message) => message.emit_nested(out)?,
+            NfMessageInner::Ulog(message) => message.emit_nested(out)?,
             NfMessageInner::Conntrack(message) => message.emit_nested(out)?,
-            NfMessageInner::NfTables(message) => message.emit_nested(out)?,
+            NfMessageInner::Nftables(message) => message.emit_nested(out)?,
             NfMessageInner::Other(message) => message.emit_nested(out)?,
         }
         Ok(())
@@ -291,10 +291,10 @@ impl NfMessage {
     /// opaque message type.
     pub fn sub_system(&self) -> NfSubsystem {
         match &self.inner {
-            NfMessageInner::None(_) => NfSubsystem::None,
-            NfMessageInner::ULog(_) => NfSubsystem::ULog,
+            NfMessageInner::Control(_) => NfSubsystem::Control,
+            NfMessageInner::Ulog(_) => NfSubsystem::Ulog,
             NfMessageInner::Conntrack(_) => NfSubsystem::Conntrack,
-            NfMessageInner::NfTables(_) => NfSubsystem::NfTables,
+            NfMessageInner::Nftables(_) => NfSubsystem::Nftables,
             NfMessageInner::Other(message) => {
                 NfSubsystem::from((message.message_type() >> 8) as u8)
             }
@@ -310,10 +310,10 @@ impl NfMessage {
 
     fn inner_message_type(&self) -> u8 {
         match &self.inner {
-            NfMessageInner::None(message) => message.message_type().into(),
-            NfMessageInner::ULog(message) => message.message_type().into(),
+            NfMessageInner::Control(message) => message.message_type().into(),
+            NfMessageInner::Ulog(message) => message.message_type().into(),
             NfMessageInner::Conntrack(message) => message.message_type().into(),
-            NfMessageInner::NfTables(message) => message.message_type().into(),
+            NfMessageInner::Nftables(message) => message.message_type().into(),
             NfMessageInner::Other(message) => message.message_type() as u8,
         }
     }
@@ -330,15 +330,15 @@ impl ParseableParametrized<[u8], u16> for NfMessage {
         let subsys = (raw_message_type >> 8) as u8;
         let message_type = raw_message_type as u8;
         let inner = match NfSubsystem::from(subsys) {
-            NfSubsystem::None => NfMessageInner::None(
+            NfSubsystem::Control => NfMessageInner::Control(
                 NfControlMessage::parse_with_param(
                     &buf[NETFILTER_HEADER_LEN..],
                     message_type,
                 )
                 .context("failed to parse nfnetlink control message payload")?,
             ),
-            NfSubsystem::ULog => NfMessageInner::ULog(
-                NfULogMessage::parse_with_param(
+            NfSubsystem::Ulog => NfMessageInner::Ulog(
+                NfUlogMessage::parse_with_param(
                     &buf[NETFILTER_HEADER_LEN..],
                     message_type,
                 )
@@ -351,8 +351,8 @@ impl ParseableParametrized<[u8], u16> for NfMessage {
                 )
                 .context("failed to parse conntrack payload")?,
             ),
-            NfSubsystem::NfTables => NfMessageInner::NfTables(
-                NfTablesMessage::parse_with_param(
+            NfSubsystem::Nftables => NfMessageInner::Nftables(
+                NftablesMessage::parse_with_param(
                     &buf[NETFILTER_HEADER_LEN..],
                     message_type,
                 )

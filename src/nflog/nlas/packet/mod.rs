@@ -8,4 +8,4 @@ mod timestamp;
 pub use hw_addr::NfHwAddr;
 pub use nla::NfPacketNla;
 pub use packet_hdr::NfPacketHdr;
-pub use timestamp::NfTimeStamp;
+pub use timestamp::NfTimestamp;

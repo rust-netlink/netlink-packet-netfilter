@@ -6,7 +6,7 @@ use netlink_packet_core::{
 
 use crate::{message::NfProtoFamily, NfHeader, NfMessage};
 
-use super::{NfConfigNla, NfULogMessage};
+use super::{NfConfigNla, NfUlogMessage};
 
 const NFNETLINK_V0: u8 = libc::NFNETLINK_V0 as u8;
 
@@ -23,7 +23,7 @@ pub fn config_request(
         hdr,
         NetlinkPayload::from(NfMessage::new(
             NfHeader::new(family, NFNETLINK_V0, group_num),
-            NfULogMessage::Config(nlas),
+            NfUlogMessage::Config(nlas),
         )),
     )
 }

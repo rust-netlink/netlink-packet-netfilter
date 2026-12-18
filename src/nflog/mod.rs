@@ -12,9 +12,9 @@ mod nlas;
 
 pub use self::{
     config::config_request,
-    message::{NfULogMessage, NfULogMessageType},
+    message::{NfUlogMessage, NfUlogMessageType},
     nlas::{
         NfConfigCmd, NfConfigFlags, NfConfigMode, NfConfigNla, NfCopyMode,
-        NfHwAddr, NfPacketHdr, NfPacketNla, NfTimeStamp, NfTimeout,
+        NfHwAddr, NfPacketHdr, NfPacketNla, NfTimeout, NfTimestamp,
     },
 };

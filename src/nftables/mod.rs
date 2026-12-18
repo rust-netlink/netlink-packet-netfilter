@@ -31,7 +31,7 @@ pub use self::{
         NfHook, NfHookNumber, NfInetHookNumber,
     },
     gen::{NfGenAttribute, NfGenMessage},
-    message::{NfTablesMessage, NfTablesMessageType},
+    message::{NftablesMessage, NftablesMessageType},
     rule::{NfRuleAttribute, NfRuleMessage},
     set::{NfSetAttribute, NfSetDescription, NfSetFlags, NfSetMessage},
     set_element::{

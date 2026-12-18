@@ -13,10 +13,10 @@ use crate::{
         NfIpTuple, NfProtoInfo, NfProtoInfoTcp, NfProtoTuple, NfProtocol,
         NfStatus, NfTcpFlags, NfTuple,
     },
+    control::NfControlMessage,
     message::{NfProtoFamily, NfSubsystem},
-    nflog::NfULogMessage,
-    nftables::NfTablesMessage,
-    none::NfControlMessage,
+    nflog::NfUlogMessage,
+    nftables::NftablesMessage,
     DefaultMessage, NfDefaultMessage, NfHeader, NfMessage, NfMessageInner,
 };
 
@@ -578,20 +578,20 @@ fn test_unknown_subsystem_messages_preserve_raw_payload() {
         ),
         (
             0x04fe,
-            NfMessageInner::ULog(NfULogMessage::Other(NfDefaultMessage::new(
+            NfMessageInner::Ulog(NfUlogMessage::Other(NfDefaultMessage::new(
                 0xfe,
                 payload.clone(),
             ))),
         ),
         (
             0x0afe,
-            NfMessageInner::NfTables(NfTablesMessage::Other(
+            NfMessageInner::Nftables(NftablesMessage::Other(
                 NfDefaultMessage::new(0xfe, payload.clone()),
             )),
         ),
         (
             0x00fe,
-            NfMessageInner::None(NfControlMessage::Other(
+            NfMessageInner::Control(NfControlMessage::Other(
                 NfDefaultMessage::new(0xfe, payload.clone()),
             )),
         ),

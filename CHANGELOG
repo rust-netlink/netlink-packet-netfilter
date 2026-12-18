@@ -3,30 +3,38 @@
 ### Breaking changes
  - Use `netlink-packet-core` 1.0.0 and migrate to its fallible `EmitWriter`
    emission API, validated `NlaBuffer`, and flag-aware `Nla::kind()`.
- - Prefix public API types with `Nf` to match `NfTablesMessage`:
+ - Prefix public API types with `Nf` for a consistent namespace:
    `NetfilterHeader` -> `NfHeader`, `NetfilterMessage` -> `NfMessage`,
    `NetfilterMessageInner` -> `NfMessageInner`, `NetfilterProtoFamily` ->
    `NfProtoFamily`, `NetfilterSubsystem` -> `NfSubsystem`, and similarly for
-   the `conntrack`, `nflog`, `nftables`, and `none` public types.
+   the `conntrack`, `nflog`, `nftables`, and `control` public types.
  - Normalize acronyms in public names: `IPv4`, `IPv6`, and `DECNet` became
    `Ipv4`, `Ipv6`, and `Decnet`; `IPTuple`, `ProtoInfoTCP`, and `TCPFlags`
    became `NfIpTuple`, `NfProtoInfoTcp`, and `NfTcpFlags`.
  - Remove redundant `Cta` prefixes from `NfConntrackAttribute` variants.
+ - Apply Rust-style acronym and terminology casing: `NfTimeStamp` ->
+   `NfTimestamp`, `NfTablesMessage`/`NfTablesMessageType` ->
+   `NftablesMessage`/`NftablesMessageType`, `NfULogMessage`/
+   `NfULogMessageType` -> `NfUlogMessage`/`NfUlogMessageType`,
+   `NfSubsystem::None`/`NfSubsystem::ULog`/`NfSubsystem::NfTables` ->
+   `NfSubsystem::Control`/`NfSubsystem::Ulog`/`NfSubsystem::Nftables`,
+   `NfMessageInner::None`/`ULog`/`NfTables` -> `Control`/`Ulog`/`Nftables`,
+   and the `none` module -> `control`.
  - Rename misspelled public identifiers: `NlBufSiz` -> `NlBufSize`,
    `GreatherThanEqual` -> `GreaterThanEqual`, `ObjectRefrence` ->
    `ObjectReference`, and `Persisent` -> `Persistent`.
  - Rename `NfMessage::subsys()` to `NfMessage::sub_system()` and expose the
    combined 16-bit message type from `NfMessage::message_type()`.
  - Hide wire-format buffer types (`NetfilterHeaderBuffer`, `TCPFlagsBuffer`,
-   `ConfigModeBuffer`, `HwAddrBuffer`, `PacketHdrBuffer`, `TimeStampBuffer`).
+   `ConfigModeBuffer`, `HwAddrBuffer`, `PacketHdrBuffer`, `TimestampBuffer`).
  - Store unknown netfilter messages as opaque payloads. Unknown subsystems use
    `NfMessageInner::Other(DefaultMessage)` and unknown types inside known
    subsystems use `Other(NfDefaultMessage)`; the `Other` variants on the
    subsystem message enums are now tuple variants.
  - Remove the raw `Trace`, `NewObject`, `GetObject`, `DeleteObject`,
    `NewFlowTable`, `GetFlowTable`, and `DeleteFlowTable` variants from
-   `NfTablesMessage`. These message types are now preserved as
-   `NfTablesMessage::Other(NfDefaultMessage)` so typed variants can be added
+   `NftablesMessage`. These message types are now preserved as
+   `NftablesMessage::Other(NfDefaultMessage)` so typed variants can be added
    later without changing an existing variant's payload type.
  - Mark the growable nftables message containers (`NfTableMessage`,
    `NfChainMessage`, `NfRuleMessage`, `NfSetMessage`, `NfSetElementMessage`,
@@ -36,15 +44,20 @@
 
 ### Migration notes
  - Update imports and constructors from `Netfilter*` to `Nf*`; module names
-   (`conntrack`, `nflog`, `nftables`, and `none`) are unchanged.
+   `conntrack`, `nflog`, and `nftables` are unchanged, while `none` is now
+   `control`.
  - Replace `NetfilterMessageInner::Other { subsys, message_type, attributes }`
    with `NfMessageInner::Other(DefaultMessage::new(message_type, payload))`.
    For subsystem messages, replace `Other { message_type, attributes }` with
    `Other(NfDefaultMessage::new(message_type, payload))`, where `payload` is
    the raw bytes after the 4-byte netfilter header.
  - Replace the removed nftables raw variants with
-   `NfTablesMessage::Other(NfDefaultMessage::new(message_type, payload))`.
-   `NfTablesMessage::message_type()` still reports the known message type.
+   `NftablesMessage::Other(NfDefaultMessage::new(message_type, payload))`.
+   `NftablesMessage::message_type()` still reports the known message type.
+ - Rename `NfTimeStamp` to `NfTimestamp`, `NfTables*` to `Nftables*`,
+   `NfULog*` to `NfUlog*`, and the corresponding `NfSubsystem` and
+   `NfMessageInner` variants (`None` -> `Control`, `ULog` -> `Ulog`,
+   `NfTables` -> `Nftables`).
  - Update emission code for `netlink-packet-core` 1.0: `Emitable::emit` returns
    `Result<(), EncodeError>` and nested emitters receive an `EmitWriter`.
  - Replace calls to `NetfilterMessage::subsys()` with `sub_system()`.
@@ -53,9 +66,9 @@
  - Re-export `netlink_packet_core::DefaultMessage` and add `NfDefaultMessage`
    for opaque subsystem messages with an 8-bit message type.
  - Expose `NfMessage::message_type()` and `NfMessage::sub_system()`.
- - Expose `NfControlMessageType` from the `none` module.
+ - Expose `NfControlMessageType` from the `control` module.
  - Add constructors and accessors for `NfTcpFlags`, `NfConfigMode`,
-   `NfTimeout`, `NfHwAddr`, `NfPacketHdr`, and `NfTimeStamp`.
+   `NfTimeout`, `NfHwAddr`, `NfPacketHdr`, and `NfTimestamp`.
  - Add crate-level, module-level, and public item documentation with emit and
    parse examples.
  - Add a downstream-style public API test that constructs every public value

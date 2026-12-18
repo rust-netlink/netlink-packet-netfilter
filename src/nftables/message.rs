@@ -16,7 +16,7 @@ use netlink_packet_core::{
 /// nftables (`NFNL_SUBSYS_NFTABLES`) message payload.
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum NfTablesMessage {
+pub enum NftablesMessage {
     /// Create a new table (`NFT_MSG_NEWTABLE`).
     NewTable(NfTableMessage),
     /// Query a table (`NFT_MSG_GETTABLE`).
@@ -100,10 +100,10 @@ const NFT_MSG_DELFLOWTABLE: u8 = 24;
 /// nftables message type (`NFT_MSG_*`).
 ///
 /// Trace, stateful object, and flow table message types are currently
-/// represented by [`NfTablesMessage::Other`].
+/// represented by [`NftablesMessage::Other`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum NfTablesMessageType {
+pub enum NftablesMessageType {
     /// Create a new table (`NFT_MSG_NEWTABLE`).
     NewTable,
     /// Query a table (`NFT_MSG_GETTABLE`).
@@ -156,7 +156,7 @@ pub enum NfTablesMessageType {
     Other(u8),
 }
 
-impl From<u8> for NfTablesMessageType {
+impl From<u8> for NftablesMessageType {
     fn from(value: u8) -> Self {
         match value {
             NFT_MSG_NEWTABLE => Self::NewTable,
@@ -188,197 +188,197 @@ impl From<u8> for NfTablesMessageType {
     }
 }
 
-impl From<NfTablesMessageType> for u8 {
-    fn from(value: NfTablesMessageType) -> Self {
+impl From<NftablesMessageType> for u8 {
+    fn from(value: NftablesMessageType) -> Self {
         match value {
-            NfTablesMessageType::NewTable => NFT_MSG_NEWTABLE,
-            NfTablesMessageType::GetTable => NFT_MSG_GETTABLE,
-            NfTablesMessageType::DeleteTable => NFT_MSG_DELTABLE,
-            NfTablesMessageType::NewChain => NFT_MSG_NEWCHAIN,
-            NfTablesMessageType::GetChain => NFT_MSG_GETCHAIN,
-            NfTablesMessageType::DeleteChain => NFT_MSG_DELCHAIN,
-            NfTablesMessageType::NewRule => NFT_MSG_NEWRULE,
-            NfTablesMessageType::GetRule => NFT_MSG_GETRULE,
-            NfTablesMessageType::DeleteRule => NFT_MSG_DELRULE,
-            NfTablesMessageType::NewSet => NFT_MSG_NEWSET,
-            NfTablesMessageType::GetSet => NFT_MSG_GETSET,
-            NfTablesMessageType::DeleteSet => NFT_MSG_DELSET,
-            NfTablesMessageType::NewSetElement => NFT_MSG_NEWSETELEM,
-            NfTablesMessageType::GetSetElement => NFT_MSG_GETSETELEM,
-            NfTablesMessageType::DeleteSetElement => NFT_MSG_DELSETELEM,
-            NfTablesMessageType::NewGen => NFT_MSG_NEWGEN,
-            NfTablesMessageType::GetGen => NFT_MSG_GETGEN,
-            NfTablesMessageType::Trace => NFT_MSG_TRACE,
-            NfTablesMessageType::NewObject => NFT_MSG_NEWOBJ,
-            NfTablesMessageType::GetObject => NFT_MSG_GETOBJ,
-            NfTablesMessageType::DeleteObject => NFT_MSG_DELOBJ,
-            NfTablesMessageType::NewFlowTable => NFT_MSG_NEWFLOWTABLE,
-            NfTablesMessageType::GetFlowTable => NFT_MSG_GETFLOWTABLE,
-            NfTablesMessageType::DeleteFlowTable => NFT_MSG_DELFLOWTABLE,
-            NfTablesMessageType::Other(v) => v,
+            NftablesMessageType::NewTable => NFT_MSG_NEWTABLE,
+            NftablesMessageType::GetTable => NFT_MSG_GETTABLE,
+            NftablesMessageType::DeleteTable => NFT_MSG_DELTABLE,
+            NftablesMessageType::NewChain => NFT_MSG_NEWCHAIN,
+            NftablesMessageType::GetChain => NFT_MSG_GETCHAIN,
+            NftablesMessageType::DeleteChain => NFT_MSG_DELCHAIN,
+            NftablesMessageType::NewRule => NFT_MSG_NEWRULE,
+            NftablesMessageType::GetRule => NFT_MSG_GETRULE,
+            NftablesMessageType::DeleteRule => NFT_MSG_DELRULE,
+            NftablesMessageType::NewSet => NFT_MSG_NEWSET,
+            NftablesMessageType::GetSet => NFT_MSG_GETSET,
+            NftablesMessageType::DeleteSet => NFT_MSG_DELSET,
+            NftablesMessageType::NewSetElement => NFT_MSG_NEWSETELEM,
+            NftablesMessageType::GetSetElement => NFT_MSG_GETSETELEM,
+            NftablesMessageType::DeleteSetElement => NFT_MSG_DELSETELEM,
+            NftablesMessageType::NewGen => NFT_MSG_NEWGEN,
+            NftablesMessageType::GetGen => NFT_MSG_GETGEN,
+            NftablesMessageType::Trace => NFT_MSG_TRACE,
+            NftablesMessageType::NewObject => NFT_MSG_NEWOBJ,
+            NftablesMessageType::GetObject => NFT_MSG_GETOBJ,
+            NftablesMessageType::DeleteObject => NFT_MSG_DELOBJ,
+            NftablesMessageType::NewFlowTable => NFT_MSG_NEWFLOWTABLE,
+            NftablesMessageType::GetFlowTable => NFT_MSG_GETFLOWTABLE,
+            NftablesMessageType::DeleteFlowTable => NFT_MSG_DELFLOWTABLE,
+            NftablesMessageType::Other(v) => v,
         }
     }
 }
 
-impl NfTablesMessage {
+impl NftablesMessage {
     /// Return the nftables message type.
-    pub fn message_type(&self) -> NfTablesMessageType {
+    pub fn message_type(&self) -> NftablesMessageType {
         match self {
-            Self::NewTable(_) => NfTablesMessageType::NewTable,
-            Self::GetTable(_) => NfTablesMessageType::GetTable,
-            Self::DeleteTable(_) => NfTablesMessageType::DeleteTable,
-            Self::NewChain(_) => NfTablesMessageType::NewChain,
-            Self::GetChain(_) => NfTablesMessageType::GetChain,
-            Self::DeleteChain(_) => NfTablesMessageType::DeleteChain,
-            Self::NewRule(_) => NfTablesMessageType::NewRule,
-            Self::GetRule(_) => NfTablesMessageType::GetRule,
-            Self::DeleteRule(_) => NfTablesMessageType::DeleteRule,
-            Self::NewSet(_) => NfTablesMessageType::NewSet,
-            Self::GetSet(_) => NfTablesMessageType::GetSet,
-            Self::DeleteSet(_) => NfTablesMessageType::DeleteSet,
-            Self::NewSetElement(_) => NfTablesMessageType::NewSetElement,
-            Self::GetSetElement(_) => NfTablesMessageType::GetSetElement,
-            Self::DeleteSetElement(_) => NfTablesMessageType::DeleteSetElement,
-            Self::NewGen(_) => NfTablesMessageType::NewGen,
-            Self::GetGen(_) => NfTablesMessageType::GetGen,
+            Self::NewTable(_) => NftablesMessageType::NewTable,
+            Self::GetTable(_) => NftablesMessageType::GetTable,
+            Self::DeleteTable(_) => NftablesMessageType::DeleteTable,
+            Self::NewChain(_) => NftablesMessageType::NewChain,
+            Self::GetChain(_) => NftablesMessageType::GetChain,
+            Self::DeleteChain(_) => NftablesMessageType::DeleteChain,
+            Self::NewRule(_) => NftablesMessageType::NewRule,
+            Self::GetRule(_) => NftablesMessageType::GetRule,
+            Self::DeleteRule(_) => NftablesMessageType::DeleteRule,
+            Self::NewSet(_) => NftablesMessageType::NewSet,
+            Self::GetSet(_) => NftablesMessageType::GetSet,
+            Self::DeleteSet(_) => NftablesMessageType::DeleteSet,
+            Self::NewSetElement(_) => NftablesMessageType::NewSetElement,
+            Self::GetSetElement(_) => NftablesMessageType::GetSetElement,
+            Self::DeleteSetElement(_) => NftablesMessageType::DeleteSetElement,
+            Self::NewGen(_) => NftablesMessageType::NewGen,
+            Self::GetGen(_) => NftablesMessageType::GetGen,
             Self::Other(message) => message.message_type().into(),
         }
     }
 }
 
-impl Emitable for NfTablesMessage {
+impl Emitable for NftablesMessage {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            NfTablesMessage::NewTable(NfTableMessage { attributes }) => {
+            NftablesMessage::NewTable(NfTableMessage { attributes }) => {
                 attributes.as_slice().emit_nested(out)?
             }
-            NfTablesMessage::GetTable(NfTableMessage { attributes }) => {
+            NftablesMessage::GetTable(NfTableMessage { attributes }) => {
                 attributes.as_slice().emit_nested(out)?
             }
-            NfTablesMessage::DeleteTable(NfTableMessage { attributes }) => {
+            NftablesMessage::DeleteTable(NfTableMessage { attributes }) => {
                 attributes.as_slice().emit_nested(out)?
             }
-            NfTablesMessage::NewChain(NfChainMessage { attributes }) => {
+            NftablesMessage::NewChain(NfChainMessage { attributes }) => {
                 attributes.as_slice().emit_nested(out)?
             }
-            NfTablesMessage::GetChain(NfChainMessage { attributes }) => {
+            NftablesMessage::GetChain(NfChainMessage { attributes }) => {
                 attributes.as_slice().emit_nested(out)?
             }
-            NfTablesMessage::DeleteChain(NfChainMessage { attributes }) => {
+            NftablesMessage::DeleteChain(NfChainMessage { attributes }) => {
                 attributes.as_slice().emit_nested(out)?
             }
-            NfTablesMessage::NewRule(NfRuleMessage { attributes }) => {
+            NftablesMessage::NewRule(NfRuleMessage { attributes }) => {
                 attributes.as_slice().emit_nested(out)?
             }
-            NfTablesMessage::GetRule(NfRuleMessage { attributes }) => {
+            NftablesMessage::GetRule(NfRuleMessage { attributes }) => {
                 attributes.as_slice().emit_nested(out)?
             }
-            NfTablesMessage::DeleteRule(NfRuleMessage { attributes }) => {
+            NftablesMessage::DeleteRule(NfRuleMessage { attributes }) => {
                 attributes.as_slice().emit_nested(out)?
             }
-            NfTablesMessage::NewSet(NfSetMessage { attributes }) => {
+            NftablesMessage::NewSet(NfSetMessage { attributes }) => {
                 attributes.as_slice().emit_nested(out)?
             }
-            NfTablesMessage::GetSet(NfSetMessage { attributes }) => {
+            NftablesMessage::GetSet(NfSetMessage { attributes }) => {
                 attributes.as_slice().emit_nested(out)?
             }
-            NfTablesMessage::DeleteSet(NfSetMessage { attributes }) => {
+            NftablesMessage::DeleteSet(NfSetMessage { attributes }) => {
                 attributes.as_slice().emit_nested(out)?
             }
-            NfTablesMessage::NewSetElement(NfSetElementMessage {
+            NftablesMessage::NewSetElement(NfSetElementMessage {
                 attributes,
             }) => attributes.as_slice().emit_nested(out)?,
-            NfTablesMessage::GetSetElement(NfSetElementMessage {
+            NftablesMessage::GetSetElement(NfSetElementMessage {
                 attributes,
             }) => attributes.as_slice().emit_nested(out)?,
-            NfTablesMessage::DeleteSetElement(NfSetElementMessage {
+            NftablesMessage::DeleteSetElement(NfSetElementMessage {
                 attributes,
             }) => attributes.as_slice().emit_nested(out)?,
-            NfTablesMessage::NewGen(NfGenMessage { attributes }) => {
+            NftablesMessage::NewGen(NfGenMessage { attributes }) => {
                 attributes.as_slice().emit_nested(out)?
             }
-            NfTablesMessage::GetGen(NfGenMessage { attributes }) => {
+            NftablesMessage::GetGen(NfGenMessage { attributes }) => {
                 attributes.as_slice().emit_nested(out)?
             }
-            NfTablesMessage::Other(message) => message.emit_nested(out)?,
+            NftablesMessage::Other(message) => message.emit_nested(out)?,
         };
         Ok(())
     }
 }
 
-impl ParseableParametrized<[u8], u8> for NfTablesMessage {
+impl ParseableParametrized<[u8], u8> for NftablesMessage {
     fn parse_with_param(
         buf: &[u8],
         message_type: u8,
     ) -> Result<Self, DecodeError> {
-        Ok(match NfTablesMessageType::from(message_type) {
-            NfTablesMessageType::NewTable => {
+        Ok(match NftablesMessageType::from(message_type) {
+            NftablesMessageType::NewTable => {
                 Self::NewTable(NfTableMessage::parse(buf)?)
             }
-            NfTablesMessageType::GetTable => {
+            NftablesMessageType::GetTable => {
                 Self::GetTable(NfTableMessage::parse(buf)?)
             }
-            NfTablesMessageType::DeleteTable => {
+            NftablesMessageType::DeleteTable => {
                 Self::DeleteTable(NfTableMessage::parse(buf)?)
             }
 
-            NfTablesMessageType::NewChain => {
+            NftablesMessageType::NewChain => {
                 Self::NewChain(NfChainMessage::parse(buf)?)
             }
-            NfTablesMessageType::GetChain => {
+            NftablesMessageType::GetChain => {
                 Self::GetChain(NfChainMessage::parse(buf)?)
             }
-            NfTablesMessageType::DeleteChain => {
+            NftablesMessageType::DeleteChain => {
                 Self::DeleteChain(NfChainMessage::parse(buf)?)
             }
 
-            NfTablesMessageType::NewRule => {
+            NftablesMessageType::NewRule => {
                 Self::NewRule(NfRuleMessage::parse(buf)?)
             }
-            NfTablesMessageType::GetRule => {
+            NftablesMessageType::GetRule => {
                 Self::GetRule(NfRuleMessage::parse(buf)?)
             }
-            NfTablesMessageType::DeleteRule => {
+            NftablesMessageType::DeleteRule => {
                 Self::DeleteRule(NfRuleMessage::parse(buf)?)
             }
 
-            NfTablesMessageType::NewSet => {
+            NftablesMessageType::NewSet => {
                 Self::NewSet(NfSetMessage::parse(buf)?)
             }
-            NfTablesMessageType::GetSet => {
+            NftablesMessageType::GetSet => {
                 Self::GetSet(NfSetMessage::parse(buf)?)
             }
-            NfTablesMessageType::DeleteSet => {
+            NftablesMessageType::DeleteSet => {
                 Self::DeleteSet(NfSetMessage::parse(buf)?)
             }
 
-            NfTablesMessageType::NewSetElement => {
+            NftablesMessageType::NewSetElement => {
                 Self::NewSetElement(NfSetElementMessage::parse(buf)?)
             }
-            NfTablesMessageType::GetSetElement => {
+            NftablesMessageType::GetSetElement => {
                 Self::GetSetElement(NfSetElementMessage::parse(buf)?)
             }
-            NfTablesMessageType::DeleteSetElement => {
+            NftablesMessageType::DeleteSetElement => {
                 Self::DeleteSetElement(NfSetElementMessage::parse(buf)?)
             }
 
-            NfTablesMessageType::NewGen => {
+            NftablesMessageType::NewGen => {
                 Self::NewGen(NfGenMessage::parse(buf)?)
             }
-            NfTablesMessageType::GetGen => {
+            NftablesMessageType::GetGen => {
                 Self::GetGen(NfGenMessage::parse(buf)?)
             }
 
             // Trace, stateful object, and flow table messages are kept as
             // opaque payloads until typed representations are added.
-            NfTablesMessageType::Trace
-            | NfTablesMessageType::NewObject
-            | NfTablesMessageType::GetObject
-            | NfTablesMessageType::DeleteObject
-            | NfTablesMessageType::NewFlowTable
-            | NfTablesMessageType::GetFlowTable
-            | NfTablesMessageType::DeleteFlowTable
-            | NfTablesMessageType::Other(_) => NfTablesMessage::Other(
+            NftablesMessageType::Trace
+            | NftablesMessageType::NewObject
+            | NftablesMessageType::GetObject
+            | NftablesMessageType::DeleteObject
+            | NftablesMessageType::NewFlowTable
+            | NftablesMessageType::GetFlowTable
+            | NftablesMessageType::DeleteFlowTable
+            | NftablesMessageType::Other(_) => NftablesMessage::Other(
                 NfDefaultMessage::new(message_type, buf.to_vec()),
             ),
         })
