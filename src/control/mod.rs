@@ -7,4 +7,6 @@
 
 mod message;
 
-pub use self::message::{NfControlMessage, NfControlMessageType};
+pub use self::message::{
+    NfBatchAttribute, NfControlMessage, NfControlMessageType,
+};

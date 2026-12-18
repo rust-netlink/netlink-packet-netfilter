@@ -17,7 +17,7 @@ use netlink_packet_netfilter::{
         NfIpTuple, NfProtoInfo, NfProtoInfoTcp, NfProtoTuple, NfProtocol,
         NfStatus, NfTcpFlags, NfTcpState, NfTuple,
     },
-    control::{NfControlMessage, NfControlMessageType},
+    control::{NfBatchAttribute, NfControlMessage, NfControlMessageType},
     nflog::{
         config_request, NfConfigCmd, NfConfigFlags, NfConfigMode, NfConfigNla,
         NfCopyMode, NfHwAddr, NfPacketHdr, NfPacketNla, NfTimeout, NfTimestamp,
@@ -801,6 +801,14 @@ fn public_values_are_constructible() {
     ];
     let _ = expressions;
 
+    let _ = vec![
+        NfBatchAttribute::Unspecified,
+        NfBatchAttribute::GenId(0x1234),
+        NfBatchAttribute::Other(other_nla.clone()),
+    ];
+    let _ = NfControlMessage::BatchBegin(vec![]);
+    let _ = NfControlMessage::BatchBegin(vec![NfBatchAttribute::GenId(0x1234)]);
+
     let _ = NftablesMessage::NewTable(table_message.clone());
     let _ = NftablesMessage::GetTable(table_message.clone());
     let _ = NftablesMessage::DeleteTable(table_message);
@@ -836,8 +844,15 @@ fn public_values_are_constructible() {
 fn message_variants_encode_expected_type() {
     let control_msgs = [
         (
-            NfControlMessage::BatchBegin,
+            NfControlMessage::BatchBegin(vec![]),
             0x0010u16,
+            NfSubsystem::Control,
+        ),
+        (
+            NfControlMessage::BatchBegin(vec![NfBatchAttribute::GenId(
+                0x12345678,
+            )]),
+            0x0010,
             NfSubsystem::Control,
         ),
         (NfControlMessage::BatchEnd, 0x0011, NfSubsystem::Control),
@@ -997,10 +1012,11 @@ fn message_variants_encode_expected_type() {
     assert_eq!(unknown.sub_system(), NfSubsystem::Other(0x42));
     assert_eq!(unknown.message_type(), 0x42fe);
 
-    let via_from = NfMessage::new(nf_header(), NfControlMessage::BatchBegin);
+    let via_from =
+        NfMessage::new(nf_header(), NfControlMessage::BatchBegin(vec![]));
     assert_eq!(
         via_from.inner,
-        NfMessageInner::Control(NfControlMessage::BatchBegin)
+        NfMessageInner::Control(NfControlMessage::BatchBegin(vec![]))
     );
 }
 
@@ -1017,6 +1033,22 @@ fn assert_nlmon_round_trip(raw: &[u8]) -> NfMessage {
 
 #[test]
 fn nlmon_captured_messages_round_trip() {
+    // Captured on `dev` with `nlmon0` from an empty nfnetlink batch sent over
+    // a real netlink socket with `NFNL_BATCH_GENID = 0x12345678`.
+    let batch_begin: [u8; 28] = [
+        0x1c, 0x00, 0x00, 0x00, 0x10, 0x00, 0x01, 0x00, 0x34, 0x12, 0x00, 0x00,
+        0x04, 0x07, 0x02, 0x00, 0x02, 0x00, 0x00, 0x0a, 0x08, 0x00, 0x01, 0x00,
+        0x12, 0x34, 0x56, 0x78,
+    ];
+    let parsed = assert_nlmon_round_trip(&batch_begin);
+    assert_eq!(parsed.header, NfHeader::new(NfProtoFamily::Ipv4, 0, 10));
+    match parsed.inner {
+        NfMessageInner::Control(NfControlMessage::BatchBegin(attributes)) => {
+            assert_eq!(attributes, vec![NfBatchAttribute::GenId(0x12345678)]);
+        }
+        inner => panic!("unexpected control message: {inner:?}"),
+    }
+
     // Captured on `dev` with nlmon while libnetfilter_log bound NFLOG group 1
     // and sent NFULNL_CFG_CMD_BIND.
     let nflog_config: [u8; 28] = [
