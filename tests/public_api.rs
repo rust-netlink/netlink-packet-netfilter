@@ -32,8 +32,9 @@ use netlink_packet_netfilter::{
         NfOperator, NfPayload, NfPayloadBase, NfRegister, NfRuleAttribute,
         NfRuleMessage, NfSetAttribute, NfSetDescription, NfSetElementAttribute,
         NfSetElementFlags, NfSetElementList, NfSetElementMessage, NfSetFlags,
-        NfSetMessage, NfTableAttribute, NfTableFlags, NfTableMessage,
-        NfVerdict, NfVerdictAttribute, NftablesMessage, NftablesMessageType,
+        NfSetMessage, NfSetPolicy, NfTableAttribute, NfTableFlags,
+        NfTableMessage, NfVerdict, NfVerdictAttribute, NftablesMessage,
+        NftablesMessageType,
     },
     DefaultMessage, NfDefaultMessage, NfHeader, NfMessage, NfMessageInner,
     NfProtoFamily, NfSubsystem,
@@ -433,6 +434,15 @@ fn public_values_are_constructible() {
         NfLookupFlags::Invert | NfLookupFlags::from_bits_retain(0x8000);
     assert_eq!(lookup_flags.bits(), 0x8001);
 
+    let set_policies = [
+        (NfSetPolicy::Performance, 0u32),
+        (NfSetPolicy::Memory, 1),
+        (NfSetPolicy::Other(0xfe), 0xfe),
+    ];
+    for (policy, raw) in set_policies {
+        assert_u32_roundtrip(policy, raw);
+    }
+
     let payload_bases = [
         (NfPayloadBase::LinkLayerHeader, 0u32),
         (NfPayloadBase::NetworkHeader, 1),
@@ -733,7 +743,7 @@ fn public_values_are_constructible() {
         NfSetAttribute::KeyLen(4),
         NfSetAttribute::DataType(0),
         NfSetAttribute::DataLen(4),
-        NfSetAttribute::Policy(0),
+        NfSetAttribute::Policy(NfSetPolicy::Performance),
         NfSetAttribute::Description(vec![
             NfSetDescription::Unspec,
             NfSetDescription::Size(16),

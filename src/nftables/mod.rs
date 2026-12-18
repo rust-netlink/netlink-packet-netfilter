@@ -34,7 +34,9 @@ pub use self::{
     gen::{NfGenAttribute, NfGenMessage},
     message::{NftablesMessage, NftablesMessageType},
     rule::{NfRuleAttribute, NfRuleMessage},
-    set::{NfSetAttribute, NfSetDescription, NfSetFlags, NfSetMessage},
+    set::{
+        NfSetAttribute, NfSetDescription, NfSetFlags, NfSetMessage, NfSetPolicy,
+    },
     set_element::{
         NfSetElementAttribute, NfSetElementFlags, NfSetElementList,
         NfSetElementMessage,

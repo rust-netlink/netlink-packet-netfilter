@@ -12,7 +12,10 @@ use crate::nftables::{
     attributes::{
         list::VecListAttribute, NfExpressionAttribute, NfListAttribute,
     },
-    set::{description::VecSetDescription, NfSetDescription, NfSetFlags},
+    set::{
+        description::VecSetDescription, NfSetDescription, NfSetFlags,
+        NfSetPolicy,
+    },
 };
 use netlink_packet_core::{append_bytes, EncodeError};
 
@@ -61,8 +64,8 @@ pub enum NfSetAttribute {
     DataType(u32),
     /// Mapping data length.
     DataLen(u32),
-    /// Selection policy.
-    Policy(u32),
+    /// Selection policy (`NFTA_SET_POLICY`).
+    Policy(NfSetPolicy),
     /// Set's description.
     Description(Vec<NfSetDescription>),
     /// Uniquely identifies a set in a transaction.
@@ -129,11 +132,11 @@ impl Nla for NfSetAttribute {
             | Self::KeyLen(value)
             | Self::DataType(value)
             | Self::DataLen(value)
-            | Self::Policy(value)
             | Self::Id(value)
             | Self::GarbageCollectionInterval(value)
             | Self::ObjectType(value)
             | Self::Count(value) => append_u32_be(out, *value),
+            Self::Policy(policy) => append_u32_be(out, (*policy).into()),
             Self::Timeout(value) | Self::Handle(value) => {
                 append_u64_be(out, *value)
             }
@@ -189,7 +192,8 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfSetAttribute {
             ),
             NFTA_SET_POLICY => Self::Policy(
                 parse_u32_be(payload)
-                    .context("invalid NFTA_SET_POLICY value")?,
+                    .context("invalid NFTA_SET_POLICY value")?
+                    .into(),
             ),
             NFTA_SET_DESC => Self::Description(
                 VecSetDescription::parse(payload)

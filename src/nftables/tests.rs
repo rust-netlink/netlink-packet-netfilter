@@ -15,9 +15,9 @@ use crate::nftables::{
     NfListAttribute, NfLookup, NfLookupFlags, NfMeta, NfMetaKey, NfOperator,
     NfPayload, NfPayloadBase, NfRegister, NfRuleAttribute, NfRuleMessage,
     NfSetAttribute, NfSetElementAttribute, NfSetElementList,
-    NfSetElementMessage, NfSetFlags, NfSetMessage, NfTableAttribute,
-    NfTableFlags, NfTableMessage, NfVerdict, NfVerdictAttribute,
-    NftablesMessage, NftablesMessageType,
+    NfSetElementMessage, NfSetFlags, NfSetMessage, NfSetPolicy,
+    NfTableAttribute, NfTableFlags, NfTableMessage, NfVerdict,
+    NfVerdictAttribute, NftablesMessage, NftablesMessageType,
 };
 
 const NFNL_SUBSYS_NFTABLES: u8 = libc::NFNL_SUBSYS_NFTABLES as u8;
@@ -781,4 +781,31 @@ fn test_nft_lookup_flags() {
                     ))
             ))
     )));
+}
+
+// nlmon capture on dev of the `nft -f` batch request for:
+//   set ports { type ipv4_addr; flags interval; policy memory; ... }
+#[test]
+fn test_nft_set_policy() {
+    let raw: Vec<u8> = vec![
+        0x68, 0x00, 0x00, 0x00, 0x09, 0x0a, 0x01, 0x04, 0x04, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x01, 0x00,
+        0x6e, 0x66, 0x63, 0x68, 0x65, 0x63, 0x6b, 0x00, 0x0a, 0x00, 0x02, 0x00,
+        0x70, 0x6f, 0x72, 0x74, 0x73, 0x00, 0x00, 0x00, 0x08, 0x00, 0x03, 0x00,
+        0x00, 0x00, 0x00, 0x04, 0x08, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x07,
+        0x08, 0x00, 0x05, 0x00, 0x00, 0x00, 0x00, 0x04, 0x08, 0x00, 0x0a, 0x00,
+        0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x01,
+        0x14, 0x00, 0x0d, 0x00, 0x00, 0x04, 0x02, 0x00, 0x00, 0x00, 0x03, 0x08,
+        0x00, 0x04, 0x04, 0x00, 0x00, 0x00, 0x01, 0x00,
+    ];
+
+    let message = __parse_nlmon(&raw);
+    assert_eq!(message.header, NfHeader::new(NfProtoFamily::Inet, 0, 0));
+    let attributes = match message.inner {
+        NfMessageInner::Nftables(NftablesMessage::NewSet(NfSetMessage {
+            attributes,
+        })) => attributes,
+        inner => panic!("unexpected nftables message: {inner:?}"),
+    };
+    assert!(attributes.contains(&NfSetAttribute::Policy(NfSetPolicy::Memory)));
 }
