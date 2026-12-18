@@ -7,7 +7,9 @@ use netlink_packet_core::{
     Parseable,
 };
 
-use crate::conntrack::attributes::tcp_flags::NfTcpFlags;
+use crate::conntrack::attributes::{
+    tcp_flags::NfTcpFlags, tcp_state::NfTcpState,
+};
 use netlink_packet_core::EncodeError;
 
 const CTA_PROTOINFO_TCP_STATE: u16 = 1;
@@ -21,7 +23,7 @@ const CTA_PROTOINFO_TCP_FLAGS_REPLY: u16 = 5;
 #[non_exhaustive]
 pub enum NfProtoInfoTcp {
     /// TCP connection state (`CTA_PROTOINFO_TCP_STATE`).
-    State(u8),
+    State(NfTcpState),
     /// Window scale for the original direction
     /// (`CTA_PROTOINFO_TCP_WSCALE_ORIGINAL`).
     OriginalWindowScale(u8),
@@ -57,7 +59,7 @@ impl Nla for NfProtoInfoTcp {
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            NfProtoInfoTcp::State(attr) => out.push(*attr),
+            NfProtoInfoTcp::State(attr) => out.push((*attr).into()),
             NfProtoInfoTcp::OriginalWindowScale(attr) => out.push(*attr),
             NfProtoInfoTcp::ReplyWindowScale(attr) => out.push(*attr),
             NfProtoInfoTcp::OriginalFlags(attr) => attr.emit_nested(out)?,
@@ -74,7 +76,8 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfProtoInfoTcp {
         let nla = match kind {
             CTA_PROTOINFO_TCP_STATE => NfProtoInfoTcp::State(
                 parse_u8(payload)
-                    .context("invalid CTA_PROTOINFO_TCP_STATE value")?,
+                    .context("invalid CTA_PROTOINFO_TCP_STATE value")?
+                    .into(),
             ),
             CTA_PROTOINFO_TCP_WSCALE_ORIGINAL => {
                 NfProtoInfoTcp::OriginalWindowScale(parse_u8(payload).context(

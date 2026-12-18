@@ -11,6 +11,6 @@ mod message;
 
 pub use self::attributes::{
     NfConntrackAttribute, NfIpTuple, NfProtoInfo, NfProtoInfoTcp, NfProtoTuple,
-    NfProtocol, NfStatus, NfTcpFlags, NfTuple,
+    NfProtocol, NfStatus, NfTcpFlags, NfTcpState, NfTuple,
 };
 pub use self::message::{NfConntrackMessage, NfConntrackMessageType};

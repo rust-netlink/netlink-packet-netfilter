@@ -15,7 +15,7 @@ use netlink_packet_netfilter::{
     conntrack::{
         NfConntrackAttribute, NfConntrackMessage, NfConntrackMessageType,
         NfIpTuple, NfProtoInfo, NfProtoInfoTcp, NfProtoTuple, NfProtocol,
-        NfStatus, NfTcpFlags, NfTuple,
+        NfStatus, NfTcpFlags, NfTcpState, NfTuple,
     },
     control::{NfControlMessage, NfControlMessageType},
     nflog::{
@@ -152,6 +152,23 @@ fn public_values_are_constructible() {
     tcp_flags.emit(&mut tcp_flags_buf).unwrap();
     assert_eq!(NfTcpFlags::parse(&tcp_flags_buf).unwrap(), tcp_flags);
 
+    let tcp_states = [
+        (NfTcpState::None, 0u8),
+        (NfTcpState::SynSent, 1),
+        (NfTcpState::SynRecv, 2),
+        (NfTcpState::Established, 3),
+        (NfTcpState::FinWait, 4),
+        (NfTcpState::CloseWait, 5),
+        (NfTcpState::LastAck, 6),
+        (NfTcpState::TimeWait, 7),
+        (NfTcpState::Close, 8),
+        (NfTcpState::Listen, 9),
+        (NfTcpState::Other(0xfe), 0xfe),
+    ];
+    for (state, raw) in tcp_states {
+        assert_u8_roundtrip(state, raw);
+    }
+
     let status = NfStatus::Expected
         | NfStatus::SeenReply
         | NfStatus::Assured
@@ -186,7 +203,7 @@ fn public_values_are_constructible() {
         ])]),
         NfConntrackAttribute::ProtoInfo(vec![
             NfProtoInfo::TCP(vec![
-                NfProtoInfoTcp::State(1),
+                NfProtoInfoTcp::State(NfTcpState::SynSent),
                 NfProtoInfoTcp::OriginalWindowScale(7),
                 NfProtoInfoTcp::ReplyWindowScale(8),
                 NfProtoInfoTcp::OriginalFlags(tcp_flags.clone()),
