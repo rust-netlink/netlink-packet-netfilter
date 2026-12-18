@@ -12,7 +12,7 @@ pub use self::{
     expression::{
         NfBitwise, NfBitwiseOp, NfChecksumFlags, NfChecksumType, NfCmp,
         NfExpressionAttribute, NfExpressions, NfImmediate, NfLookup, NfMeta,
-        NfMetaKey, NfOperator, NfPayload, NfRegister,
+        NfMetaKey, NfOperator, NfPayload, NfPayloadBase, NfRegister,
     },
     list::NfListAttribute,
     verdict::{NfVerdict, NfVerdictAttribute},

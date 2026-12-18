@@ -74,6 +74,58 @@ const NFTA_PAYLOAD_CSUM_TYPE: u16 = 6;
 const NFTA_PAYLOAD_CSUM_OFFSET: u16 = 7;
 const NFTA_PAYLOAD_CSUM_FLAGS: u16 = 8;
 
+// Defined in Linux kernel: include/uapi/linux/netfilter/nf_tables.h
+const NFT_PAYLOAD_LL_HEADER: u32 = 0;
+const NFT_PAYLOAD_NETWORK_HEADER: u32 = 1;
+const NFT_PAYLOAD_TRANSPORT_HEADER: u32 = 2;
+const NFT_PAYLOAD_INNER_HEADER: u32 = 3;
+const NFT_PAYLOAD_TUN_HEADER: u32 = 4;
+
+/// Payload base of an nftables `payload` expression
+/// (`enum nft_payload_bases`).
+#[derive(Debug, Clone, Copy, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum NfPayloadBase {
+    /// Link layer header (`NFT_PAYLOAD_LL_HEADER`).
+    LinkLayerHeader,
+    /// Network header (`NFT_PAYLOAD_NETWORK_HEADER`).
+    NetworkHeader,
+    /// Transport header (`NFT_PAYLOAD_TRANSPORT_HEADER`).
+    TransportHeader,
+    /// Inner header (`NFT_PAYLOAD_INNER_HEADER`).
+    InnerHeader,
+    /// Tunnel header (`NFT_PAYLOAD_TUN_HEADER`).
+    TunnelHeader,
+    /// Unknown or unsupported payload base.
+    Other(u32),
+}
+
+impl From<NfPayloadBase> for u32 {
+    fn from(base: NfPayloadBase) -> Self {
+        match base {
+            NfPayloadBase::LinkLayerHeader => NFT_PAYLOAD_LL_HEADER,
+            NfPayloadBase::NetworkHeader => NFT_PAYLOAD_NETWORK_HEADER,
+            NfPayloadBase::TransportHeader => NFT_PAYLOAD_TRANSPORT_HEADER,
+            NfPayloadBase::InnerHeader => NFT_PAYLOAD_INNER_HEADER,
+            NfPayloadBase::TunnelHeader => NFT_PAYLOAD_TUN_HEADER,
+            NfPayloadBase::Other(base) => base,
+        }
+    }
+}
+
+impl From<u32> for NfPayloadBase {
+    fn from(base: u32) -> Self {
+        match base {
+            NFT_PAYLOAD_LL_HEADER => Self::LinkLayerHeader,
+            NFT_PAYLOAD_NETWORK_HEADER => Self::NetworkHeader,
+            NFT_PAYLOAD_TRANSPORT_HEADER => Self::TransportHeader,
+            NFT_PAYLOAD_INNER_HEADER => Self::InnerHeader,
+            NFT_PAYLOAD_TUN_HEADER => Self::TunnelHeader,
+            base => Self::Other(base),
+        }
+    }
+}
+
 /// Attribute of an nftables `payload` expression (`NFTA_PAYLOAD_*`).
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
@@ -83,7 +135,7 @@ pub enum NfPayload {
     /// Destination register (`NFTA_PAYLOAD_DREG`).
     DestinationRegister(NfRegister),
     /// Payload base.
-    Base(u32),
+    Base(NfPayloadBase),
     /// Payload offset relative to base.
     Offset(u32),
     /// Payload length.
@@ -122,8 +174,8 @@ impl Nla for NfPayload {
             Self::DestinationRegister(reg) | Self::SourceRegister(reg) => {
                 append_u32_be(out, (*reg).into())
             }
-            Self::Base(value)
-            | Self::Offset(value)
+            Self::Base(base) => append_u32_be(out, (*base).into()),
+            Self::Offset(value)
             | Self::Len(value)
             | Self::CsumOffset(value) => append_u32_be(out, *value),
             Self::CsumFlags(flags) => append_u32_be(out, flags.bits()),
@@ -148,7 +200,8 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfPayload {
             ),
             NFTA_PAYLOAD_BASE => Self::Base(
                 parse_u32_be(payload)
-                    .context("invalid NFTA_PAYLOAD_BASE value")?,
+                    .context("invalid NFTA_PAYLOAD_BASE value")?
+                    .into(),
             ),
             NFTA_PAYLOAD_OFFSET => Self::Offset(
                 parse_u32_be(payload)

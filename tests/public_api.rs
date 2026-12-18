@@ -29,11 +29,11 @@ use netlink_packet_netfilter::{
         NfDevHookNumber, NfExpressionAttribute, NfExpressions, NfGenAttribute,
         NfGenMessage, NfHook, NfHookNumber, NfImmediate, NfInetHookNumber,
         NfListAttribute, NfLookup, NfMeta, NfMetaKey, NfOperator, NfPayload,
-        NfRegister, NfRuleAttribute, NfRuleMessage, NfSetAttribute,
-        NfSetDescription, NfSetElementAttribute, NfSetElementFlags,
-        NfSetElementList, NfSetElementMessage, NfSetFlags, NfSetMessage,
-        NfTableAttribute, NfTableFlags, NfTableMessage, NfVerdict,
-        NfVerdictAttribute, NftablesMessage, NftablesMessageType,
+        NfPayloadBase, NfRegister, NfRuleAttribute, NfRuleMessage,
+        NfSetAttribute, NfSetDescription, NfSetElementAttribute,
+        NfSetElementFlags, NfSetElementList, NfSetElementMessage, NfSetFlags,
+        NfSetMessage, NfTableAttribute, NfTableFlags, NfTableMessage,
+        NfVerdict, NfVerdictAttribute, NftablesMessage, NftablesMessageType,
     },
     DefaultMessage, NfDefaultMessage, NfHeader, NfMessage, NfMessageInner,
     NfProtoFamily, NfSubsystem,
@@ -429,6 +429,18 @@ fn public_values_are_constructible() {
         assert_u32_roundtrip(op, raw);
     }
 
+    let payload_bases = [
+        (NfPayloadBase::LinkLayerHeader, 0u32),
+        (NfPayloadBase::NetworkHeader, 1),
+        (NfPayloadBase::TransportHeader, 2),
+        (NfPayloadBase::InnerHeader, 3),
+        (NfPayloadBase::TunnelHeader, 4),
+        (NfPayloadBase::Other(0xfe), 0xfe),
+    ];
+    for (base, raw) in payload_bases {
+        assert_u32_roundtrip(base, raw);
+    }
+
     let bitwise_ops = [
         (NfBitwiseOp::MaskXor, 0u32),
         (NfBitwiseOp::LeftShift, 1),
@@ -624,7 +636,7 @@ fn public_values_are_constructible() {
         NfExpressions::Payload(vec![
             NfPayload::Unspecified,
             NfPayload::DestinationRegister(NfRegister::Reg1),
-            NfPayload::Base(1),
+            NfPayload::Base(NfPayloadBase::NetworkHeader),
             NfPayload::Offset(16),
             NfPayload::Len(4),
             NfPayload::SourceRegister(NfRegister::Reg2),

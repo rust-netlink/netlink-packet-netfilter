@@ -13,7 +13,7 @@ use crate::nftables::{
     NfCmp, NfDataAttribute, NfExpressionAttribute, NfExpressions,
     NfGenAttribute, NfGenMessage, NfHook, NfImmediate, NfInetHookNumber,
     NfListAttribute, NfLookup, NfMeta, NfMetaKey, NfOperator, NfPayload,
-    NfRegister, NfRuleAttribute, NfRuleMessage, NfSetAttribute,
+    NfPayloadBase, NfRegister, NfRuleAttribute, NfRuleMessage, NfSetAttribute,
     NfSetElementAttribute, NfSetElementList, NfSetElementMessage, NfSetFlags,
     NfSetMessage, NfTableAttribute, NfTableFlags, NfTableMessage, NfVerdict,
     NfVerdictAttribute, NftablesMessage, NftablesMessageType,
@@ -332,7 +332,7 @@ fn test_nft_load_examle_file() {
                 NfRuleAttribute::Expressions(vec![
                     NfExpressions::Payload(vec![
                         NfPayload::DestinationRegister(NfRegister::Reg1),
-                        NfPayload::Base(1), // Start at IPv6 header
+                        NfPayload::Base(NfPayloadBase::NetworkHeader), // Start at IPv6 header
                         NfPayload::Offset(24), // Start of dest-addr
                         NfPayload::Len(4),  // first 4 bytes (/32 subnet)
                     ])
@@ -405,7 +405,7 @@ fn test_nft_load_examle_file() {
                 NfRuleAttribute::Expressions(vec![
                     NfExpressions::Payload(vec![
                         NfPayload::DestinationRegister(NfRegister::Reg1),
-                        NfPayload::Base(1), // Start at IPv6 header
+                        NfPayload::Base(NfPayloadBase::NetworkHeader), // Start at IPv6 header
                         NfPayload::Offset(24), // Start of dest-addr
                         NfPayload::Len(size_of::<Ipv6Addr>() as _),
                     ])
@@ -490,7 +490,7 @@ fn test_nft_load_examle_file() {
                 NfRuleAttribute::Expressions(vec![
                         NfExpressions::Payload(vec![
                             NfPayload::DestinationRegister(NfRegister::Reg1),
-                            NfPayload::Base(1), // Start at IPv6 header
+                            NfPayload::Base(NfPayloadBase::NetworkHeader), // Start at IPv6 header
                             NfPayload::Offset(24), // Start of dest-addr
                             NfPayload::Len(size_of::<Ipv6Addr>() as _),
                         ])
@@ -504,7 +504,7 @@ fn test_nft_load_examle_file() {
                         .into(),
                         NfExpressions::Payload(vec![
                             NfPayload::SourceRegister(NfRegister::Reg1),
-                            NfPayload::Base(1), // Start at IPv6 header
+                            NfPayload::Base(NfPayloadBase::NetworkHeader), // Start at IPv6 header
                             NfPayload::Offset(24), // Start of dest-addr
                             NfPayload::Len(size_of::<Ipv6Addr>() as _),
                             NfPayload::CsumFlags(
@@ -665,6 +665,62 @@ fn test_nft_bitwise_op() {
                 attr,
                 NfExpressionAttribute::Data(NfExpressions::Bitwise(ops))
                     if ops.contains(&NfBitwise::Op(NfBitwiseOp::LeftShift))
+            ))
+    )));
+}
+
+// nlmon capture on dev of the `nft -f` batch request for:
+//   tcp dport 80 counter
+#[test]
+fn test_nft_payload_base() {
+    let raw: Vec<u8> = vec![
+        0xf8, 0x00, 0x00, 0x00, 0x06, 0x0a, 0x01, 0x0c, 0x0a, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x0d, 0x00, 0x01, 0x00,
+        0x6e, 0x66, 0x63, 0x68, 0x65, 0x63, 0x6b, 0x32, 0x00, 0x00, 0x00, 0x00,
+        0x0b, 0x00, 0x02, 0x00, 0x69, 0x6e, 0x5f, 0x69, 0x6e, 0x67, 0x00, 0x00,
+        0xc8, 0x00, 0x04, 0x80, 0x24, 0x00, 0x01, 0x80, 0x09, 0x00, 0x01, 0x00,
+        0x6d, 0x65, 0x74, 0x61, 0x00, 0x00, 0x00, 0x00, 0x14, 0x00, 0x02, 0x80,
+        0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x10, 0x08, 0x00, 0x01, 0x00,
+        0x00, 0x00, 0x00, 0x01, 0x2c, 0x00, 0x01, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0x63, 0x6d, 0x70, 0x00, 0x20, 0x00, 0x02, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x0c, 0x00, 0x03, 0x80, 0x05, 0x00, 0x01, 0x00, 0x06, 0x00, 0x00, 0x00,
+        0x34, 0x00, 0x01, 0x80, 0x0c, 0x00, 0x01, 0x00, 0x70, 0x61, 0x79, 0x6c,
+        0x6f, 0x61, 0x64, 0x00, 0x24, 0x00, 0x02, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x02,
+        0x08, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x04, 0x00,
+        0x00, 0x00, 0x00, 0x02, 0x2c, 0x00, 0x01, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0x63, 0x6d, 0x70, 0x00, 0x20, 0x00, 0x02, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x0c, 0x00, 0x03, 0x80, 0x06, 0x00, 0x01, 0x00, 0x00, 0x50, 0x00, 0x00,
+        0x14, 0x00, 0x01, 0x80, 0x0c, 0x00, 0x01, 0x00, 0x63, 0x6f, 0x75, 0x6e,
+        0x74, 0x65, 0x72, 0x00, 0x04, 0x00, 0x02, 0x80,
+    ];
+
+    let message = __parse_nlmon(&raw);
+    assert_eq!(message.header, NfHeader::new(NfProtoFamily::Inet, 0, 0));
+    let attributes = match message.inner {
+        NfMessageInner::Nftables(NftablesMessage::NewRule(NfRuleMessage {
+            attributes,
+        })) => attributes,
+        inner => panic!("unexpected nftables message: {inner:?}"),
+    };
+    let expressions = attributes
+        .iter()
+        .find_map(|attr| match attr {
+            NfRuleAttribute::Expressions(expressions) => Some(expressions),
+            _ => None,
+        })
+        .expect("missing NFTA_RULE_EXPRESSIONS");
+    assert!(expressions.iter().any(|list| matches!(
+        list,
+        NfListAttribute::Element(attrs)
+            if attrs.iter().any(|attr| matches!(
+                attr,
+                NfExpressionAttribute::Data(NfExpressions::Payload(payloads))
+                    if payloads.contains(&NfPayload::Base(
+                        NfPayloadBase::TransportHeader
+                    ))
             ))
     )));
 }

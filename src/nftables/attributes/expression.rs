@@ -26,6 +26,7 @@ pub use self::{
     payload::NfChecksumFlags,
     payload::NfChecksumType,
     payload::NfPayload,
+    payload::NfPayloadBase,
     register::NfRegister,
 };
 
