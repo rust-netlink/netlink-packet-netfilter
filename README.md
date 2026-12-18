@@ -26,8 +26,9 @@ returns the combined value and `NfMessage::sub_system()` returns the
 Unknown messages are preserved as opaque payloads rather than rejected:
 unknown subsystems are stored as `NfMessageInner::Other(DefaultMessage)` and
 unknown message types inside a known subsystem are stored as
-`Other(NfDefaultMessage)`. nftables trace, stateful object, and flow table
-messages are currently preserved the same way in `NftablesMessage::Other`.
+`Other(NfDefaultMessage)`. nftables trace, stateful object, flow table, reset,
+and destroy messages are currently preserved the same way in
+`NftablesMessage::Other`.
 Unknown attributes are stored as `Other(DefaultNla)`. See the crate
 documentation for details and examples.
 
