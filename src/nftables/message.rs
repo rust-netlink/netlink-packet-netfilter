@@ -6,13 +6,11 @@ use crate::nftables::{
     chain::NfChainMessage, r#gen::NfGenMessage, rule::NfRuleMessage,
     set::NfSetMessage, set_element::NfSetElementMessage, table::NfTableMessage,
 };
-use crate::nlas::default_nlas;
 use crate::NfDefaultMessage;
 
 use netlink_packet_core::EncodeError;
 use netlink_packet_core::{
-    DecodeError, DefaultNla, Emitable, ErrorContext as _, Parseable,
-    ParseableParametrized,
+    DecodeError, Emitable, Parseable, ParseableParametrized,
 };
 
 /// nftables (`NFNL_SUBSYS_NFTABLES`) message payload.
@@ -53,27 +51,12 @@ pub enum NfTablesMessage {
     NewGen(NfGenMessage),
     /// Query the current ruleset generation (`NFT_MSG_GETGEN`).
     GetGen(NfGenMessage),
-    /// Trace event message (`NFT_MSG_TRACE`), preserved as raw attributes.
-    Trace(Vec<DefaultNla>),
-    /// Create a stateful object (`NFT_MSG_NEWOBJ`), preserved as raw
-    /// attributes.
-    NewObject(Vec<DefaultNla>),
-    /// Query a stateful object (`NFT_MSG_GETOBJ`), preserved as raw
-    /// attributes.
-    GetObject(Vec<DefaultNla>),
-    /// Delete a stateful object (`NFT_MSG_DELOBJ`), preserved as raw
-    /// attributes.
-    DeleteObject(Vec<DefaultNla>),
-    /// Create a flow table (`NFT_MSG_NEWFLOWTABLE`), preserved as raw
-    /// attributes.
-    NewFlowTable(Vec<DefaultNla>),
-    /// Query a flow table (`NFT_MSG_GETFLOWTABLE`), preserved as raw
-    /// attributes.
-    GetFlowTable(Vec<DefaultNla>),
-    /// Delete a flow table (`NFT_MSG_DELFLOWTABLE`), preserved as raw
-    /// attributes.
-    DeleteFlowTable(Vec<DefaultNla>),
-    /// An nftables message whose type is unknown to this crate.
+    /// An nftables message that is preserved as an opaque payload.
+    ///
+    /// Trace, stateful object, and flow table messages are kept here until
+    /// typed representations are added, together with message types unknown
+    /// to this crate. The subsystem-specific message type is available from
+    /// [`NfDefaultMessage::message_type`].
     Other(NfDefaultMessage),
 }
 
@@ -115,6 +98,9 @@ const NFT_MSG_DELFLOWTABLE: u8 = 24;
 //const NFT_MSG_MAX: u8 = 34;
 
 /// nftables message type (`NFT_MSG_*`).
+///
+/// Trace, stateful object, and flow table message types are currently
+/// represented by [`NfTablesMessage::Other`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NfTablesMessageType {
@@ -255,13 +241,6 @@ impl NfTablesMessage {
             Self::DeleteSetElement(_) => NfTablesMessageType::DeleteSetElement,
             Self::NewGen(_) => NfTablesMessageType::NewGen,
             Self::GetGen(_) => NfTablesMessageType::GetGen,
-            Self::Trace(_) => NfTablesMessageType::Trace,
-            Self::NewObject(_) => NfTablesMessageType::NewObject,
-            Self::GetObject(_) => NfTablesMessageType::GetObject,
-            Self::DeleteObject(_) => NfTablesMessageType::DeleteObject,
-            Self::NewFlowTable(_) => NfTablesMessageType::NewFlowTable,
-            Self::GetFlowTable(_) => NfTablesMessageType::GetFlowTable,
-            Self::DeleteFlowTable(_) => NfTablesMessageType::DeleteFlowTable,
             Self::Other(message) => message.message_type().into(),
         }
     }
@@ -319,27 +298,6 @@ impl Emitable for NfTablesMessage {
                 attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::GetGen(NfGenMessage { attributes }) => {
-                attributes.as_slice().emit_nested(out)?
-            }
-            NfTablesMessage::Trace(attributes) => {
-                attributes.as_slice().emit_nested(out)?
-            }
-            NfTablesMessage::NewObject(attributes) => {
-                attributes.as_slice().emit_nested(out)?
-            }
-            NfTablesMessage::GetObject(attributes) => {
-                attributes.as_slice().emit_nested(out)?
-            }
-            NfTablesMessage::DeleteObject(attributes) => {
-                attributes.as_slice().emit_nested(out)?
-            }
-            NfTablesMessage::NewFlowTable(attributes) => {
-                attributes.as_slice().emit_nested(out)?
-            }
-            NfTablesMessage::GetFlowTable(attributes) => {
-                attributes.as_slice().emit_nested(out)?
-            }
-            NfTablesMessage::DeleteFlowTable(attributes) => {
                 attributes.as_slice().emit_nested(out)?
             }
             NfTablesMessage::Other(message) => message.emit_nested(out)?,
@@ -411,41 +369,16 @@ impl ParseableParametrized<[u8], u8> for NfTablesMessage {
                 Self::GetGen(NfGenMessage::parse(buf)?)
             }
 
-            NfTablesMessageType::Trace => NfTablesMessage::Trace(
-                default_nlas(buf)
-                    .context("failed to parse trace message nla")?,
-            ),
-
-            NfTablesMessageType::NewObject => NfTablesMessage::NewObject(
-                default_nlas(buf)
-                    .context("failed to parse object message nla")?,
-            ),
-            NfTablesMessageType::GetObject => NfTablesMessage::GetObject(
-                default_nlas(buf)
-                    .context("failed to parse object message nla")?,
-            ),
-            NfTablesMessageType::DeleteObject => NfTablesMessage::DeleteObject(
-                default_nlas(buf)
-                    .context("failed to parse trace object message nla")?,
-            ),
-
-            NfTablesMessageType::NewFlowTable => NfTablesMessage::NewFlowTable(
-                default_nlas(buf)
-                    .context("failed to parse trace flow table message nla")?,
-            ),
-            NfTablesMessageType::GetFlowTable => NfTablesMessage::GetFlowTable(
-                default_nlas(buf)
-                    .context("failed to parse trace flow table message nla")?,
-            ),
-            NfTablesMessageType::DeleteFlowTable => {
-                NfTablesMessage::DeleteFlowTable(
-                    default_nlas(buf).context(
-                        "failed to parse trace flow table message nla",
-                    )?,
-                )
-            }
-
-            NfTablesMessageType::Other(message_type) => NfTablesMessage::Other(
+            // Trace, stateful object, and flow table messages are kept as
+            // opaque payloads until typed representations are added.
+            NfTablesMessageType::Trace
+            | NfTablesMessageType::NewObject
+            | NfTablesMessageType::GetObject
+            | NfTablesMessageType::DeleteObject
+            | NfTablesMessageType::NewFlowTable
+            | NfTablesMessageType::GetFlowTable
+            | NfTablesMessageType::DeleteFlowTable
+            | NfTablesMessageType::Other(_) => NfTablesMessage::Other(
                 NfDefaultMessage::new(message_type, buf.to_vec()),
             ),
         })

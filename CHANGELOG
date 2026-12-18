@@ -23,6 +23,11 @@
    `NfMessageInner::Other(DefaultMessage)` and unknown types inside known
    subsystems use `Other(NfDefaultMessage)`; the `Other` variants on the
    subsystem message enums are now tuple variants.
+ - Remove the raw `Trace`, `NewObject`, `GetObject`, `DeleteObject`,
+   `NewFlowTable`, `GetFlowTable`, and `DeleteFlowTable` variants from
+   `NfTablesMessage`. These message types are now preserved as
+   `NfTablesMessage::Other(NfDefaultMessage)` so typed variants can be added
+   later without changing an existing variant's payload type.
  - Mark the growable nftables message containers (`NfTableMessage`,
    `NfChainMessage`, `NfRuleMessage`, `NfSetMessage`, `NfSetElementMessage`,
    and `NfGenMessage`) as `#[non_exhaustive]`.
@@ -37,6 +42,9 @@
    For subsystem messages, replace `Other { message_type, attributes }` with
    `Other(NfDefaultMessage::new(message_type, payload))`, where `payload` is
    the raw bytes after the 4-byte netfilter header.
+ - Replace the removed nftables raw variants with
+   `NfTablesMessage::Other(NfDefaultMessage::new(message_type, payload))`.
+   `NfTablesMessage::message_type()` still reports the known message type.
  - Update emission code for `netlink-packet-core` 1.0: `Emitable::emit` returns
    `Result<(), EncodeError>` and nested emitters receive an `EmitWriter`.
  - Replace calls to `NetfilterMessage::subsys()` with `sub_system()`.

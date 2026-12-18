@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-use netlink_packet_core::{
-    DecodeError, DefaultNla, ErrorContext, NlaBuffer, NlasIterator, Parseable,
-};
+use netlink_packet_core::{DecodeError, ErrorContext, NlaBuffer, NlasIterator};
 
 pub(crate) fn parse_all_nlas<F, U>(
     payload: &[u8],
@@ -15,10 +13,4 @@ where
         .map(f)
         .collect::<Result<Vec<_>, _>>()
         .context("failed to parse NLAs")
-}
-
-pub(crate) fn default_nlas(
-    payload: &[u8],
-) -> Result<Vec<DefaultNla>, DecodeError> {
-    parse_all_nlas(payload, |buf| DefaultNla::parse(&buf))
 }

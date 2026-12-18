@@ -15,13 +15,13 @@ use crate::nftables::{
     NfLookup, NfMeta, NfMetaKey, NfOperator, NfPayload, NfRegister,
     NfRuleAttribute, NfRuleMessage, NfSetAttribute, NfSetElementAttribute,
     NfSetElementList, NfSetElementMessage, NfSetFlags, NfSetMessage,
-    NfTableAttribute, NfTableFlags, NfTableMessage, NfTablesMessage, NfVerdict,
-    NfVerdictAttribute,
+    NfTableAttribute, NfTableFlags, NfTableMessage, NfTablesMessage,
+    NfTablesMessageType, NfVerdict, NfVerdictAttribute,
 };
 
 const NFNL_SUBSYS_NFTABLES: u8 = libc::NFNL_SUBSYS_NFTABLES as u8;
 use crate::none::NfControlMessage;
-use crate::{NfHeader, NfMessage, NfProtoFamily};
+use crate::{NfDefaultMessage, NfHeader, NfMessage, NfProtoFamily};
 
 const IPV6_TYPE_NFT: u32 = 0x08;
 
@@ -95,7 +95,10 @@ fn test_nft_list_ruleset() {
 
     let mut get_obj = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Unspec, 0, 0),
-        NfTablesMessage::GetObject(vec![]),
+        NfTablesMessage::Other(NfDefaultMessage::new(
+            u8::from(NfTablesMessageType::GetObject),
+            vec![],
+        )),
     ));
     get_obj.header.flags = NLM_F_ROOT | NLM_F_MATCH;
     msgs.push((raw_get_obj, get_obj));
@@ -106,7 +109,10 @@ fn test_nft_list_ruleset() {
     ];
     let mut get_flow_table = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Unspec, 0, 0),
-        NfTablesMessage::GetFlowTable(vec![]),
+        NfTablesMessage::Other(NfDefaultMessage::new(
+            u8::from(NfTablesMessageType::GetFlowTable),
+            vec![],
+        )),
     ));
     get_flow_table.header.flags = NLM_F_ROOT | NLM_F_MATCH;
     msgs.push((raw_get_flow_table, get_flow_table));

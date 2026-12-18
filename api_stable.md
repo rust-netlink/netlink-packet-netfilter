@@ -14,32 +14,6 @@ impossible to improve without a breaking release after 1.0.
 I recommend landing one coordinated breaking cleanup pass before freezing the
 API. The priorities below are ordered by risk.
 
-## Must fix before rc1
-
-### 1. Decide the future of raw nftables message variants
-
-The following variants currently expose `Vec<DefaultNla>` as their permanent
-payload type:
-
-- `NfTablesMessage::Trace`
-- `NfTablesMessage::NewObject`
-- `NfTablesMessage::GetObject`
-- `NfTablesMessage::DeleteObject`
-- `NfTablesMessage::NewFlowTable`
-- `NfTablesMessage::GetFlowTable`
-- `NfTablesMessage::DeleteFlowTable`
-
-See [`src/nftables/message.rs`](src/nftables/message.rs#L57).
-
-Changing one of these variants later to a typed object or flow-table message
-would break downstream code even though the enum is non-exhaustive. Either:
-
-- Commit to these variants remaining opaque for the lifetime of 1.x, or
-- Replace them with the opaque `DefaultMessage` representation before rc1.
-
-The second option allows typed variants to be added later without changing
-the payload type of an existing variant.
-
 ## Naming decisions to make before freezing
 
 ### Remaining acronym and terminology decisions
@@ -80,5 +54,4 @@ temporarily allows this lint until the rustc false positive is fixed.
 
 ## Remaining implementation order
 
-1. Decide whether partially parsed nftables message variants remain opaque.
-2. Apply any remaining naming decisions.
+1. Apply any remaining naming decisions.

@@ -59,6 +59,16 @@ fn nf_header() -> NfHeader {
     NfHeader::new(NfProtoFamily::Ipv4, 0, 0)
 }
 
+fn nftables_other(
+    message_type: NfTablesMessageType,
+    payload: Vec<u8>,
+) -> NfTablesMessage {
+    NfTablesMessage::Other(NfDefaultMessage::new(
+        u8::from(message_type),
+        payload,
+    ))
+}
+
 fn emit_nla_payload<T: Nla>(value: &T) -> Vec<u8> {
     let mut payload = Vec::new();
     value
@@ -735,14 +745,18 @@ fn public_values_are_constructible() {
     let _ = NfTablesMessage::DeleteSetElement(set_element_message);
     let _ = NfTablesMessage::NewGen(gen_message.clone());
     let _ = NfTablesMessage::GetGen(gen_message);
-    let _ = NfTablesMessage::Trace(vec![other_nla.clone()]);
-    let _ = NfTablesMessage::NewObject(vec![other_nla.clone()]);
-    let _ = NfTablesMessage::GetObject(vec![other_nla.clone()]);
-    let _ = NfTablesMessage::DeleteObject(vec![other_nla.clone()]);
-    let _ = NfTablesMessage::NewFlowTable(vec![other_nla.clone()]);
-    let _ = NfTablesMessage::GetFlowTable(vec![other_nla.clone()]);
-    let _ = NfTablesMessage::DeleteFlowTable(vec![other_nla.clone()]);
-    let _ = NfTablesMessage::Other(NfDefaultMessage::new(0xfe, vec![0xaa]));
+    for message_type in [
+        NfTablesMessageType::Trace,
+        NfTablesMessageType::NewObject,
+        NfTablesMessageType::GetObject,
+        NfTablesMessageType::DeleteObject,
+        NfTablesMessageType::NewFlowTable,
+        NfTablesMessageType::GetFlowTable,
+        NfTablesMessageType::DeleteFlowTable,
+        NfTablesMessageType::Other(0xfe),
+    ] {
+        let _ = nftables_other(message_type, vec![0xaa]);
+    }
 }
 
 #[test]
@@ -862,13 +876,31 @@ fn message_variants_encode_expected_type() {
         ),
         (NfTablesMessage::NewGen(NfGenMessage::default()), 0x0a0f),
         (NfTablesMessage::GetGen(NfGenMessage::default()), 0x0a10),
-        (NfTablesMessage::Trace(vec![]), 0x0a11),
-        (NfTablesMessage::NewObject(vec![]), 0x0a12),
-        (NfTablesMessage::GetObject(vec![]), 0x0a13),
-        (NfTablesMessage::DeleteObject(vec![]), 0x0a14),
-        (NfTablesMessage::NewFlowTable(vec![]), 0x0a16),
-        (NfTablesMessage::GetFlowTable(vec![]), 0x0a17),
-        (NfTablesMessage::DeleteFlowTable(vec![]), 0x0a18),
+        (nftables_other(NfTablesMessageType::Trace, vec![]), 0x0a11),
+        (
+            nftables_other(NfTablesMessageType::NewObject, vec![]),
+            0x0a12,
+        ),
+        (
+            nftables_other(NfTablesMessageType::GetObject, vec![]),
+            0x0a13,
+        ),
+        (
+            nftables_other(NfTablesMessageType::DeleteObject, vec![]),
+            0x0a14,
+        ),
+        (
+            nftables_other(NfTablesMessageType::NewFlowTable, vec![]),
+            0x0a16,
+        ),
+        (
+            nftables_other(NfTablesMessageType::GetFlowTable, vec![]),
+            0x0a17,
+        ),
+        (
+            nftables_other(NfTablesMessageType::DeleteFlowTable, vec![]),
+            0x0a18,
+        ),
         (
             NfTablesMessage::Other(NfDefaultMessage::new(0xfe, vec![])),
             0x0afe,
@@ -894,8 +926,6 @@ fn message_variants_encode_expected_type() {
         NfMessageInner::None(NfControlMessage::BatchBegin)
     );
 }
-
-type NftVariantCheck = fn(&NfTablesMessage) -> bool;
 
 fn assert_nlmon_round_trip(raw: &[u8]) -> NfMessage {
     let parsed = NetlinkMessage::<NfMessage>::deserialize(raw).unwrap();
@@ -971,8 +1001,9 @@ fn nlmon_captured_messages_round_trip() {
     }
 
     // Captured on `dev` with nlmon while creating and deleting an nftables
-    // counter object and flowtable.
-    let nft_messages: [(&[u8], NftVariantCheck); 7] = [
+    // counter object and flowtable, and from `nft monitor trace` with an
+    // nftrace rule.
+    let nft_messages: [(&[u8], NfTablesMessageType); 7] = [
         (
             &[
                 0x58, 0x00, 0x00, 0x00, 0x12, 0x0a, 0x01, 0x04, 0x01, 0x00,
@@ -985,7 +1016,7 @@ fn nlmon_captured_messages_round_trip() {
                 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x02, 0x00,
                 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
             ],
-            |m| matches!(m, NfTablesMessage::NewObject(_)),
+            NfTablesMessageType::NewObject,
         ),
         (
             &[
@@ -997,7 +1028,7 @@ fn nlmon_captured_messages_round_trip() {
                 0x00, 0x00, 0x08, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01,
                 0x04, 0x00, 0x04, 0x80,
             ],
-            |m| matches!(m, NfTablesMessage::GetObject(_)),
+            NfTablesMessageType::GetObject,
         ),
         (
             &[
@@ -1009,7 +1040,7 @@ fn nlmon_captured_messages_round_trip() {
                 0x00, 0x00, 0x08, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01,
                 0x04, 0x00, 0x04, 0x80,
             ],
-            |m| matches!(m, NfTablesMessage::DeleteObject(_)),
+            NfTablesMessageType::DeleteObject,
         ),
         (
             &[
@@ -1023,7 +1054,7 @@ fn nlmon_captured_messages_round_trip() {
                 0x00, 0x00, 0x0c, 0x00, 0x03, 0x80, 0x07, 0x00, 0x01, 0x00,
                 0x6c, 0x6f, 0x00, 0x00,
             ],
-            |m| matches!(m, NfTablesMessage::NewFlowTable(_)),
+            NfTablesMessageType::NewFlowTable,
         ),
         (
             &[
@@ -1033,7 +1064,7 @@ fn nlmon_captured_messages_round_trip() {
                 0x74, 0x65, 0x73, 0x74, 0x00, 0x00, 0x07, 0x00, 0x02, 0x00,
                 0x66, 0x74, 0x00, 0x00,
             ],
-            |m| matches!(m, NfTablesMessage::GetFlowTable(_)),
+            NfTablesMessageType::GetFlowTable,
         ),
         (
             &[
@@ -1043,7 +1074,7 @@ fn nlmon_captured_messages_round_trip() {
                 0x74, 0x65, 0x73, 0x74, 0x00, 0x00, 0x07, 0x00, 0x02, 0x00,
                 0x66, 0x74, 0x00, 0x00,
             ],
-            |m| matches!(m, NfTablesMessage::DeleteFlowTable(_)),
+            NfTablesMessageType::DeleteFlowTable,
         ),
         (
             &[
@@ -1064,16 +1095,20 @@ fn nlmon_captured_messages_round_trip() {
                 0x08, 0x00, 0xfc, 0xf6, 0x72, 0x86, 0x00, 0x01, 0x52, 0xcf,
                 0x24, 0x6b, 0x00, 0x00, 0x00, 0x00, 0x49, 0x74, 0x09, 0x00,
             ],
-            |m| matches!(m, NfTablesMessage::Trace(_)),
+            NfTablesMessageType::Trace,
         ),
     ];
 
-    for (raw, matches_variant) in nft_messages {
+    for (raw, expected_type) in nft_messages {
         let parsed = assert_nlmon_round_trip(raw);
         assert_eq!(parsed.sub_system(), NfSubsystem::NfTables);
         match parsed.inner {
-            NfMessageInner::NfTables(message) => {
-                assert!(matches_variant(&message));
+            NfMessageInner::NfTables(NfTablesMessage::Other(message)) => {
+                assert_eq!(
+                    NfTablesMessageType::from(message.message_type()),
+                    expected_type
+                );
+                assert_eq!(message.payload(), &raw[20..]);
             }
             inner => panic!("unexpected nftables message: {inner:?}"),
         }
