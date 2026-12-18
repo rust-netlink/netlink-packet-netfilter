@@ -16,53 +16,7 @@ API. The priorities below are ordered by risk.
 
 ## Must fix before rc1
 
-### 1. Preserve unknown messages as opaque payloads (resolved)
-
-The `Other` variants currently parse unknown subsystem and message payloads as
-`Vec<DefaultNla>`. See:
-
-- [`NetfilterMessageInner::Other`](src/message.rs#L190)
-- [`ConntrackMessage::Other`](src/conntrack/message.rs#L12)
-- [`ULogMessage::Other`](src/nflog/message.rs#L13)
-- [`ControlMessage::Other`](src/none/message.rs#L12)
-- [`NfTablesMessage::Other`](src/nftables/message.rs#L42)
-
-This has two problems:
-
-- A future kernel message with arbitrary or not-yet-valid NLA bytes will fail
-  to deserialize even though the message type is unknown.
-- NLA parsing and emission is not byte-for-byte preservation. Reconstructed
-  NLA headers and zero padding can differ from the original wire payload.
-
-`netlink-packet-route` instead stores an opaque `DefaultMessage` containing
-the raw message type and payload. `netlink-packet-core` 1.0.0-rc3 provides this
-type, and it is now re-exported from this crate.
-
-The top-level unknown-subsystem representation uses the core
-`DefaultMessage` directly. Its 16-bit message type matches the netfilter
-netlink type encoding: `(subsystem << 8) | subsystem_message_type`. The
-payload contains the raw bytes after the netfilter header.
-
-Subsystem-specific `Other` variants use `NfDefaultMessage`, which wraps the
-core `DefaultMessage` and exposes an 8-bit message type:
-
-```rust
-#[derive(Debug, PartialEq, Eq, Clone)]
-#[non_exhaustive]
-pub struct NfDefaultMessage(DefaultMessage);
-
-impl NfDefaultMessage {
-    pub fn new(message_type: u8, payload: Vec<u8>) -> Self;
-    pub fn message_type(&self) -> u8;
-    pub fn payload(&self) -> &[u8];
-}
-```
-
-Both types emit the payload unchanged. Tests use arbitrary non-NLA bytes and
-assert an exact parse/emit round trip for top-level and subsystem-specific
-unknown messages.
-
-### 2. Decide the future of raw nftables message variants
+### 1. Decide the future of raw nftables message variants
 
 The following variants currently expose `Vec<DefaultNla>` as their permanent
 payload type:
@@ -85,14 +39,6 @@ would break downstream code even though the enum is non-exhaustive. Either:
 
 The second option allows typed variants to be added later without changing
 the payload type of an existing variant.
-
-## Correctness fixes found during the review
-
-### Unknown nested attributes lose `NLA_F_NESTED` (resolved)
-
-`ProtoInfo::is_nested()` and `Tuple::is_nested()` now retain the nested flag
-from `Other(DefaultNla)`. Round-trip tests cover unknown nested attributes at
-both conntrack nesting levels.
 
 ## Naming decisions to make before freezing
 
@@ -150,10 +96,8 @@ temporarily allows this lint until the rustc false positive is fixed.
 
 ## Recommended implementation order
 
-1. ~~Introduce opaque raw-message preservation and round-trip tests.~~ (done)
-2. Decide whether partially parsed nftables message variants remain opaque.
-3. Apply any remaining naming decisions.
-4. ~~Fix the nested-flag correctness bug.~~ (done)
-5. Add documentation, package metadata, and the rc1 changelog.
-6. Add a downstream-style API test that constructs every public value and
+1. Decide whether partially parsed nftables message variants remain opaque.
+2. Apply any remaining naming decisions.
+3. Add documentation, package metadata, and the rc1 changelog.
+4. Add a downstream-style API test that constructs every public value and
    message type.
