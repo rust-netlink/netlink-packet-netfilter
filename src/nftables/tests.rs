@@ -4,26 +4,39 @@ use std::net::Ipv6Addr;
 use std::str::FromStr;
 
 use netlink_packet_core::{
-    Emitable as _, NetlinkBuffer, NetlinkMessage, Parseable, NLM_F_APPEND,
-    NLM_F_CREATE, NLM_F_MATCH, NLM_F_REQUEST, NLM_F_ROOT,
+    Emitable as _, NetlinkBuffer, NetlinkMessage, NetlinkPayload, Parseable,
+    NLM_F_APPEND, NLM_F_CREATE, NLM_F_MATCH, NLM_F_REQUEST, NLM_F_ROOT,
 };
 
 use crate::nftables::{
-    NfBitwise, NfChainAttribute, NfChainMessage, NfChecksumFlags, NfCmp,
-    NfDataAttribute, NfExpressionAttribute, NfExpressions, NfGenAttribute,
-    NfGenMessage, NfHook, NfImmediate, NfInetHookNumber, NfListAttribute,
-    NfLookup, NfMeta, NfMetaKey, NfOperator, NfPayload, NfRegister,
-    NfRuleAttribute, NfRuleMessage, NfSetAttribute, NfSetElementAttribute,
-    NfSetElementList, NfSetElementMessage, NfSetFlags, NfSetMessage,
-    NfTableAttribute, NfTableFlags, NfTableMessage, NfVerdict,
+    NfBitwise, NfBitwiseOp, NfChainAttribute, NfChainMessage, NfChecksumFlags,
+    NfCmp, NfDataAttribute, NfExpressionAttribute, NfExpressions,
+    NfGenAttribute, NfGenMessage, NfHook, NfImmediate, NfInetHookNumber,
+    NfListAttribute, NfLookup, NfMeta, NfMetaKey, NfOperator, NfPayload,
+    NfRegister, NfRuleAttribute, NfRuleMessage, NfSetAttribute,
+    NfSetElementAttribute, NfSetElementList, NfSetElementMessage, NfSetFlags,
+    NfSetMessage, NfTableAttribute, NfTableFlags, NfTableMessage, NfVerdict,
     NfVerdictAttribute, NftablesMessage, NftablesMessageType,
 };
 
 const NFNL_SUBSYS_NFTABLES: u8 = libc::NFNL_SUBSYS_NFTABLES as u8;
 use crate::control::NfControlMessage;
-use crate::{NfDefaultMessage, NfHeader, NfMessage, NfProtoFamily};
+use crate::{
+    NfDefaultMessage, NfHeader, NfMessage, NfMessageInner, NfProtoFamily,
+};
 
 const IPV6_TYPE_NFT: u32 = 0x08;
+
+fn __parse_nlmon(raw: &[u8]) -> NfMessage {
+    let parsed = NetlinkMessage::<NfMessage>::deserialize(raw).unwrap();
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
+    match parsed.payload {
+        NetlinkPayload::InnerMessage(message) => message,
+        payload => panic!("unexpected payload: {payload:?}"),
+    }
+}
 
 fn __test(mut msg: NetlinkMessage<NfMessage>, raw: Vec<u8>) {
     let mut buffer = Vec::new();
@@ -605,4 +618,53 @@ fn test_nft_add_map_element() {
 
         __test(msg, raw);
     }
+}
+
+// nlmon capture on dev of the `nft -f` batch request for:
+//   meta mark set meta mark lshift 1
+#[test]
+fn test_nft_bitwise_op() {
+    let raw: Vec<u8> = vec![
+        0xb8, 0x00, 0x00, 0x00, 0x06, 0x0a, 0x01, 0x0c, 0x0b, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x01, 0x00,
+        0x6e, 0x66, 0x63, 0x68, 0x65, 0x63, 0x6b, 0x00, 0x0b, 0x00, 0x02, 0x00,
+        0x69, 0x6e, 0x5f, 0x69, 0x6e, 0x67, 0x00, 0x00, 0x8c, 0x00, 0x04, 0x80,
+        0x24, 0x00, 0x01, 0x80, 0x09, 0x00, 0x01, 0x00, 0x6d, 0x65, 0x74, 0x61,
+        0x00, 0x00, 0x00, 0x00, 0x14, 0x00, 0x02, 0x80, 0x08, 0x00, 0x02, 0x00,
+        0x00, 0x00, 0x00, 0x03, 0x08, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x01,
+        0x40, 0x00, 0x01, 0x80, 0x0c, 0x00, 0x01, 0x00, 0x62, 0x69, 0x74, 0x77,
+        0x69, 0x73, 0x65, 0x00, 0x30, 0x00, 0x02, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x01,
+        0x08, 0x00, 0x06, 0x00, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x03, 0x00,
+        0x00, 0x00, 0x00, 0x04, 0x0c, 0x00, 0x07, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0x01, 0x00, 0x00, 0x00, 0x24, 0x00, 0x01, 0x80, 0x09, 0x00, 0x01, 0x00,
+        0x6d, 0x65, 0x74, 0x61, 0x00, 0x00, 0x00, 0x00, 0x14, 0x00, 0x02, 0x80,
+        0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x03, 0x08, 0x00, 0x03, 0x00,
+        0x00, 0x00, 0x00, 0x01,
+    ];
+
+    let message = __parse_nlmon(&raw);
+    assert_eq!(message.header, NfHeader::new(NfProtoFamily::Inet, 0, 0));
+    let attributes = match message.inner {
+        NfMessageInner::Nftables(NftablesMessage::NewRule(NfRuleMessage {
+            attributes,
+        })) => attributes,
+        inner => panic!("unexpected nftables message: {inner:?}"),
+    };
+    let expressions = attributes
+        .iter()
+        .find_map(|attr| match attr {
+            NfRuleAttribute::Expressions(expressions) => Some(expressions),
+            _ => None,
+        })
+        .expect("missing NFTA_RULE_EXPRESSIONS");
+    assert!(expressions.iter().any(|list| matches!(
+        list,
+        NfListAttribute::Element(attrs)
+            if attrs.iter().any(|attr| matches!(
+                attr,
+                NfExpressionAttribute::Data(NfExpressions::Bitwise(ops))
+                    if ops.contains(&NfBitwise::Op(NfBitwiseOp::LeftShift))
+            ))
+    )));
 }

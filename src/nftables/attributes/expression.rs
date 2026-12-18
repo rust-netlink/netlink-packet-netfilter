@@ -16,9 +16,17 @@ mod register;
 use crate::nftables::attributes::NfListAttribute;
 
 pub use self::{
-    bitwise::NfBitwise, cmp::NfCmp, cmp::NfOperator, immediate::NfImmediate,
-    lookup::NfLookup, meta::NfMeta, meta::NfMetaKey, payload::NfChecksumFlags,
-    payload::NfChecksumType, payload::NfPayload, register::NfRegister,
+    bitwise::{NfBitwise, NfBitwiseOp},
+    cmp::NfCmp,
+    cmp::NfOperator,
+    immediate::NfImmediate,
+    lookup::NfLookup,
+    meta::NfMeta,
+    meta::NfMetaKey,
+    payload::NfChecksumFlags,
+    payload::NfChecksumType,
+    payload::NfPayload,
+    register::NfRegister,
 };
 
 use netlink_packet_core::{

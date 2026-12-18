@@ -10,7 +10,7 @@ mod verdict;
 pub use self::{
     data::NfDataAttribute,
     expression::{
-        NfBitwise, NfChecksumFlags, NfChecksumType, NfCmp,
+        NfBitwise, NfBitwiseOp, NfChecksumFlags, NfChecksumType, NfCmp,
         NfExpressionAttribute, NfExpressions, NfImmediate, NfLookup, NfMeta,
         NfMetaKey, NfOperator, NfPayload, NfRegister,
     },

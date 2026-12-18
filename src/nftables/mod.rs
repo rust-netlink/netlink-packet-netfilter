@@ -21,10 +21,10 @@ mod table;
 
 pub use self::{
     attributes::{
-        NfBitwise, NfChecksumFlags, NfChecksumType, NfCmp, NfDataAttribute,
-        NfExpressionAttribute, NfExpressions, NfImmediate, NfListAttribute,
-        NfLookup, NfMeta, NfMetaKey, NfOperator, NfPayload, NfRegister,
-        NfVerdict, NfVerdictAttribute,
+        NfBitwise, NfBitwiseOp, NfChecksumFlags, NfChecksumType, NfCmp,
+        NfDataAttribute, NfExpressionAttribute, NfExpressions, NfImmediate,
+        NfListAttribute, NfLookup, NfMeta, NfMetaKey, NfOperator, NfPayload,
+        NfRegister, NfVerdict, NfVerdictAttribute,
     },
     chain::{
         NfChainAttribute, NfChainFlags, NfChainMessage, NfDevHookNumber,

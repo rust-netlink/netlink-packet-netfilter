@@ -20,6 +20,63 @@ const NFTA_BITWISE_OP: u16 = 6;
 const NFTA_BITWISE_DATA: u16 = 7;
 const NFTA_BITWISE_SREG2: u16 = 8;
 
+// Defined in Linux kernel: include/uapi/linux/netfilter/nf_tables.h
+const NFT_BITWISE_MASK_XOR: u32 = 0;
+const NFT_BITWISE_LSHIFT: u32 = 1;
+const NFT_BITWISE_RSHIFT: u32 = 2;
+const NFT_BITWISE_AND: u32 = 3;
+const NFT_BITWISE_OR: u32 = 4;
+const NFT_BITWISE_XOR: u32 = 5;
+
+/// Operation of an nftables `bitwise` expression (`enum nft_bitwise_ops`).
+#[derive(Debug, Copy, Clone, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum NfBitwiseOp {
+    /// Mask-and-XOR operation (`NFT_BITWISE_MASK_XOR`, also
+    /// `NFT_BITWISE_BOOL`).
+    MaskXor,
+    /// Left shift (`NFT_BITWISE_LSHIFT`).
+    LeftShift,
+    /// Right shift (`NFT_BITWISE_RSHIFT`).
+    RightShift,
+    /// Boolean AND (`NFT_BITWISE_AND`).
+    And,
+    /// Boolean OR (`NFT_BITWISE_OR`).
+    Or,
+    /// Boolean XOR (`NFT_BITWISE_XOR`).
+    Xor,
+    /// Unknown or unsupported bitwise operation.
+    Other(u32),
+}
+
+impl From<NfBitwiseOp> for u32 {
+    fn from(op: NfBitwiseOp) -> Self {
+        match op {
+            NfBitwiseOp::MaskXor => NFT_BITWISE_MASK_XOR,
+            NfBitwiseOp::LeftShift => NFT_BITWISE_LSHIFT,
+            NfBitwiseOp::RightShift => NFT_BITWISE_RSHIFT,
+            NfBitwiseOp::And => NFT_BITWISE_AND,
+            NfBitwiseOp::Or => NFT_BITWISE_OR,
+            NfBitwiseOp::Xor => NFT_BITWISE_XOR,
+            NfBitwiseOp::Other(op) => op,
+        }
+    }
+}
+
+impl From<u32> for NfBitwiseOp {
+    fn from(op: u32) -> Self {
+        match op {
+            NFT_BITWISE_MASK_XOR => Self::MaskXor,
+            NFT_BITWISE_LSHIFT => Self::LeftShift,
+            NFT_BITWISE_RSHIFT => Self::RightShift,
+            NFT_BITWISE_AND => Self::And,
+            NFT_BITWISE_OR => Self::Or,
+            NFT_BITWISE_XOR => Self::Xor,
+            op => Self::Other(op),
+        }
+    }
+}
+
 /// Attribute of an nftables `bitwise` expression (`NFTA_BITWISE_*`).
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
@@ -36,8 +93,8 @@ pub enum NfBitwise {
     Mask(NfDataAttribute),
     /// XOR value (`NFTA_BITWISE_XOR`).
     Xor(NfDataAttribute),
-    /// Non-boolean operation (`NFTA_BITWISE_OP`).
-    Op(u32),
+    /// Operation (`NFTA_BITWISE_OP`).
+    Op(NfBitwiseOp),
     /// Argument for non-boolean operations
     Data(NfDataAttribute),
     /// Second source register (`NFTA_BITWISE_SREG2`).
@@ -71,7 +128,8 @@ impl Nla for NfBitwise {
             Self::Mask(data) | Self::Xor(data) | Self::Data(data) => {
                 data.emit_nested(out)?
             }
-            Self::Length(nr) | Self::Op(nr) => append_u32_be(out, *nr),
+            Self::Length(nr) => append_u32_be(out, *nr),
+            Self::Op(op) => append_u32_be(out, (*op).into()),
             Self::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
@@ -114,7 +172,8 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfBitwise {
             ),
             NFTA_BITWISE_OP => Self::Op(
                 parse_u32_be(payload)
-                    .context("invalid NFTA_BITWISE_OP value")?,
+                    .context("invalid NFTA_BITWISE_OP value")?
+                    .into(),
             ),
             NFTA_BITWISE_DATA => Self::Data(
                 NfDataAttribute::parse(&NlaBuffer::new(payload)?).context(

@@ -24,7 +24,7 @@ use netlink_packet_netfilter::{
         NfUlogMessage, NfUlogMessageType,
     },
     nftables::{
-        NfBitwise, NfChainAttribute, NfChainFlags, NfChainMessage,
+        NfBitwise, NfBitwiseOp, NfChainAttribute, NfChainFlags, NfChainMessage,
         NfChecksumFlags, NfChecksumType, NfCmp, NfDataAttribute,
         NfDevHookNumber, NfExpressionAttribute, NfExpressions, NfGenAttribute,
         NfGenMessage, NfHook, NfHookNumber, NfImmediate, NfInetHookNumber,
@@ -429,6 +429,19 @@ fn public_values_are_constructible() {
         assert_u32_roundtrip(op, raw);
     }
 
+    let bitwise_ops = [
+        (NfBitwiseOp::MaskXor, 0u32),
+        (NfBitwiseOp::LeftShift, 1),
+        (NfBitwiseOp::RightShift, 2),
+        (NfBitwiseOp::And, 3),
+        (NfBitwiseOp::Or, 4),
+        (NfBitwiseOp::Xor, 5),
+        (NfBitwiseOp::Other(0xfe), 0xfe),
+    ];
+    for (op, raw) in bitwise_ops {
+        assert_u32_roundtrip(op, raw);
+    }
+
     let verdicts = [
         (NfVerdict::Continue, u32::MAX),
         (NfVerdict::Break, u32::MAX - 1),
@@ -574,7 +587,7 @@ fn public_values_are_constructible() {
             NfBitwise::Length(4),
             NfBitwise::Mask(data.clone()),
             NfBitwise::Xor(data.clone()),
-            NfBitwise::Op(1),
+            NfBitwise::Op(NfBitwiseOp::LeftShift),
             NfBitwise::Data(data.clone()),
             NfBitwise::SourceRegister2(NfRegister::Reg3),
             NfBitwise::Other(other_nla.clone()),
