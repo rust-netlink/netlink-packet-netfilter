@@ -7,7 +7,7 @@ use netlink_packet_core::{
     DecodeError, DefaultNla, ErrorContext as _, Nla, NlaBuffer, Parseable,
 };
 
-use crate::nftables::table::TableFlags;
+use crate::nftables::table::NfTableFlags;
 use netlink_packet_core::{append_bytes, EncodeError};
 
 // Defined in Linux kernel: include/uapi/linux/netfilter/nf_tables.h
@@ -22,11 +22,11 @@ const NFTA_TABLE_OWNER: u16 = 7;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum TableAttribute {
+pub enum NfTableAttribute {
     Unspecified,
     /// Name of this table.
     Name(String),
-    Flags(TableFlags),
+    Flags(NfTableFlags),
     /// Number of chains in this table.
     Use(u32),
     Handle(u64),
@@ -36,7 +36,7 @@ pub enum TableAttribute {
     Other(DefaultNla),
 }
 
-impl Nla for TableAttribute {
+impl Nla for NfTableAttribute {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspecified => NFTA_TABLE_UNSPEC,
@@ -59,7 +59,7 @@ impl Nla for TableAttribute {
             }
             Self::UserData(bytes) => append_bytes(out, bytes.as_slice()),
             Self::Flags(flags) => append_u32_be(out, flags.bits()),
-            Self::Use(value) | TableAttribute::Owner(value) => {
+            Self::Use(value) | NfTableAttribute::Owner(value) => {
                 append_u32_be(out, *value)
             }
             Self::Handle(value) => append_u64_be(out, *value),
@@ -69,7 +69,7 @@ impl Nla for TableAttribute {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for TableAttribute {
+impl<'a> Parseable<NlaBuffer<'a>> for NfTableAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
@@ -78,7 +78,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for TableAttribute {
                 parse_string(payload)
                     .context("invalid NFTA_TABLE_NAME value")?,
             ),
-            NFTA_TABLE_FLAGS => Self::Flags(TableFlags::from_bits_retain(
+            NFTA_TABLE_FLAGS => Self::Flags(NfTableFlags::from_bits_retain(
                 parse_u32_be(payload)
                     .context("invalid NFTA_TABLE_FLAGS value")?,
             )),

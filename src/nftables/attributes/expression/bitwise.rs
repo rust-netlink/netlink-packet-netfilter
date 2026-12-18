@@ -7,7 +7,7 @@ use netlink_packet_core::{
     Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 
-use crate::nftables::attributes::{expression::Register, DataAttribute};
+use crate::nftables::attributes::{expression::NfRegister, NfDataAttribute};
 use netlink_packet_core::EncodeError;
 
 const NFTA_BITWISE_UNSPEC: u16 = 0;
@@ -22,21 +22,21 @@ const NFTA_BITWISE_SREG2: u16 = 8;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
-pub enum Bitwise {
+pub enum NfBitwise {
     Unspecified,
-    SourceRegister(Register),
-    DestinationRegister(Register),
+    SourceRegister(NfRegister),
+    DestinationRegister(NfRegister),
     Length(u32),
-    Mask(DataAttribute),
-    Xor(DataAttribute),
+    Mask(NfDataAttribute),
+    Xor(NfDataAttribute),
     Op(u32),
     /// Argument for non-boolean operations
-    Data(DataAttribute),
-    SourceRegister2(Register),
+    Data(NfDataAttribute),
+    SourceRegister2(NfRegister),
     Other(DefaultNla),
 }
 
-impl Nla for Bitwise {
+impl Nla for NfBitwise {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspecified => NFTA_BITWISE_UNSPEC,
@@ -73,7 +73,7 @@ impl Nla for Bitwise {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for Bitwise {
+impl<'a> Parseable<NlaBuffer<'a>> for NfBitwise {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
@@ -93,12 +93,12 @@ impl<'a> Parseable<NlaBuffer<'a>> for Bitwise {
                     .context("invalid NFTA_BITWISE_LEN value")?,
             ),
             NFTA_BITWISE_MASK => Self::Mask(
-                DataAttribute::parse(&NlaBuffer::new(payload)?).context(
+                NfDataAttribute::parse(&NlaBuffer::new(payload)?).context(
                     format!("invalid NFTA_BITWISE_MASK {:?}", payload),
                 )?,
             ),
             NFTA_BITWISE_XOR => Self::Xor(
-                DataAttribute::parse(&NlaBuffer::new(payload)?).context(
+                NfDataAttribute::parse(&NlaBuffer::new(payload)?).context(
                     format!("invalid NFTA_BITWISE_XOR {:?}", payload),
                 )?,
             ),
@@ -107,7 +107,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for Bitwise {
                     .context("invalid NFTA_BITWISE_OP value")?,
             ),
             NFTA_BITWISE_DATA => Self::Data(
-                DataAttribute::parse(&NlaBuffer::new(payload)?).context(
+                NfDataAttribute::parse(&NlaBuffer::new(payload)?).context(
                     format!("invalid NFTA_BITWISE_DATA {:?}", payload),
                 )?,
             ),

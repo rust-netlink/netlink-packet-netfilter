@@ -9,8 +9,10 @@ use netlink_packet_core::{
 };
 
 use crate::nftables::{
-    attributes::{list::VecListAttribute, ExpressionAttribute, ListAttribute},
-    set::{description::VecSetDescription, SetDescription, SetFlags},
+    attributes::{
+        list::VecListAttribute, NfExpressionAttribute, NfListAttribute,
+    },
+    set::{description::VecSetDescription, NfSetDescription, NfSetFlags},
 };
 use netlink_packet_core::{append_bytes, EncodeError};
 
@@ -39,13 +41,13 @@ const NFTA_SET_COUNT: u16 = 20;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum SetAttribute {
+pub enum NfSetAttribute {
     Unspecified,
     /// Table Name.
     Table(String),
     /// Name of this set.
     Name(String),
-    Flags(SetFlags),
+    Flags(NfSetFlags),
     /// Key data type.
     ///
     /// Informational purpose only.
@@ -59,7 +61,7 @@ pub enum SetAttribute {
     /// Selection policy.
     Policy(u32),
     /// Set's description.
-    Description(Vec<SetDescription>),
+    Description(Vec<NfSetDescription>),
     /// Uniquely identifies a set in a transaction.
     Id(u32),
     /// Default timeout value.
@@ -69,8 +71,8 @@ pub enum SetAttribute {
     /// Stateful object type.
     ObjectType(u32),
     Handle(u64),
-    Expression(ExpressionAttribute),
-    ListExpressions(Vec<ListAttribute<ExpressionAttribute>>),
+    Expression(NfExpressionAttribute),
+    ListExpressions(Vec<NfListAttribute<NfExpressionAttribute>>),
     /// Backend type.
     Type(String),
     /// Number of set elements.
@@ -78,7 +80,7 @@ pub enum SetAttribute {
     Other(DefaultNla),
 }
 
-impl Nla for SetAttribute {
+impl Nla for NfSetAttribute {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspecified => NFTA_SET_UNSEPC,
@@ -144,7 +146,7 @@ impl Nla for SetAttribute {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for SetAttribute {
+impl<'a> Parseable<NlaBuffer<'a>> for NfSetAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
@@ -156,7 +158,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for SetAttribute {
             NFTA_SET_NAME => Self::Name(
                 parse_string(payload).context("invalid NFTA_SET_NAME value")?,
             ),
-            NFTA_SET_FLAGS => Self::Flags(SetFlags::from_bits_retain(
+            NFTA_SET_FLAGS => Self::Flags(NfSetFlags::from_bits_retain(
                 parse_u32_be(payload)
                     .context("invalid NFTA_SET_FLAGS value")?,
             )),
@@ -206,7 +208,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for SetAttribute {
                     .context("invalid NFTA_SET_HANDLE value")?,
             ),
             NFTA_SET_EXPR => Self::Expression(
-                ExpressionAttribute::parse_with_param(
+                NfExpressionAttribute::parse_with_param(
                     &NlaBuffer::new(payload)?,
                     None, /* FIXME: Figure out how the legacy behavior
                            * determined the name */

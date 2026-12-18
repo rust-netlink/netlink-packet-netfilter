@@ -6,8 +6,8 @@ mod hook;
 mod message;
 
 pub use self::{
-    attribute::ChainAttribute,
-    flags::ChainFlags,
-    hook::{DevHookNumber, Hook, HookNumber, InetHookNumber},
-    message::ChainMessage,
+    attribute::NfChainAttribute,
+    flags::NfChainFlags,
+    hook::{NfDevHookNumber, NfHook, NfHookNumber, NfInetHookNumber},
+    message::NfChainMessage,
 };

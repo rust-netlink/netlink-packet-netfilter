@@ -33,58 +33,58 @@ pub(crate) struct ConfigModeBuffer {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum CopyMode {
+pub enum NfCopyMode {
     None,
     Meta,
     Packet,
     Other(u8),
 }
 
-impl From<CopyMode> for u8 {
-    fn from(cmd: CopyMode) -> Self {
+impl From<NfCopyMode> for u8 {
+    fn from(cmd: NfCopyMode) -> Self {
         match cmd {
-            CopyMode::None => NFULNL_COPY_NONE,
-            CopyMode::Meta => NFULNL_COPY_META,
-            CopyMode::Packet => NFULNL_COPY_PACKET,
-            CopyMode::Other(cmd) => cmd,
+            NfCopyMode::None => NFULNL_COPY_NONE,
+            NfCopyMode::Meta => NFULNL_COPY_META,
+            NfCopyMode::Packet => NFULNL_COPY_PACKET,
+            NfCopyMode::Other(cmd) => cmd,
         }
     }
 }
 
-impl From<u8> for CopyMode {
+impl From<u8> for NfCopyMode {
     fn from(cmd: u8) -> Self {
         match cmd {
-            NFULNL_COPY_NONE => CopyMode::None,
-            NFULNL_COPY_META => CopyMode::Meta,
-            NFULNL_COPY_PACKET => CopyMode::Packet,
-            cmd => CopyMode::Other(cmd),
+            NFULNL_COPY_NONE => NfCopyMode::None,
+            NFULNL_COPY_META => NfCopyMode::Meta,
+            NFULNL_COPY_PACKET => NfCopyMode::Packet,
+            cmd => NfCopyMode::Other(cmd),
         }
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ConfigMode {
+pub struct NfConfigMode {
     copy_range: u32,
-    copy_mode: CopyMode,
+    copy_mode: NfCopyMode,
 }
 
-impl ConfigMode {
+impl NfConfigMode {
     pub const NONE: Self = Self {
         copy_range: 0,
-        copy_mode: CopyMode::None,
+        copy_mode: NfCopyMode::None,
     };
 
     pub const META: Self = Self {
         copy_range: 0,
-        copy_mode: CopyMode::Meta,
+        copy_mode: NfCopyMode::Meta,
     };
 
     pub const PACKET_MAX: Self = Self {
         copy_range: 0,
-        copy_mode: CopyMode::Packet,
+        copy_mode: NfCopyMode::Packet,
     };
 
-    pub fn new(copy_range: u32, copy_mode: CopyMode) -> Self {
+    pub fn new(copy_range: u32, copy_mode: NfCopyMode) -> Self {
         Self {
             copy_range,
             copy_mode,
@@ -92,14 +92,14 @@ impl ConfigMode {
     }
 
     pub fn new_packet(copy_range: u32) -> Self {
-        Self::new(copy_range, CopyMode::Packet)
+        Self::new(copy_range, NfCopyMode::Packet)
     }
 
     pub const fn copy_range(&self) -> u32 {
         self.copy_range
     }
 
-    pub const fn copy_mode(&self) -> CopyMode {
+    pub const fn copy_mode(&self) -> NfCopyMode {
         self.copy_mode
     }
 
@@ -118,8 +118,8 @@ impl ConfigMode {
     }
 }
 
-impl From<&ConfigMode> for ConfigModeBuffer {
-    fn from(value: &ConfigMode) -> Self {
+impl From<&NfConfigMode> for ConfigModeBuffer {
+    fn from(value: &NfConfigMode) -> Self {
         Self {
             copy_range: value.copy_range.to_be(),
             copy_mode: value.copy_mode.into(),
@@ -128,7 +128,7 @@ impl From<&ConfigMode> for ConfigModeBuffer {
     }
 }
 
-impl Nla for ConfigMode {
+impl Nla for NfConfigMode {
     fn kind(&self) -> u16 {
         NFULA_CFG_MODE
     }
@@ -146,13 +146,13 @@ mod tests {
 
     #[test]
     fn constructor_and_accessors_round_trip() {
-        let mode = ConfigMode::new_packet(128);
+        let mode = NfConfigMode::new_packet(128);
         let mut buffer = Vec::new();
 
         mode.emit_value(&mut EmitWriter::new(&mut buffer)).unwrap();
 
         assert_eq!(mode.copy_range(), 128);
-        assert_eq!(mode.copy_mode(), CopyMode::Packet);
-        assert_eq!(ConfigMode::parse(&buffer).unwrap(), mode);
+        assert_eq!(mode.copy_mode(), NfCopyMode::Packet);
+        assert_eq!(NfConfigMode::parse(&buffer).unwrap(), mode);
     }
 }

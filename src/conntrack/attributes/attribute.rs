@@ -8,7 +8,7 @@ use netlink_packet_core::{
 };
 
 use crate::conntrack::attributes::{
-    protoinfo::ProtoInfo, status::Status, tuple::Tuple,
+    protoinfo::NfProtoInfo, status::NfStatus, tuple::NfTuple,
 };
 use netlink_packet_core::EncodeError;
 
@@ -21,66 +21,66 @@ const CTA_MARK: u16 = 8;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum ConntrackAttribute {
-    TupleOrig(Vec<Tuple>),
-    TupleReply(Vec<Tuple>),
-    ProtoInfo(Vec<ProtoInfo>),
-    Status(Status),
+pub enum NfConntrackAttribute {
+    TupleOrig(Vec<NfTuple>),
+    TupleReply(Vec<NfTuple>),
+    ProtoInfo(Vec<NfProtoInfo>),
+    Status(NfStatus),
     Timeout(u32),
     Mark(u32),
     Other(DefaultNla),
 }
 
-impl Nla for ConntrackAttribute {
+impl Nla for NfConntrackAttribute {
     fn kind(&self) -> u16 {
         match self {
-            ConntrackAttribute::TupleOrig(_) => CTA_TUPLE_ORIG,
-            ConntrackAttribute::TupleReply(_) => CTA_TUPLE_REPLY,
-            ConntrackAttribute::ProtoInfo(_) => CTA_PROTOINFO,
-            ConntrackAttribute::Status(_) => CTA_STATUS,
-            ConntrackAttribute::Timeout(_) => CTA_TIMEOUT,
-            ConntrackAttribute::Mark(_) => CTA_MARK,
-            ConntrackAttribute::Other(attr) => attr.kind(),
+            NfConntrackAttribute::TupleOrig(_) => CTA_TUPLE_ORIG,
+            NfConntrackAttribute::TupleReply(_) => CTA_TUPLE_REPLY,
+            NfConntrackAttribute::ProtoInfo(_) => CTA_PROTOINFO,
+            NfConntrackAttribute::Status(_) => CTA_STATUS,
+            NfConntrackAttribute::Timeout(_) => CTA_TIMEOUT,
+            NfConntrackAttribute::Mark(_) => CTA_MARK,
+            NfConntrackAttribute::Other(attr) => attr.kind(),
         }
     }
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            ConntrackAttribute::TupleOrig(attr) => {
+            NfConntrackAttribute::TupleOrig(attr) => {
                 for op in attr {
                     op.emit_nested(out)?;
                 }
             }
-            ConntrackAttribute::TupleReply(attr) => {
+            NfConntrackAttribute::TupleReply(attr) => {
                 for op in attr {
                     op.emit_nested(out)?;
                 }
             }
-            ConntrackAttribute::ProtoInfo(attr) => {
+            NfConntrackAttribute::ProtoInfo(attr) => {
                 for op in attr {
                     op.emit_nested(out)?;
                 }
             }
-            ConntrackAttribute::Status(attr) => {
+            NfConntrackAttribute::Status(attr) => {
                 append_u32_be(out, (*attr).bits())
             }
-            ConntrackAttribute::Timeout(attr) => append_u32_be(out, *attr),
-            ConntrackAttribute::Mark(attr) => append_u32_be(out, *attr),
-            ConntrackAttribute::Other(attr) => return attr.emit_value(out),
+            NfConntrackAttribute::Timeout(attr) => append_u32_be(out, *attr),
+            NfConntrackAttribute::Mark(attr) => append_u32_be(out, *attr),
+            NfConntrackAttribute::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
     }
     fn is_nested(&self) -> bool {
         matches!(
             self,
-            ConntrackAttribute::TupleOrig(_)
-                | ConntrackAttribute::TupleReply(_)
-                | ConntrackAttribute::ProtoInfo(_)
-        ) || matches!(self, ConntrackAttribute::Other(attr) if attr.is_nested())
+            NfConntrackAttribute::TupleOrig(_)
+                | NfConntrackAttribute::TupleReply(_)
+                | NfConntrackAttribute::ProtoInfo(_)
+        ) || matches!(self, NfConntrackAttribute::Other(attr) if attr.is_nested())
     }
 }
 
-impl<'buffer> Parseable<NlaBuffer<'buffer>> for ConntrackAttribute {
+impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfConntrackAttribute {
     fn parse(buf: &NlaBuffer<'buffer>) -> Result<Self, DecodeError> {
         let kind = buf.kind_bare();
         let payload = buf.value();
@@ -89,37 +89,40 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for ConntrackAttribute {
                 let mut tuples = Vec::new();
                 for nlas in NlasIterator::new(payload)? {
                     let nlas = &nlas;
-                    tuples.push(Tuple::parse(nlas)?);
+                    tuples.push(NfTuple::parse(nlas)?);
                 }
-                ConntrackAttribute::TupleOrig(tuples)
+                NfConntrackAttribute::TupleOrig(tuples)
             }
             CTA_TUPLE_REPLY => {
                 let mut tuples = Vec::new();
                 for nlas in NlasIterator::new(payload)? {
                     let nlas = &nlas;
 
-                    tuples.push(Tuple::parse(nlas)?);
+                    tuples.push(NfTuple::parse(nlas)?);
                 }
-                ConntrackAttribute::TupleReply(tuples)
+                NfConntrackAttribute::TupleReply(tuples)
             }
             CTA_PROTOINFO => {
                 let mut proto_infos = Vec::new();
                 for nlas in NlasIterator::new(payload)? {
                     let nlas = &nlas;
-                    proto_infos.push(ProtoInfo::parse(nlas)?);
+                    proto_infos.push(NfProtoInfo::parse(nlas)?);
                 }
-                ConntrackAttribute::ProtoInfo(proto_infos)
+                NfConntrackAttribute::ProtoInfo(proto_infos)
             }
-            CTA_STATUS => ConntrackAttribute::Status(Status::from_bits_retain(
-                parse_u32_be(payload).context("invalid CTA_STATUS value")?,
-            )),
-            CTA_TIMEOUT => ConntrackAttribute::Timeout(
+            CTA_STATUS => {
+                NfConntrackAttribute::Status(NfStatus::from_bits_retain(
+                    parse_u32_be(payload)
+                        .context("invalid CTA_STATUS value")?,
+                ))
+            }
+            CTA_TIMEOUT => NfConntrackAttribute::Timeout(
                 parse_u32_be(payload).context("invalid CTA_TIMEOUT value")?,
             ),
-            CTA_MARK => ConntrackAttribute::Mark(
+            CTA_MARK => NfConntrackAttribute::Mark(
                 parse_u32_be(payload).context("invalid CTA_MARK value")?,
             ),
-            _ => ConntrackAttribute::Other(DefaultNla::parse(buf)?),
+            _ => NfConntrackAttribute::Other(DefaultNla::parse(buf)?),
         };
         Ok(nla)
     }

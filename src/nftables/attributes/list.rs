@@ -8,7 +8,7 @@ use netlink_packet_core::{
 };
 use std::fmt::Debug;
 
-use crate::nftables::attributes::ExpressionAttribute;
+use crate::nftables::attributes::NfExpressionAttribute;
 use netlink_packet_core::EncodeError;
 
 const NFTA_LIST_UNSPEC: u16 = 0;
@@ -16,14 +16,14 @@ const NFTA_LIST_ELEM: u16 = 1;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
-pub enum ListAttribute<T = DefaultNla> {
+pub enum NfListAttribute<T = DefaultNla> {
     Unspec,
     /// Element of the list.
     Element(Vec<T>),
     Other(DefaultNla),
 }
 
-impl<T: Nla> Nla for ListAttribute<T> {
+impl<T: Nla> Nla for NfListAttribute<T> {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspec => NFTA_LIST_UNSPEC,
@@ -45,7 +45,7 @@ impl<T: Nla> Nla for ListAttribute<T> {
     }
 }
 
-impl<'a, T> Parseable<NlaBuffer<'a>> for ListAttribute<T>
+impl<'a, T> Parseable<NlaBuffer<'a>> for NfListAttribute<T>
 where
     for<'b> T: Parseable<NlaBuffer<'b>>,
 {
@@ -67,7 +67,7 @@ where
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for ListAttribute<ExpressionAttribute> {
+impl<'a> Parseable<NlaBuffer<'a>> for NfListAttribute<NfExpressionAttribute> {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
@@ -79,12 +79,12 @@ impl<'a> Parseable<NlaBuffer<'a>> for ListAttribute<ExpressionAttribute> {
 
                 for nla in NlasIterator::new(payload)? {
                     let expression_attribute =
-                        ExpressionAttribute::parse_with_param(
+                        NfExpressionAttribute::parse_with_param(
                             &nla,
                             name.take(),
                         )
                         .context(error_msg)?;
-                    if let ExpressionAttribute::Name(parsed_name) =
+                    if let NfExpressionAttribute::Name(parsed_name) =
                         &expression_attribute
                     {
                         name = Some(parsed_name.clone());
@@ -99,7 +99,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for ListAttribute<ExpressionAttribute> {
     }
 }
 
-pub(crate) struct VecListAttribute<T>(pub(crate) Vec<ListAttribute<T>>);
+pub(crate) struct VecListAttribute<T>(pub(crate) Vec<NfListAttribute<T>>);
 
 impl<T, B> Parseable<B> for VecListAttribute<T>
 where
@@ -109,19 +109,19 @@ where
     fn parse(buf: &B) -> Result<Self, DecodeError> {
         let mut nlas = vec![];
         for nla in NlasIterator::new(buf)? {
-            nlas.push(ListAttribute::parse(&nla)?);
+            nlas.push(NfListAttribute::parse(&nla)?);
         }
         Ok(Self(nlas))
     }
 }
 
 impl<T: AsRef<[u8]> + Debug + ?Sized> Parseable<T>
-    for VecListAttribute<ExpressionAttribute>
+    for VecListAttribute<NfExpressionAttribute>
 {
     fn parse(buf: &T) -> Result<Self, DecodeError> {
         let mut nlas = vec![];
         for nla in NlasIterator::new(buf)? {
-            nlas.push(ListAttribute::parse(&nla)?);
+            nlas.push(NfListAttribute::parse(&nla)?);
         }
         Ok(Self(nlas))
     }

@@ -6,6 +6,6 @@ mod flags;
 mod message;
 
 pub use self::{
-    attribute::SetAttribute, description::SetDescription, flags::SetFlags,
-    message::SetMessage,
+    attribute::NfSetAttribute, description::NfSetDescription,
+    flags::NfSetFlags, message::NfSetMessage,
 };

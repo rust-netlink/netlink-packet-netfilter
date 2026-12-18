@@ -6,6 +6,6 @@ mod list;
 mod message;
 
 pub use self::{
-    attribute::SetElementAttribute, flags::SetElementFlags,
-    list::SetElementList, message::SetElementMessage,
+    attribute::NfSetElementAttribute, flags::NfSetElementFlags,
+    list::NfSetElementList, message::NfSetElementMessage,
 };

@@ -6,9 +6,9 @@ mod nlas;
 
 pub use self::{
     config::config_request,
-    message::{ULogMessage, ULogMessageType},
+    message::{NfULogMessage, NfULogMessageType},
     nlas::{
-        ConfigCmd, ConfigFlags, ConfigMode, ConfigNla, CopyMode, HwAddr,
-        PacketHdr, PacketNla, TimeStamp, Timeout,
+        NfConfigCmd, NfConfigFlags, NfConfigMode, NfConfigNla, NfCopyMode,
+        NfHwAddr, NfPacketHdr, NfPacketNla, NfTimeStamp, NfTimeout,
     },
 };

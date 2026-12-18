@@ -8,12 +8,12 @@ pub(crate) mod list;
 mod verdict;
 
 pub use self::{
-    data::DataAttribute,
+    data::NfDataAttribute,
     expression::{
-        Bitwise, ChecksumFlags, ChecksumType, Cmp, ExpressionAttribute,
-        Expressions, Immediate, Lookup, Meta, MetaKey, Operator, Payload,
-        Register,
+        NfBitwise, NfChecksumFlags, NfChecksumType, NfCmp,
+        NfExpressionAttribute, NfExpressions, NfImmediate, NfLookup, NfMeta,
+        NfMetaKey, NfOperator, NfPayload, NfRegister,
     },
-    list::ListAttribute,
-    verdict::{Verdict, VerdictAttribute},
+    list::NfListAttribute,
+    verdict::{NfVerdict, NfVerdictAttribute},
 };

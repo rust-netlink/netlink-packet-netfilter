@@ -28,12 +28,12 @@ pub(crate) struct TimeStampBuffer {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TimeStamp {
+pub struct NfTimeStamp {
     sec: u64,
     usec: u64,
 }
 
-impl TimeStamp {
+impl NfTimeStamp {
     pub const fn new(sec: u64, usec: u64) -> Self {
         Self { sec, usec }
     }
@@ -61,8 +61,8 @@ impl TimeStamp {
     }
 }
 
-impl From<&TimeStamp> for TimeStampBuffer {
-    fn from(value: &TimeStamp) -> Self {
+impl From<&NfTimeStamp> for TimeStampBuffer {
+    fn from(value: &NfTimeStamp) -> Self {
         Self {
             sec: value.sec.to_be(),
             usec: value.usec.to_be(),
@@ -70,7 +70,7 @@ impl From<&TimeStamp> for TimeStampBuffer {
     }
 }
 
-impl Nla for TimeStamp {
+impl Nla for NfTimeStamp {
     fn kind(&self) -> u16 {
         NFULA_TIMESTAMP
     }
@@ -88,7 +88,7 @@ mod tests {
 
     #[test]
     fn constructor_and_accessors_round_trip() {
-        let timestamp = TimeStamp::new(1_700_000_000, 123_456);
+        let timestamp = NfTimeStamp::new(1_700_000_000, 123_456);
         let mut buffer = Vec::new();
 
         timestamp
@@ -97,6 +97,6 @@ mod tests {
 
         assert_eq!(timestamp.sec(), 1_700_000_000);
         assert_eq!(timestamp.usec(), 123_456);
-        assert_eq!(TimeStamp::parse(&buffer).unwrap(), timestamp);
+        assert_eq!(NfTimeStamp::parse(&buffer).unwrap(), timestamp);
     }
 }

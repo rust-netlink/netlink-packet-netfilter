@@ -18,7 +18,7 @@ const NF_INET_INGRESS: u32 = 5;
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
-pub enum InetHookNumber {
+pub enum NfInetHookNumber {
     PreRouting,
     LocalIn,
     Forward,
@@ -28,30 +28,30 @@ pub enum InetHookNumber {
     Other(u32),
 }
 
-impl From<InetHookNumber> for u32 {
-    fn from(inet_nr: InetHookNumber) -> Self {
+impl From<NfInetHookNumber> for u32 {
+    fn from(inet_nr: NfInetHookNumber) -> Self {
         match inet_nr {
-            InetHookNumber::PreRouting => NF_INET_PRE_ROUTING,
-            InetHookNumber::LocalIn => NF_INET_LOCAL_IN,
-            InetHookNumber::Forward => NF_INET_FORWARD,
-            InetHookNumber::LocalOut => NF_INET_LOCAL_OUT,
-            InetHookNumber::PostRouting => NF_INET_POST_ROUTING,
-            InetHookNumber::Ingress => NF_INET_INGRESS,
-            InetHookNumber::Other(nr) => nr,
+            NfInetHookNumber::PreRouting => NF_INET_PRE_ROUTING,
+            NfInetHookNumber::LocalIn => NF_INET_LOCAL_IN,
+            NfInetHookNumber::Forward => NF_INET_FORWARD,
+            NfInetHookNumber::LocalOut => NF_INET_LOCAL_OUT,
+            NfInetHookNumber::PostRouting => NF_INET_POST_ROUTING,
+            NfInetHookNumber::Ingress => NF_INET_INGRESS,
+            NfInetHookNumber::Other(nr) => nr,
         }
     }
 }
 
-impl From<u32> for InetHookNumber {
+impl From<u32> for NfInetHookNumber {
     fn from(value: u32) -> Self {
         match value {
-            NF_INET_PRE_ROUTING => InetHookNumber::PreRouting,
-            NF_INET_LOCAL_IN => InetHookNumber::LocalIn,
-            NF_INET_FORWARD => InetHookNumber::Forward,
-            NF_INET_LOCAL_OUT => InetHookNumber::LocalOut,
-            NF_INET_POST_ROUTING => InetHookNumber::PostRouting,
-            NF_INET_INGRESS => InetHookNumber::Ingress,
-            _ => InetHookNumber::Other(value),
+            NF_INET_PRE_ROUTING => NfInetHookNumber::PreRouting,
+            NF_INET_LOCAL_IN => NfInetHookNumber::LocalIn,
+            NF_INET_FORWARD => NfInetHookNumber::Forward,
+            NF_INET_LOCAL_OUT => NfInetHookNumber::LocalOut,
+            NF_INET_POST_ROUTING => NfInetHookNumber::PostRouting,
+            NF_INET_INGRESS => NfInetHookNumber::Ingress,
+            _ => NfInetHookNumber::Other(value),
         }
     }
 }
@@ -61,48 +61,48 @@ const NF_NETDEV_EGRESS: u32 = 1;
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
-pub enum DevHookNumber {
+pub enum NfDevHookNumber {
     Ingress,
     Egress,
     Other(u32),
 }
 
-impl From<DevHookNumber> for u32 {
-    fn from(dev_nr: DevHookNumber) -> Self {
+impl From<NfDevHookNumber> for u32 {
+    fn from(dev_nr: NfDevHookNumber) -> Self {
         match dev_nr {
-            DevHookNumber::Ingress => NF_NETDEV_INGRESS,
-            DevHookNumber::Egress => NF_NETDEV_EGRESS,
-            DevHookNumber::Other(nr) => nr,
+            NfDevHookNumber::Ingress => NF_NETDEV_INGRESS,
+            NfDevHookNumber::Egress => NF_NETDEV_EGRESS,
+            NfDevHookNumber::Other(nr) => nr,
         }
     }
 }
 
-impl From<u32> for DevHookNumber {
+impl From<u32> for NfDevHookNumber {
     fn from(value: u32) -> Self {
         match value {
-            NF_NETDEV_INGRESS => DevHookNumber::Ingress,
-            NF_NETDEV_EGRESS => DevHookNumber::Egress,
-            _ => DevHookNumber::Other(value),
+            NF_NETDEV_INGRESS => NfDevHookNumber::Ingress,
+            NF_NETDEV_EGRESS => NfDevHookNumber::Egress,
+            _ => NfDevHookNumber::Other(value),
         }
     }
 }
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
-pub enum HookNumber {
-    Inet(InetHookNumber),
-    Dev(DevHookNumber),
+pub enum NfHookNumber {
+    Inet(NfInetHookNumber),
+    Dev(NfDevHookNumber),
     Other(u32),
 }
 
-impl From<InetHookNumber> for HookNumber {
-    fn from(inet_nr: InetHookNumber) -> Self {
+impl From<NfInetHookNumber> for NfHookNumber {
+    fn from(inet_nr: NfInetHookNumber) -> Self {
         Self::Inet(inet_nr)
     }
 }
 
-impl From<DevHookNumber> for HookNumber {
-    fn from(dev_nr: DevHookNumber) -> Self {
+impl From<NfDevHookNumber> for NfHookNumber {
+    fn from(dev_nr: NfDevHookNumber) -> Self {
         Self::Dev(dev_nr)
     }
 }
@@ -115,12 +115,12 @@ pub(crate) enum HookType {
     Dev,
 }
 
-impl From<HookNumber> for u32 {
-    fn from(hook_nr: HookNumber) -> Self {
+impl From<NfHookNumber> for u32 {
+    fn from(hook_nr: NfHookNumber) -> Self {
         match hook_nr {
-            HookNumber::Inet(inet_nr) => inet_nr.into(),
-            HookNumber::Dev(dev_nr) => dev_nr.into(),
-            HookNumber::Other(nr) => nr,
+            NfHookNumber::Inet(inet_nr) => inet_nr.into(),
+            NfHookNumber::Dev(dev_nr) => dev_nr.into(),
+            NfHookNumber::Other(nr) => nr,
         }
     }
 }
@@ -133,16 +133,16 @@ const NFTA_HOOK_DEVS: u16 = 4;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum Hook {
+pub enum NfHook {
     Unspecified,
-    Number(HookNumber),
+    Number(NfHookNumber),
     Priority(u32),
     NetDeviceName(String),
     NetDevices(Vec<DefaultNla>),
     Other(DefaultNla),
 }
 
-impl Nla for Hook {
+impl Nla for NfHook {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspecified => NFTA_HOOK_UNSPEC,
@@ -174,7 +174,7 @@ impl Nla for Hook {
     }
 }
 
-impl<'a> ParseableParametrized<NlaBuffer<'a>, HookType> for Hook {
+impl<'a> ParseableParametrized<NlaBuffer<'a>, HookType> for NfHook {
     fn parse_with_param(
         buf: &NlaBuffer<'a>,
         hook_type: HookType,
@@ -187,8 +187,10 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, HookType> for Hook {
                     .context("invalid NFTA_HOOK_HOOKNUM value")?;
 
                 match hook_type {
-                    HookType::Inet => Self::Number(HookNumber::Inet(nr.into())),
-                    HookType::Dev => Self::Number(HookNumber::Dev(nr.into())),
+                    HookType::Inet => {
+                        Self::Number(NfHookNumber::Inet(nr.into()))
+                    }
+                    HookType::Dev => Self::Number(NfHookNumber::Dev(nr.into())),
                 }
             }
             NFTA_HOOK_PRIORITY => Self::Priority(

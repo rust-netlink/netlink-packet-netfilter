@@ -8,7 +8,7 @@ use netlink_packet_core::{
     NlasIterator, Parseable, ParseableParametrized, NLA_F_NESTED,
 };
 
-use crate::nftables::chain::{hook::HookType, ChainFlags, Hook};
+use crate::nftables::chain::{hook::HookType, NfChainFlags, NfHook};
 use netlink_packet_core::{append_bytes, EncodeError};
 
 const NFTA_CHAIN_UNSPEC: u16 = 0;
@@ -27,7 +27,7 @@ const NFTA_CHAIN_USERDATA: u16 = 12;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum ChainAttribute {
+pub enum NfChainAttribute {
     Unspecified,
     /// Name of the table containing the chain.
     Table(String),
@@ -36,7 +36,7 @@ pub enum ChainAttribute {
     /// Name of the chain.
     Name(String),
     /// Hook specification for basechains.
-    Hook(Vec<Hook>),
+    Hook(Vec<NfHook>),
     /// Numeric policy of the chain.
     Policy(u32),
     /// Number of references to this chain.
@@ -45,7 +45,7 @@ pub enum ChainAttribute {
     Type(String),
     /// Conter specification of the chain.
     Counter(Vec<DefaultNla>),
-    Flags(ChainFlags),
+    Flags(NfChainFlags),
     /// Uniquely identifies a chain in a transaction.
     Id(u32),
     /// Custom user data attached to the rule.
@@ -53,7 +53,7 @@ pub enum ChainAttribute {
     Other(DefaultNla),
 }
 
-impl Nla for ChainAttribute {
+impl Nla for NfChainAttribute {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspecified => NFTA_CHAIN_UNSPEC,
@@ -98,7 +98,7 @@ impl Nla for ChainAttribute {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for ChainAttribute {
+impl<'a> Parseable<NlaBuffer<'a>> for NfChainAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
@@ -119,9 +119,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for ChainAttribute {
                 let mut nlas = vec![];
                 let mut hook_type = HookType::default();
                 for nla in NlasIterator::new(payload)? {
-                    let hook = Hook::parse_with_param(&nla, hook_type)?;
+                    let hook = NfHook::parse_with_param(&nla, hook_type)?;
                     match hook {
-                        Hook::NetDeviceName(_) | Hook::NetDevices(_) => {
+                        NfHook::NetDeviceName(_) | NfHook::NetDevices(_) => {
                             hook_type = HookType::Dev
                         }
                         _ => {}
@@ -149,7 +149,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for ChainAttribute {
                 }
                 Self::Counter(nlas)
             }
-            NFTA_CHAIN_FLAGS => Self::Flags(ChainFlags::from_bits_retain(
+            NFTA_CHAIN_FLAGS => Self::Flags(NfChainFlags::from_bits_retain(
                 parse_u32_be(payload)
                     .context("invalid NFTA_CHAIN_FLAGS value")?,
             )),

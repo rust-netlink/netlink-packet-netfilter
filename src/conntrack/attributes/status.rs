@@ -25,7 +25,7 @@ const IPS_NAT_DONE_MASK: u32 = IPS_SRC_NAT_DONE | IPS_DST_NAT_DONE;
 bitflags! {
     #[non_exhaustive]
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-    pub struct Status: u32 {
+    pub struct NfStatus: u32 {
         const Expected      = IPS_EXPECTED;
         const SeenReply     = IPS_SEEN_REPLY;
         const Assured       = IPS_ASSURED;

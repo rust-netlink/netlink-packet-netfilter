@@ -16,7 +16,7 @@ const NFT_RETURN: u32 = -5 as _;
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 #[non_exhaustive]
-pub enum Verdict {
+pub enum NfVerdict {
     /// Continue evaluation of the current rule
     Continue,
     /// Terminate evaluation of the current rule
@@ -30,28 +30,28 @@ pub enum Verdict {
     Other(u32),
 }
 
-impl From<Verdict> for u32 {
-    fn from(v: Verdict) -> Self {
+impl From<NfVerdict> for u32 {
+    fn from(v: NfVerdict) -> Self {
         match v {
-            Verdict::Continue => NFT_CONTINUE,
-            Verdict::Break => NFT_BREAK,
-            Verdict::Jump => NFT_JUMP,
-            Verdict::Goto => NFT_GOTO,
-            Verdict::Return => NFT_RETURN,
-            Verdict::Other(code) => code,
+            NfVerdict::Continue => NFT_CONTINUE,
+            NfVerdict::Break => NFT_BREAK,
+            NfVerdict::Jump => NFT_JUMP,
+            NfVerdict::Goto => NFT_GOTO,
+            NfVerdict::Return => NFT_RETURN,
+            NfVerdict::Other(code) => code,
         }
     }
 }
 
-impl From<u32> for Verdict {
+impl From<u32> for NfVerdict {
     fn from(code: u32) -> Self {
         match code {
-            NFT_CONTINUE => Verdict::Continue,
-            NFT_BREAK => Verdict::Break,
-            NFT_JUMP => Verdict::Jump,
-            NFT_GOTO => Verdict::Goto,
-            NFT_RETURN => Verdict::Return,
-            _ => Verdict::Other(code),
+            NFT_CONTINUE => NfVerdict::Continue,
+            NFT_BREAK => NfVerdict::Break,
+            NFT_JUMP => NfVerdict::Jump,
+            NFT_GOTO => NfVerdict::Goto,
+            NFT_RETURN => NfVerdict::Return,
+            _ => NfVerdict::Other(code),
         }
     }
 }
@@ -63,15 +63,15 @@ const NFTA_VERDICT_CHAIN_ID: u16 = 3;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
-pub enum VerdictAttribute {
+pub enum NfVerdictAttribute {
     Unspecified,
-    Code(Verdict),
+    Code(NfVerdict),
     Chain(String),
     ChainId(u32),
     Other(DefaultNla),
 }
 
-impl Nla for VerdictAttribute {
+impl Nla for NfVerdictAttribute {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspecified => NFTA_VERDICT_UNSPEC,
@@ -97,7 +97,7 @@ impl Nla for VerdictAttribute {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for VerdictAttribute {
+impl<'a> Parseable<NlaBuffer<'a>> for NfVerdictAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {

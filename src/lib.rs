@@ -17,7 +17,6 @@ pub mod nftables;
 pub mod none;
 pub use self::default::NfDefaultMessage;
 pub use self::message::{
-    NetfilterHeader, NetfilterMessage, NetfilterMessageInner,
-    NetfilterProtoFamily, NetfilterSubsystem,
+    NfHeader, NfMessage, NfMessageInner, NfProtoFamily, NfSubsystem,
 };
 pub use netlink_packet_core::DefaultMessage;

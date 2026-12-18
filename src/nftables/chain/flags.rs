@@ -9,7 +9,7 @@ const NFT_CHAIN_BINDING: u32 = 0x04;
 bitflags! {
     #[derive(Clone, Eq, PartialEq, Debug, Copy, Default)]
     #[non_exhaustive]
-    pub struct ChainFlags: u32 {
+    pub struct NfChainFlags: u32 {
         const Base = NFT_CHAIN_BASE;
         const HwOffload = NFT_CHAIN_HW_OFFLOAD;
         const Binding = NFT_CHAIN_BINDING;

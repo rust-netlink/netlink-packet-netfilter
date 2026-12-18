@@ -10,10 +10,10 @@ use netlink_packet_core::{
 
 use crate::nftables::{
     attributes::{
-        list::VecListAttribute, DataAttribute, ExpressionAttribute,
-        ListAttribute,
+        list::VecListAttribute, NfDataAttribute, NfExpressionAttribute,
+        NfListAttribute,
     },
-    set_element::SetElementFlags,
+    set_element::NfSetElementFlags,
 };
 use netlink_packet_core::{append_bytes, EncodeError};
 
@@ -33,29 +33,29 @@ const NFTA_SET_ELEM_EXPRESSIONS: u16 = 11;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum SetElementAttribute {
+pub enum NfSetElementAttribute {
     Unspecified,
     /// Key value.
-    Key(DataAttribute),
+    Key(NfDataAttribute),
     /// Data value of mapping.
-    Data(DataAttribute),
-    Flags(SetElementFlags),
+    Data(NfDataAttribute),
+    Flags(NfSetElementFlags),
     /// Timeout value.
     ///
     /// Zero means never times out.
     Timeout(u64),
     Expiration(u64),
     UserData(Vec<u8>),
-    Expression(ExpressionAttribute),
+    Expression(NfExpressionAttribute),
     /// Stateful object reference.
     ObjectReference(String),
     // Closing key value
     KeyEnd(Vec<DefaultNla>),
-    ListExpressions(Vec<ListAttribute<ExpressionAttribute>>),
+    ListExpressions(Vec<NfListAttribute<NfExpressionAttribute>>),
     Other(DefaultNla),
 }
 
-impl Nla for SetElementAttribute {
+impl Nla for NfSetElementAttribute {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspecified => NFTA_SET_ELEM_UNSPEC,
@@ -108,21 +108,21 @@ impl Nla for SetElementAttribute {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for SetElementAttribute {
+impl<'a> Parseable<NlaBuffer<'a>> for NfSetElementAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
             NFTA_SET_ELEM_UNSPEC => Self::Unspecified,
             NFTA_SET_ELEM_KEY => Self::Key(
-                DataAttribute::parse(&NlaBuffer::new(payload)?)
+                NfDataAttribute::parse(&NlaBuffer::new(payload)?)
                     .context("invalid NFTA_SET_ELEM_KEY value")?,
             ),
             NFTA_SET_ELEM_DATA => Self::Data(
-                DataAttribute::parse(&NlaBuffer::new(payload)?)
+                NfDataAttribute::parse(&NlaBuffer::new(payload)?)
                     .context("invalid NFTA_SET_ELEM_DATA value")?,
             ),
             NFTA_SET_ELEM_FLAGS => {
-                Self::Flags(SetElementFlags::from_bits_retain(
+                Self::Flags(NfSetElementFlags::from_bits_retain(
                     parse_u32_be(payload)
                         .context("invalid NFTA_SET_ELEM_FLAGS value")?,
                 ))
@@ -137,7 +137,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for SetElementAttribute {
             ),
             NFTA_SET_ELEM_USERDATA => Self::UserData(payload.to_vec()),
             NFTA_SET_ELEM_EXPR => Self::Expression(
-                ExpressionAttribute::parse_with_param(
+                NfExpressionAttribute::parse_with_param(
                     &NlaBuffer::new(payload)?,
                     None, /* FIXME: Figure out how the legacy behavior
                            * determined the name */

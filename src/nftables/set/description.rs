@@ -16,7 +16,7 @@ const NFTA_SET_DESC_CONCAT: u16 = 2;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
-pub enum SetDescription {
+pub enum NfSetDescription {
     Unspec,
     /// Number of elements in the set
     Size(u32),
@@ -25,7 +25,7 @@ pub enum SetDescription {
     Other(DefaultNla),
 }
 
-impl Nla for SetDescription {
+impl Nla for NfSetDescription {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspec => NFTA_SET_DESC_UNSPEC,
@@ -46,7 +46,7 @@ impl Nla for SetDescription {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for SetDescription {
+impl<'a> Parseable<NlaBuffer<'a>> for NfSetDescription {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
@@ -69,13 +69,13 @@ impl<'a> Parseable<NlaBuffer<'a>> for SetDescription {
     }
 }
 
-pub(crate) struct VecSetDescription(pub(crate) Vec<SetDescription>);
+pub(crate) struct VecSetDescription(pub(crate) Vec<NfSetDescription>);
 
 impl<T: AsRef<[u8]> + Debug + ?Sized> Parseable<T> for VecSetDescription {
     fn parse(buf: &T) -> Result<Self, DecodeError> {
         let mut nlas = vec![];
         for nla in NlasIterator::new(buf)? {
-            nlas.push(SetDescription::parse(&nla)?);
+            nlas.push(NfSetDescription::parse(&nla)?);
         }
         Ok(Self(nlas))
     }

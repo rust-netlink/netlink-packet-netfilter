@@ -16,7 +16,7 @@ const NFTA_GEN_PROC_NAME: u16 = 3;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum GenAttribute {
+pub enum NfGenAttribute {
     Unspecified,
     /// Ruleset generation id.
     Id(u32),
@@ -25,7 +25,7 @@ pub enum GenAttribute {
     Other(DefaultNla),
 }
 
-impl Nla for GenAttribute {
+impl Nla for NfGenAttribute {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspecified => NFTA_GEN_UNSPEC,
@@ -39,7 +39,7 @@ impl Nla for GenAttribute {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspecified => {}
-            Self::Id(value) | GenAttribute::ProcPid(value) => {
+            Self::Id(value) | NfGenAttribute::ProcPid(value) => {
                 append_u32_be(out, *value)
             }
             Self::ProcName(string) => {
@@ -52,7 +52,7 @@ impl Nla for GenAttribute {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for GenAttribute {
+impl<'a> Parseable<NlaBuffer<'a>> for NfGenAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {

@@ -2,7 +2,7 @@
 
 use netlink_packet_core::EmitWriter;
 
-use crate::conntrack::attributes::ConntrackAttribute;
+use crate::conntrack::attributes::NfConntrackAttribute;
 use crate::nlas::parse_all_nlas;
 use crate::NfDefaultMessage;
 use netlink_packet_core::EncodeError;
@@ -12,10 +12,10 @@ use netlink_packet_core::{
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum ConntrackMessage {
-    New(Vec<ConntrackAttribute>),
-    Get(Vec<ConntrackAttribute>),
-    Delete(Vec<ConntrackAttribute>),
+pub enum NfConntrackMessage {
+    New(Vec<NfConntrackAttribute>),
+    Get(Vec<NfConntrackAttribute>),
+    Delete(Vec<NfConntrackAttribute>),
     /// A conntrack message whose type is unknown to this crate.
     Other(NfDefaultMessage),
 }
@@ -26,14 +26,14 @@ const IPCTNL_MSG_CT_DELETE: u8 = 2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum ConntrackMessageType {
+pub enum NfConntrackMessageType {
     New,
     Get,
     Delete,
     Other(u8),
 }
 
-impl From<u8> for ConntrackMessageType {
+impl From<u8> for NfConntrackMessageType {
     fn from(value: u8) -> Self {
         match value {
             IPCTNL_MSG_CT_NEW => Self::New,
@@ -44,72 +44,72 @@ impl From<u8> for ConntrackMessageType {
     }
 }
 
-impl From<ConntrackMessageType> for u8 {
-    fn from(value: ConntrackMessageType) -> Self {
+impl From<NfConntrackMessageType> for u8 {
+    fn from(value: NfConntrackMessageType) -> Self {
         match value {
-            ConntrackMessageType::New => IPCTNL_MSG_CT_NEW,
-            ConntrackMessageType::Get => IPCTNL_MSG_CT_GET,
-            ConntrackMessageType::Delete => IPCTNL_MSG_CT_DELETE,
-            ConntrackMessageType::Other(v) => v,
+            NfConntrackMessageType::New => IPCTNL_MSG_CT_NEW,
+            NfConntrackMessageType::Get => IPCTNL_MSG_CT_GET,
+            NfConntrackMessageType::Delete => IPCTNL_MSG_CT_DELETE,
+            NfConntrackMessageType::Other(v) => v,
         }
     }
 }
 
-impl ConntrackMessage {
-    pub fn message_type(&self) -> ConntrackMessageType {
+impl NfConntrackMessage {
+    pub fn message_type(&self) -> NfConntrackMessageType {
         match self {
-            ConntrackMessage::New(_) => ConntrackMessageType::New,
-            ConntrackMessage::Get(_) => ConntrackMessageType::Get,
-            ConntrackMessage::Delete(_) => ConntrackMessageType::Delete,
-            ConntrackMessage::Other(message) => message.message_type().into(),
+            NfConntrackMessage::New(_) => NfConntrackMessageType::New,
+            NfConntrackMessage::Get(_) => NfConntrackMessageType::Get,
+            NfConntrackMessage::Delete(_) => NfConntrackMessageType::Delete,
+            NfConntrackMessage::Other(message) => message.message_type().into(),
         }
     }
 }
 
-impl Emitable for ConntrackMessage {
+impl Emitable for NfConntrackMessage {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            ConntrackMessage::New(attributes) => {
+            NfConntrackMessage::New(attributes) => {
                 attributes.as_slice().emit_nested(out)?
             }
-            ConntrackMessage::Get(attributes) => {
+            NfConntrackMessage::Get(attributes) => {
                 attributes.as_slice().emit_nested(out)?
             }
-            ConntrackMessage::Delete(attributes) => {
+            NfConntrackMessage::Delete(attributes) => {
                 attributes.as_slice().emit_nested(out)?
             }
-            ConntrackMessage::Other(message) => message.emit_nested(out)?,
+            NfConntrackMessage::Other(message) => message.emit_nested(out)?,
         };
         Ok(())
     }
 }
 
-impl ParseableParametrized<[u8], u8> for ConntrackMessage {
+impl ParseableParametrized<[u8], u8> for NfConntrackMessage {
     fn parse_with_param(
         buf: &[u8],
         message_type: u8,
     ) -> Result<Self, DecodeError> {
-        Ok(match ConntrackMessageType::from(message_type) {
-            ConntrackMessageType::New => {
+        Ok(match NfConntrackMessageType::from(message_type) {
+            NfConntrackMessageType::New => {
                 let attributes = parse_all_nlas(buf, |nla_buf| {
-                    ConntrackAttribute::parse(&nla_buf)
+                    NfConntrackAttribute::parse(&nla_buf)
                 })?;
-                ConntrackMessage::New(attributes)
+                NfConntrackMessage::New(attributes)
             }
-            ConntrackMessageType::Get => {
+            NfConntrackMessageType::Get => {
                 let attributes = parse_all_nlas(buf, |nla_buf| {
-                    ConntrackAttribute::parse(&nla_buf)
+                    NfConntrackAttribute::parse(&nla_buf)
                 })?;
-                ConntrackMessage::Get(attributes)
+                NfConntrackMessage::Get(attributes)
             }
-            ConntrackMessageType::Delete => {
+            NfConntrackMessageType::Delete => {
                 let nlas = parse_all_nlas(buf, |nla_buf| {
-                    ConntrackAttribute::parse(&nla_buf)
+                    NfConntrackAttribute::parse(&nla_buf)
                 })?;
-                ConntrackMessage::Delete(nlas)
+                NfConntrackMessage::Delete(nlas)
             }
-            ConntrackMessageType::Other(message_type) => {
-                ConntrackMessage::Other(NfDefaultMessage::new(
+            NfConntrackMessageType::Other(message_type) => {
+                NfConntrackMessage::Other(NfDefaultMessage::new(
                     message_type,
                     buf.to_vec(),
                 ))

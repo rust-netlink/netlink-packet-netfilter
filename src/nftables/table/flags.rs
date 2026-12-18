@@ -9,7 +9,7 @@ const NFT_TABLE_F_PERSIST: u32 = 0x4;
 bitflags! {
     #[derive(Clone, Eq, PartialEq, Debug, Copy, Default)]
     #[non_exhaustive]
-    pub struct TableFlags: u32 {
+    pub struct NfTableFlags: u32 {
         /// Table is inactive.
         const Dormant = NFT_TABLE_F_DORMANT;
         /// Table is owned by a process.

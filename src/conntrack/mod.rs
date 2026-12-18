@@ -4,7 +4,7 @@ mod attributes;
 mod message;
 
 pub use self::attributes::{
-    ConntrackAttribute, IpTuple, ProtoInfo, ProtoInfoTcp, ProtoTuple, Protocol,
-    Status, TcpFlags, Tuple,
+    NfConntrackAttribute, NfIpTuple, NfProtoInfo, NfProtoInfoTcp, NfProtoTuple,
+    NfProtocol, NfStatus, NfTcpFlags, NfTuple,
 };
-pub use self::message::{ConntrackMessage, ConntrackMessageType};
+pub use self::message::{NfConntrackMessage, NfConntrackMessageType};

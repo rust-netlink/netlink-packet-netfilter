@@ -13,12 +13,12 @@ mod meta;
 mod payload;
 mod register;
 
-use crate::nftables::attributes::ListAttribute;
+use crate::nftables::attributes::NfListAttribute;
 
 pub use self::{
-    bitwise::Bitwise, cmp::Cmp, cmp::Operator, immediate::Immediate,
-    lookup::Lookup, meta::Meta, meta::MetaKey, payload::ChecksumFlags,
-    payload::ChecksumType, payload::Payload, register::Register,
+    bitwise::NfBitwise, cmp::NfCmp, cmp::NfOperator, immediate::NfImmediate,
+    lookup::NfLookup, meta::NfMeta, meta::NfMetaKey, payload::NfChecksumFlags,
+    payload::NfChecksumType, payload::NfPayload, register::NfRegister,
 };
 
 use netlink_packet_core::{
@@ -32,13 +32,13 @@ const NFTA_EXPR_DATA: u16 = 2;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
-pub enum Expressions {
-    Bitwise(Vec<Bitwise>),
-    Cmp(Vec<Cmp>),
-    Immediate(Vec<Immediate>),
-    Lookup(Vec<Lookup>),
-    Meta(Vec<Meta>),
-    Payload(Vec<Payload>),
+pub enum NfExpressions {
+    Bitwise(Vec<NfBitwise>),
+    Cmp(Vec<NfCmp>),
+    Immediate(Vec<NfImmediate>),
+    Lookup(Vec<NfLookup>),
+    Meta(Vec<NfMeta>),
+    Payload(Vec<NfPayload>),
     Unknown(Vec<DefaultNla>),
     Other {
         expression_type: String,
@@ -48,42 +48,42 @@ pub enum Expressions {
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
-pub enum ExpressionAttribute {
+pub enum NfExpressionAttribute {
     Unspec,
     /// Name of the expression type.
     Name(String),
     /// Type specific data.
-    Data(Expressions),
+    Data(NfExpressions),
     Other(DefaultNla),
 }
 
-impl From<Expressions> for ListAttribute<ExpressionAttribute> {
-    fn from(ex: Expressions) -> Self {
+impl From<NfExpressions> for NfListAttribute<NfExpressionAttribute> {
+    fn from(ex: NfExpressions) -> Self {
         let name = match &ex {
-            Expressions::Bitwise(_) => Some("bitwise"),
-            Expressions::Cmp(_) => Some("cmp"),
-            Expressions::Immediate(_) => Some("immediate"),
-            Expressions::Lookup(_) => Some("lookup"),
-            Expressions::Meta(_) => Some("meta"),
-            Expressions::Payload(_) => Some("payload"),
-            Expressions::Unknown(_) => None,
-            Expressions::Other {
+            NfExpressions::Bitwise(_) => Some("bitwise"),
+            NfExpressions::Cmp(_) => Some("cmp"),
+            NfExpressions::Immediate(_) => Some("immediate"),
+            NfExpressions::Lookup(_) => Some("lookup"),
+            NfExpressions::Meta(_) => Some("meta"),
+            NfExpressions::Payload(_) => Some("payload"),
+            NfExpressions::Unknown(_) => None,
+            NfExpressions::Other {
                 ref expression_type,
                 ..
             } => Some(expression_type.as_str()),
         };
         if let Some(name) = name {
-            ListAttribute::Element(vec![
-                ExpressionAttribute::Name(name.to_string()),
-                ExpressionAttribute::Data(ex),
+            NfListAttribute::Element(vec![
+                NfExpressionAttribute::Name(name.to_string()),
+                NfExpressionAttribute::Data(ex),
             ])
         } else {
-            ListAttribute::Element(vec![ExpressionAttribute::Data(ex)])
+            NfListAttribute::Element(vec![NfExpressionAttribute::Data(ex)])
         }
     }
 }
 
-impl Emitable for Expressions {
+impl Emitable for NfExpressions {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Bitwise(attrs) => attrs.as_slice().emit_nested(out)?,
@@ -102,7 +102,7 @@ impl Emitable for Expressions {
 }
 
 impl<T: AsRef<[u8]> + ?Sized + Debug> ParseableParametrized<T, Option<String>>
-    for Expressions
+    for NfExpressions
 {
     fn parse_with_param(
         buf: &T,
@@ -121,42 +121,42 @@ impl<T: AsRef<[u8]> + ?Sized + Debug> ParseableParametrized<T, Option<String>>
                 "bitwise" => {
                     let mut nlas = vec![];
                     for nla in NlasIterator::new(buf)? {
-                        nlas.push(Bitwise::parse(&nla)?);
+                        nlas.push(NfBitwise::parse(&nla)?);
                     }
                     Self::Bitwise(nlas)
                 }
                 "cmp" => {
                     let mut nlas = vec![];
                     for nla in NlasIterator::new(buf)? {
-                        nlas.push(Cmp::parse(&nla)?);
+                        nlas.push(NfCmp::parse(&nla)?);
                     }
                     Self::Cmp(nlas)
                 }
                 "immediate" => {
                     let mut nlas = vec![];
                     for nla in NlasIterator::new(buf)? {
-                        nlas.push(Immediate::parse(&nla)?);
+                        nlas.push(NfImmediate::parse(&nla)?);
                     }
                     Self::Immediate(nlas)
                 }
                 "lookup" => {
                     let mut nlas = vec![];
                     for nla in NlasIterator::new(buf)? {
-                        nlas.push(Lookup::parse(&nla)?);
+                        nlas.push(NfLookup::parse(&nla)?);
                     }
                     Self::Lookup(nlas)
                 }
                 "meta" => {
                     let mut nlas = vec![];
                     for nla in NlasIterator::new(buf)? {
-                        nlas.push(Meta::parse(&nla)?);
+                        nlas.push(NfMeta::parse(&nla)?);
                     }
                     Self::Meta(nlas)
                 }
                 "payload" => {
                     let mut nlas = vec![];
                     for nla in NlasIterator::new(buf)? {
-                        nlas.push(Payload::parse(&nla)?);
+                        nlas.push(NfPayload::parse(&nla)?);
                     }
                     Self::Payload(nlas)
                 }
@@ -175,7 +175,7 @@ impl<T: AsRef<[u8]> + ?Sized + Debug> ParseableParametrized<T, Option<String>>
     }
 }
 
-impl Nla for ExpressionAttribute {
+impl Nla for NfExpressionAttribute {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspec => NFTA_EXPR_UNSPEC,
@@ -204,7 +204,7 @@ impl Nla for ExpressionAttribute {
 }
 
 impl<'a> ParseableParametrized<NlaBuffer<'a>, Option<String>>
-    for ExpressionAttribute
+    for NfExpressionAttribute
 {
     fn parse_with_param(
         buf: &NlaBuffer<'a>,
@@ -217,7 +217,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, Option<String>>
                 parse_string(payload).context("invalid NFTA_EXPR_NAME")?,
             ),
             NFTA_EXPR_DATA => Self::Data(
-                Expressions::parse_with_param(payload, name)
+                NfExpressions::parse_with_param(payload, name)
                     .context("invalid NFTA_EXPR_DATA")?,
             ),
             _ => Self::Other(DefaultNla::parse(buf)?),

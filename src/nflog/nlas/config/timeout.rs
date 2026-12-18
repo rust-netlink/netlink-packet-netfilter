@@ -10,11 +10,11 @@ use netlink_packet_core::{append_u32_be, Nla};
 const NFULA_CFG_TIMEOUT: u16 = libc::NFULA_CFG_TIMEOUT as u16;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Timeout {
+pub struct NfTimeout {
     hundredth: u32,
 }
 
-impl Timeout {
+impl NfTimeout {
     pub fn new(hundredth: u32) -> Self {
         Self { hundredth }
     }
@@ -24,7 +24,7 @@ impl Timeout {
     }
 }
 
-impl From<Duration> for Timeout {
+impl From<Duration> for NfTimeout {
     fn from(duration: Duration) -> Self {
         let hundredth =
             (duration.as_millis() / 10).try_into().unwrap_or(u32::MAX);
@@ -32,7 +32,7 @@ impl From<Duration> for Timeout {
     }
 }
 
-impl Nla for Timeout {
+impl Nla for NfTimeout {
     fn kind(&self) -> u16 {
         NFULA_CFG_TIMEOUT
     }
@@ -49,7 +49,7 @@ mod tests {
 
     #[test]
     fn constructor_and_accessor() {
-        let timeout = Timeout::new(250);
+        let timeout = NfTimeout::new(250);
 
         assert_eq!(timeout.hundredths(), 250);
         assert_eq!(timeout, Duration::from_millis(2500).into());

@@ -15,20 +15,22 @@ mod table;
 
 pub use self::{
     attributes::{
-        Bitwise, ChecksumFlags, ChecksumType, Cmp, DataAttribute,
-        ExpressionAttribute, Expressions, Immediate, ListAttribute, Lookup,
-        Meta, MetaKey, Operator, Payload, Register, Verdict, VerdictAttribute,
+        NfBitwise, NfChecksumFlags, NfChecksumType, NfCmp, NfDataAttribute,
+        NfExpressionAttribute, NfExpressions, NfImmediate, NfListAttribute,
+        NfLookup, NfMeta, NfMetaKey, NfOperator, NfPayload, NfRegister,
+        NfVerdict, NfVerdictAttribute,
     },
     chain::{
-        ChainAttribute, ChainFlags, ChainMessage, DevHookNumber, Hook,
-        HookNumber, InetHookNumber,
+        NfChainAttribute, NfChainFlags, NfChainMessage, NfDevHookNumber,
+        NfHook, NfHookNumber, NfInetHookNumber,
     },
-    gen::{GenAttribute, GenMessage},
+    gen::{NfGenAttribute, NfGenMessage},
     message::{NfTablesMessage, NfTablesMessageType},
-    rule::{RuleAttribute, RuleMessage},
-    set::{SetAttribute, SetDescription, SetFlags, SetMessage},
+    rule::{NfRuleAttribute, NfRuleMessage},
+    set::{NfSetAttribute, NfSetDescription, NfSetFlags, NfSetMessage},
     set_element::{
-        SetElementAttribute, SetElementFlags, SetElementList, SetElementMessage,
+        NfSetElementAttribute, NfSetElementFlags, NfSetElementList,
+        NfSetElementMessage,
     },
-    table::{TableAttribute, TableFlags, TableMessage},
+    table::{NfTableAttribute, NfTableFlags, NfTableMessage},
 };

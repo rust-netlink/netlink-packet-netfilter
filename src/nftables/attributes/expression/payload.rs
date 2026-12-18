@@ -8,7 +8,7 @@ use netlink_packet_core::{
     Nla, NlaBuffer, Parseable,
 };
 
-use crate::nftables::attributes::expression::Register;
+use crate::nftables::attributes::expression::NfRegister;
 use netlink_packet_core::EncodeError;
 
 const NFT_PAYLOAD_CSUM_NONE: u32 = 0;
@@ -17,7 +17,7 @@ const NFT_PAYLOAD_CSUM_SCTP: u32 = 2;
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 #[non_exhaustive]
-pub enum ChecksumType {
+pub enum NfChecksumType {
     /// No Checksumming
     None,
     ///internet checksum (RFC 791)
@@ -26,18 +26,18 @@ pub enum ChecksumType {
     Sctp,
     Other(u32),
 }
-impl From<ChecksumType> for u32 {
-    fn from(csum_type: ChecksumType) -> Self {
+impl From<NfChecksumType> for u32 {
+    fn from(csum_type: NfChecksumType) -> Self {
         match csum_type {
-            ChecksumType::None => NFT_PAYLOAD_CSUM_NONE,
-            ChecksumType::Inet => NFT_PAYLOAD_CSUM_INET,
-            ChecksumType::Sctp => NFT_PAYLOAD_CSUM_SCTP,
-            ChecksumType::Other(num) => num,
+            NfChecksumType::None => NFT_PAYLOAD_CSUM_NONE,
+            NfChecksumType::Inet => NFT_PAYLOAD_CSUM_INET,
+            NfChecksumType::Sctp => NFT_PAYLOAD_CSUM_SCTP,
+            NfChecksumType::Other(num) => num,
         }
     }
 }
 
-impl From<u32> for ChecksumType {
+impl From<u32> for NfChecksumType {
     fn from(num: u32) -> Self {
         match num {
             NFT_PAYLOAD_CSUM_NONE => Self::None,
@@ -53,7 +53,7 @@ const NFT_PAYLOAD_L4CSUM_PSEUDOHDR: u32 = 1;
 bitflags! {
     #[derive(Clone, Eq, PartialEq, Debug, Copy, Default)]
     #[non_exhaustive]
-    pub struct ChecksumFlags: u32 {
+    pub struct NfChecksumFlags: u32 {
         /// Calculates checksum over pseudo-headers for Layer 4 protocols like TCP/UDP
         const L4PseudoHeader = NFT_PAYLOAD_L4CSUM_PSEUDOHDR;
         const _ = !0;
@@ -72,24 +72,24 @@ const NFTA_PAYLOAD_CSUM_FLAGS: u16 = 8;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
-pub enum Payload {
+pub enum NfPayload {
     Unspecified,
-    DestinationRegister(Register),
+    DestinationRegister(NfRegister),
     /// Payload base.
     Base(u32),
     /// Payload offset relative to base.
     Offset(u32),
     /// Payload length.
     Len(u32),
-    SourceRegister(Register),
-    CsumType(ChecksumType),
+    SourceRegister(NfRegister),
+    CsumType(NfChecksumType),
     /// Checksum offset relative to base.
     CsumOffset(u32),
-    CsumFlags(ChecksumFlags),
+    CsumFlags(NfChecksumFlags),
     Other(DefaultNla),
 }
 
-impl Nla for Payload {
+impl Nla for NfPayload {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspecified => NFTA_PAYLOAD_UNSPEC,
@@ -125,7 +125,7 @@ impl Nla for Payload {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for Payload {
+impl<'a> Parseable<NlaBuffer<'a>> for NfPayload {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
@@ -162,7 +162,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for Payload {
                     .context("invalid NFTA_PAYLOAD_CSUM_OFFSET value")?,
             ),
             NFTA_PAYLOAD_CSUM_FLAGS => {
-                Self::CsumFlags(ChecksumFlags::from_bits_retain(
+                Self::CsumFlags(NfChecksumFlags::from_bits_retain(
                     parse_u32_be(payload)
                         .context("invalid NFTA_PAYLOAD_CSUM_FLAGS value")?,
                 ))

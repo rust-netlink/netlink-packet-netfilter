@@ -11,7 +11,7 @@ use netlink_packet_core::{
 };
 
 use crate::nflog::nlas::packet::{
-    hw_addr::HwAddr, packet_hdr::PacketHdr, timestamp::TimeStamp,
+    hw_addr::NfHwAddr, packet_hdr::NfPacketHdr, timestamp::NfTimeStamp,
 };
 use netlink_packet_core::{append_bytes, EncodeError};
 
@@ -35,18 +35,18 @@ const NFULA_UID: u16 = libc::NFULA_UID as u16;
 
 #[derive(Clone, Debug, PartialEq, Eq, From, IsVariant)]
 #[non_exhaustive]
-pub enum PacketNla {
+pub enum NfPacketNla {
     #[from]
-    PacketHdr(PacketHdr),
+    PacketHdr(NfPacketHdr),
     Mark(u32),
     #[from]
-    Timestamp(TimeStamp),
+    Timestamp(NfTimeStamp),
     IfIndexInDev(u32),
     IfIndexOutDev(u32),
     IfIndexPhysInDev(u32),
     IfIndexPhysOutDev(u32),
     #[from]
-    HwAddr(HwAddr),
+    HwAddr(NfHwAddr),
     Payload(Vec<u8>),
     Prefix(CString),
     Uid(u32),
@@ -60,143 +60,144 @@ pub enum PacketNla {
     Other(DefaultNla),
 }
 
-impl Nla for PacketNla {
+impl Nla for NfPacketNla {
     fn kind(&self) -> u16 {
         match self {
-            PacketNla::PacketHdr(attr) => attr.kind(),
-            PacketNla::Mark(_) => NFULA_MARK,
-            PacketNla::Timestamp(attr) => attr.kind(),
-            PacketNla::IfIndexInDev(_) => NFULA_IFINDEX_INDEV,
-            PacketNla::IfIndexOutDev(_) => NFULA_IFINDEX_OUTDEV,
-            PacketNla::IfIndexPhysInDev(_) => NFULA_IFINDEX_PHYSINDEV,
-            PacketNla::IfIndexPhysOutDev(_) => NFULA_IFINDEX_PHYSOUTDEV,
-            PacketNla::HwAddr(attr) => attr.kind(),
-            PacketNla::Payload(_) => NFULA_PAYLOAD,
-            PacketNla::Prefix(_) => NFULA_PREFIX,
-            PacketNla::Uid(_) => NFULA_UID,
-            PacketNla::Seq(_) => NFULA_SEQ,
-            PacketNla::SeqGlobal(_) => NFULA_SEQ_GLOBAL,
-            PacketNla::Gid(_) => NFULA_GID,
-            PacketNla::HwType(_) => NFULA_HWTYPE,
-            PacketNla::HwHeader(_) => NFULA_HWHEADER,
-            PacketNla::HwHeaderLen(_) => NFULA_HWLEN,
-            PacketNla::Other(attr) => attr.kind(),
+            NfPacketNla::PacketHdr(attr) => attr.kind(),
+            NfPacketNla::Mark(_) => NFULA_MARK,
+            NfPacketNla::Timestamp(attr) => attr.kind(),
+            NfPacketNla::IfIndexInDev(_) => NFULA_IFINDEX_INDEV,
+            NfPacketNla::IfIndexOutDev(_) => NFULA_IFINDEX_OUTDEV,
+            NfPacketNla::IfIndexPhysInDev(_) => NFULA_IFINDEX_PHYSINDEV,
+            NfPacketNla::IfIndexPhysOutDev(_) => NFULA_IFINDEX_PHYSOUTDEV,
+            NfPacketNla::HwAddr(attr) => attr.kind(),
+            NfPacketNla::Payload(_) => NFULA_PAYLOAD,
+            NfPacketNla::Prefix(_) => NFULA_PREFIX,
+            NfPacketNla::Uid(_) => NFULA_UID,
+            NfPacketNla::Seq(_) => NFULA_SEQ,
+            NfPacketNla::SeqGlobal(_) => NFULA_SEQ_GLOBAL,
+            NfPacketNla::Gid(_) => NFULA_GID,
+            NfPacketNla::HwType(_) => NFULA_HWTYPE,
+            NfPacketNla::HwHeader(_) => NFULA_HWHEADER,
+            NfPacketNla::HwHeaderLen(_) => NFULA_HWLEN,
+            NfPacketNla::Other(attr) => attr.kind(),
         }
     }
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            PacketNla::PacketHdr(attr) => return attr.emit_value(out),
-            PacketNla::Mark(value) => {
+            NfPacketNla::PacketHdr(attr) => return attr.emit_value(out),
+            NfPacketNla::Mark(value) => {
                 append_u32_be(out, *value);
             }
-            PacketNla::Timestamp(attr) => return attr.emit_value(out),
-            PacketNla::IfIndexInDev(value) => {
+            NfPacketNla::Timestamp(attr) => return attr.emit_value(out),
+            NfPacketNla::IfIndexInDev(value) => {
                 append_u32_be(out, *value);
             }
-            PacketNla::IfIndexOutDev(value) => {
+            NfPacketNla::IfIndexOutDev(value) => {
                 append_u32_be(out, *value);
             }
-            PacketNla::IfIndexPhysInDev(value) => {
+            NfPacketNla::IfIndexPhysInDev(value) => {
                 append_u32_be(out, *value);
             }
-            PacketNla::IfIndexPhysOutDev(value) => {
+            NfPacketNla::IfIndexPhysOutDev(value) => {
                 append_u32_be(out, *value);
             }
-            PacketNla::HwAddr(attr) => return attr.emit_value(out),
-            PacketNla::Payload(vec) => append_bytes(out, vec),
-            PacketNla::Prefix(cstring) => {
+            NfPacketNla::HwAddr(attr) => return attr.emit_value(out),
+            NfPacketNla::Payload(vec) => append_bytes(out, vec),
+            NfPacketNla::Prefix(cstring) => {
                 append_bytes(out, cstring.as_bytes_with_nul())
             }
-            PacketNla::Uid(value) => {
+            NfPacketNla::Uid(value) => {
                 append_u32_be(out, *value);
             }
-            PacketNla::Seq(value) => {
+            NfPacketNla::Seq(value) => {
                 append_u32_be(out, *value);
             }
-            PacketNla::SeqGlobal(value) => {
+            NfPacketNla::SeqGlobal(value) => {
                 append_u32_be(out, *value);
             }
-            PacketNla::Gid(value) => {
+            NfPacketNla::Gid(value) => {
                 append_u32_be(out, *value);
             }
-            PacketNla::HwType(value) => {
+            NfPacketNla::HwType(value) => {
                 append_u16_be(out, *value);
             }
-            PacketNla::HwHeader(vec) => append_bytes(out, vec),
-            PacketNla::HwHeaderLen(value) => {
+            NfPacketNla::HwHeader(vec) => append_bytes(out, vec),
+            NfPacketNla::HwHeaderLen(value) => {
                 append_u16_be(out, *value);
             }
-            PacketNla::Other(attr) => return attr.emit_value(out),
+            NfPacketNla::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
     }
 }
 
-impl<'buffer> Parseable<NlaBuffer<'buffer>> for PacketNla {
+impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfPacketNla {
     fn parse(buf: &NlaBuffer<'buffer>) -> Result<Self, DecodeError> {
         let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
-            NFULA_PACKET_HDR => PacketHdr::parse(payload)
+            NFULA_PACKET_HDR => NfPacketHdr::parse(payload)
                 .context("invalid NFULA_PACKET_HDR value")?
                 .into(),
 
-            NFULA_MARK => PacketNla::Mark(
+            NFULA_MARK => NfPacketNla::Mark(
                 parse_u32_be(payload).context("invalid NFULA_MARK value")?,
             ),
-            NFULA_TIMESTAMP => PacketNla::Timestamp(
-                TimeStamp::parse(payload)
+            NFULA_TIMESTAMP => NfPacketNla::Timestamp(
+                NfTimeStamp::parse(payload)
                     .context("invalid NFULA_TIMESTAMP value")?,
             ),
-            NFULA_IFINDEX_INDEV => PacketNla::IfIndexInDev(
+            NFULA_IFINDEX_INDEV => NfPacketNla::IfIndexInDev(
                 parse_u32_be(payload)
                     .context("invalid NFULA_IFINDEX_INDEV value")?,
             ),
-            NFULA_IFINDEX_OUTDEV => PacketNla::IfIndexOutDev(
+            NFULA_IFINDEX_OUTDEV => NfPacketNla::IfIndexOutDev(
                 parse_u32_be(payload)
                     .context("invalid NFULA_IFINDEX_OUTDEV value")?,
             ),
-            NFULA_IFINDEX_PHYSINDEV => PacketNla::IfIndexPhysInDev(
+            NFULA_IFINDEX_PHYSINDEV => NfPacketNla::IfIndexPhysInDev(
                 parse_u32_be(payload)
                     .context("invalid NFULA_IFINDEX_PHYSINDEV value")?,
             ),
-            NFULA_IFINDEX_PHYSOUTDEV => PacketNla::IfIndexPhysOutDev(
+            NFULA_IFINDEX_PHYSOUTDEV => NfPacketNla::IfIndexPhysOutDev(
                 parse_u32_be(payload)
                     .context("invalid NFULA_IFINDEX_PHYSOUTDEV value")?,
             ),
-            NFULA_HWADDR => PacketNla::HwAddr(
-                HwAddr::parse(payload).context("invalid NFULA_HWADDR value")?,
+            NFULA_HWADDR => NfPacketNla::HwAddr(
+                NfHwAddr::parse(payload)
+                    .context("invalid NFULA_HWADDR value")?,
             ),
-            NFULA_PAYLOAD => PacketNla::Payload(payload.to_vec()),
-            NFULA_PREFIX => PacketNla::Prefix(
+            NFULA_PAYLOAD => NfPacketNla::Payload(payload.to_vec()),
+            NFULA_PREFIX => NfPacketNla::Prefix(
                 CStr::from_bytes_with_nul(payload)
                     .map_err(|e| DecodeError::from(e.to_string()))
                     .context("invalid NFULA_PREFIX value")?
                     .to_owned(),
             ),
-            NFULA_UID => PacketNla::Uid(
+            NFULA_UID => NfPacketNla::Uid(
                 parse_u32_be(payload).context("invalid NFULA_UID value")?,
             ),
-            NFULA_SEQ => PacketNla::Seq(
+            NFULA_SEQ => NfPacketNla::Seq(
                 parse_u32_be(payload).context("invalid NFULA_SEQ value")?,
             ),
-            NFULA_SEQ_GLOBAL => PacketNla::SeqGlobal(
+            NFULA_SEQ_GLOBAL => NfPacketNla::SeqGlobal(
                 parse_u32_be(payload)
                     .context("invalid NFULA_SEQ_GLOBAL value")?,
             ),
-            NFULA_GID => PacketNla::Gid(
+            NFULA_GID => NfPacketNla::Gid(
                 parse_u32_be(payload).context("invalid NFULA_GID value")?,
             ),
-            NFULA_HWTYPE => PacketNla::HwType(
+            NFULA_HWTYPE => NfPacketNla::HwType(
                 parse_u16_be(payload).context("invalid NFULA_HWTYPE value")?,
             ),
-            NFULA_HWHEADER => PacketNla::HwHeader(payload.to_vec()),
-            NFULA_HWLEN => PacketNla::HwHeaderLen(
+            NFULA_HWHEADER => NfPacketNla::HwHeader(payload.to_vec()),
+            NFULA_HWLEN => NfPacketNla::HwHeaderLen(
                 parse_u16_be(payload).context("invalid NFULA_HWLEN value")?,
             ),
 
-            _ => PacketNla::Other(DefaultNla::parse(buf)?),
+            _ => NfPacketNla::Other(DefaultNla::parse(buf)?),
         };
         Ok(nla)
     }

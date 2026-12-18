@@ -7,7 +7,7 @@ use netlink_packet_core::{
     Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 
-use crate::nftables::attributes::{expression::Register, DataAttribute};
+use crate::nftables::attributes::{expression::NfRegister, NfDataAttribute};
 use netlink_packet_core::EncodeError;
 
 /**
@@ -30,7 +30,7 @@ const NFT_CMP_GTE: u32 = 5;
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
 #[non_exhaustive]
 /// Relational Operator
-pub enum Operator {
+pub enum NfOperator {
     Equal,
     NotEqual,
     LessThan,
@@ -40,30 +40,30 @@ pub enum Operator {
     Other(u32),
 }
 
-impl From<Operator> for u32 {
-    fn from(op: Operator) -> Self {
+impl From<NfOperator> for u32 {
+    fn from(op: NfOperator) -> Self {
         match op {
-            Operator::Equal => NFT_CMP_EQ,
-            Operator::NotEqual => NFT_CMP_NEQ,
-            Operator::LessThan => NFT_CMP_LT,
-            Operator::LessThanEqual => NFT_CMP_LTE,
-            Operator::GreaterThan => NFT_CMP_GT,
-            Operator::GreaterThanEqual => NFT_CMP_GTE,
-            Operator::Other(op_num) => op_num,
+            NfOperator::Equal => NFT_CMP_EQ,
+            NfOperator::NotEqual => NFT_CMP_NEQ,
+            NfOperator::LessThan => NFT_CMP_LT,
+            NfOperator::LessThanEqual => NFT_CMP_LTE,
+            NfOperator::GreaterThan => NFT_CMP_GT,
+            NfOperator::GreaterThanEqual => NFT_CMP_GTE,
+            NfOperator::Other(op_num) => op_num,
         }
     }
 }
 
-impl From<u32> for Operator {
+impl From<u32> for NfOperator {
     fn from(op_num: u32) -> Self {
         match op_num {
-            NFT_CMP_EQ => Operator::Equal,
-            NFT_CMP_NEQ => Operator::NotEqual,
-            NFT_CMP_LT => Operator::LessThan,
-            NFT_CMP_LTE => Operator::LessThanEqual,
-            NFT_CMP_GT => Operator::GreaterThan,
-            NFT_CMP_GTE => Operator::GreaterThanEqual,
-            op_num => Operator::Other(op_num),
+            NFT_CMP_EQ => NfOperator::Equal,
+            NFT_CMP_NEQ => NfOperator::NotEqual,
+            NFT_CMP_LT => NfOperator::LessThan,
+            NFT_CMP_LTE => NfOperator::LessThanEqual,
+            NFT_CMP_GT => NfOperator::GreaterThan,
+            NFT_CMP_GTE => NfOperator::GreaterThanEqual,
+            op_num => NfOperator::Other(op_num),
         }
     }
 }
@@ -75,17 +75,17 @@ const NFTA_CMP_DATA: u16 = 3;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
-pub enum Cmp {
+pub enum NfCmp {
     Unspecified,
-    SourceRegister(Register),
+    SourceRegister(NfRegister),
     /// Comparison operation.
-    Op(Operator),
+    Op(NfOperator),
     /// Data to compare against.
-    Data(DataAttribute),
+    Data(NfDataAttribute),
     Other(DefaultNla),
 }
 
-impl Nla for Cmp {
+impl Nla for NfCmp {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspecified => NFTA_CMP_UNSPEC,
@@ -112,7 +112,7 @@ impl Nla for Cmp {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for Cmp {
+impl<'a> Parseable<NlaBuffer<'a>> for NfCmp {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
@@ -128,7 +128,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for Cmp {
                     .into(),
             ),
             NFTA_CMP_DATA => Self::Data(
-                DataAttribute::parse(&NlaBuffer::new(payload)?)
+                NfDataAttribute::parse(&NlaBuffer::new(payload)?)
                     .context(format!("invalid NFTA_CMP_DATA {:?}", payload))?,
             ),
             _ => Self::Other(DefaultNla::parse(buf)?),

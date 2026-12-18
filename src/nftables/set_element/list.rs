@@ -8,8 +8,8 @@ use netlink_packet_core::{
 };
 
 use crate::nftables::{
-    attributes::{list::VecListAttribute, ListAttribute},
-    set_element::SetElementAttribute,
+    attributes::{list::VecListAttribute, NfListAttribute},
+    set_element::NfSetElementAttribute,
 };
 use netlink_packet_core::{append_bytes, EncodeError};
 
@@ -21,19 +21,19 @@ const NFTA_SET_ELEM_LIST_SET_ID: u16 = 4;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum SetElementList {
+pub enum NfSetElementList {
     Unspecified,
     /// Table of the set to be changed.
     Table(String),
     /// Name of the set to be changed.
     Set(String),
-    Elements(Vec<ListAttribute<SetElementAttribute>>),
+    Elements(Vec<NfListAttribute<NfSetElementAttribute>>),
     /// Uniquely identifies a set in a transaction.
     SetId(u32),
     Other(DefaultNla),
 }
 
-impl Nla for SetElementList {
+impl Nla for NfSetElementList {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspecified => NFTA_SET_ELEM_LIST_UNSPEC,
@@ -64,7 +64,7 @@ impl Nla for SetElementList {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for SetElementList {
+impl<'a> Parseable<NlaBuffer<'a>> for NfSetElementList {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {

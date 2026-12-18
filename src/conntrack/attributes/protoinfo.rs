@@ -7,41 +7,41 @@ use netlink_packet_core::{
     NLA_F_NESTED,
 };
 
-use crate::conntrack::attributes::protoinfotcp::ProtoInfoTcp;
+use crate::conntrack::attributes::protoinfotcp::NfProtoInfoTcp;
 use netlink_packet_core::EncodeError;
 
 const CTA_PROTOINFO_TCP: u16 = 1;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum ProtoInfo {
-    TCP(Vec<ProtoInfoTcp>),
+pub enum NfProtoInfo {
+    TCP(Vec<NfProtoInfoTcp>),
     Other(DefaultNla),
 }
-impl Nla for ProtoInfo {
+impl Nla for NfProtoInfo {
     fn kind(&self) -> u16 {
         match self {
-            ProtoInfo::TCP(_) => CTA_PROTOINFO_TCP,
-            ProtoInfo::Other(attr) => attr.kind(),
+            NfProtoInfo::TCP(_) => CTA_PROTOINFO_TCP,
+            NfProtoInfo::Other(attr) => attr.kind(),
         }
     }
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            ProtoInfo::TCP(nlas) => {
+            NfProtoInfo::TCP(nlas) => {
                 for op in nlas {
                     op.emit_nested(out)?;
                 }
             }
-            ProtoInfo::Other(attr) => return attr.emit_value(out),
+            NfProtoInfo::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
     }
     fn is_nested(&self) -> bool {
-        matches!(self, ProtoInfo::TCP(_)) || (self.kind() & NLA_F_NESTED) != 0
+        matches!(self, NfProtoInfo::TCP(_)) || (self.kind() & NLA_F_NESTED) != 0
     }
 }
 
-impl<'buffer> Parseable<NlaBuffer<'buffer>> for ProtoInfo {
+impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfProtoInfo {
     fn parse(buf: &NlaBuffer<'buffer>) -> Result<Self, DecodeError> {
         let kind = buf.kind_bare();
         let payload = buf.value();
@@ -50,11 +50,11 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for ProtoInfo {
                 let mut proto_info_tcps = Vec::new();
                 for nlas in NlasIterator::new(payload)? {
                     let nlas = &nlas;
-                    proto_info_tcps.push(ProtoInfoTcp::parse(nlas)?);
+                    proto_info_tcps.push(NfProtoInfoTcp::parse(nlas)?);
                 }
-                ProtoInfo::TCP(proto_info_tcps)
+                NfProtoInfo::TCP(proto_info_tcps)
             }
-            _ => ProtoInfo::Other(DefaultNla::parse(buf)?),
+            _ => NfProtoInfo::Other(DefaultNla::parse(buf)?),
         };
         Ok(nla)
     }

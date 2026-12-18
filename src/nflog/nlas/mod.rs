@@ -5,7 +5,8 @@ mod packet;
 
 pub use self::{
     config::{
-        ConfigCmd, ConfigFlags, ConfigMode, ConfigNla, CopyMode, Timeout,
+        NfConfigCmd, NfConfigFlags, NfConfigMode, NfConfigNla, NfCopyMode,
+        NfTimeout,
     },
-    packet::{HwAddr, PacketHdr, PacketNla, TimeStamp},
+    packet::{NfHwAddr, NfPacketHdr, NfPacketNla, NfTimeStamp},
 };

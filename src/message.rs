@@ -10,15 +10,15 @@ use netlink_packet_core::{
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 use crate::{
-    conntrack::ConntrackMessage, nflog::ULogMessage, nftables::NfTablesMessage,
-    none::ControlMessage,
+    conntrack::NfConntrackMessage, nflog::NfULogMessage,
+    nftables::NfTablesMessage, none::NfControlMessage,
 };
 
-// NetfilterProtoFamily represents a protocol family in the Netfilter header
+// NfProtoFamily represents a protocol family in the netfilter header
 // (nfgenmsg).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum NetfilterProtoFamily {
+pub enum NfProtoFamily {
     Unspec,
     Inet,
     Ipv4,
@@ -39,34 +39,34 @@ const NFPROTO_BRIDGE: u8 = 7;
 const NFPROTO_IPV6: u8 = 10;
 const NFPROTO_DECNET: u8 = 12;
 
-impl From<NetfilterProtoFamily> for u8 {
-    fn from(proto_family: NetfilterProtoFamily) -> Self {
+impl From<NfProtoFamily> for u8 {
+    fn from(proto_family: NfProtoFamily) -> Self {
         match proto_family {
-            NetfilterProtoFamily::Unspec => NFPROTO_UNSPEC,
-            NetfilterProtoFamily::Inet => NFPROTO_INET,
-            NetfilterProtoFamily::Ipv4 => NFPROTO_IPV4,
-            NetfilterProtoFamily::ARP => NFPROTO_ARP,
-            NetfilterProtoFamily::NetDev => NFPROTO_NETDEV,
-            NetfilterProtoFamily::Bridge => NFPROTO_BRIDGE,
-            NetfilterProtoFamily::Ipv6 => NFPROTO_IPV6,
-            NetfilterProtoFamily::Decnet => NFPROTO_DECNET,
-            NetfilterProtoFamily::Other(p) => p,
+            NfProtoFamily::Unspec => NFPROTO_UNSPEC,
+            NfProtoFamily::Inet => NFPROTO_INET,
+            NfProtoFamily::Ipv4 => NFPROTO_IPV4,
+            NfProtoFamily::ARP => NFPROTO_ARP,
+            NfProtoFamily::NetDev => NFPROTO_NETDEV,
+            NfProtoFamily::Bridge => NFPROTO_BRIDGE,
+            NfProtoFamily::Ipv6 => NFPROTO_IPV6,
+            NfProtoFamily::Decnet => NFPROTO_DECNET,
+            NfProtoFamily::Other(p) => p,
         }
     }
 }
 
-impl From<u8> for NetfilterProtoFamily {
+impl From<u8> for NfProtoFamily {
     fn from(proto_family_num: u8) -> Self {
         match proto_family_num {
-            NFPROTO_UNSPEC => NetfilterProtoFamily::Unspec,
-            NFPROTO_INET => NetfilterProtoFamily::Inet,
-            NFPROTO_IPV4 => NetfilterProtoFamily::Ipv4,
-            NFPROTO_ARP => NetfilterProtoFamily::ARP,
-            NFPROTO_NETDEV => NetfilterProtoFamily::NetDev,
-            NFPROTO_BRIDGE => NetfilterProtoFamily::Bridge,
-            NFPROTO_IPV6 => NetfilterProtoFamily::Ipv6,
-            NFPROTO_DECNET => NetfilterProtoFamily::Decnet,
-            _ => NetfilterProtoFamily::Other(proto_family_num),
+            NFPROTO_UNSPEC => NfProtoFamily::Unspec,
+            NFPROTO_INET => NfProtoFamily::Inet,
+            NFPROTO_IPV4 => NfProtoFamily::Ipv4,
+            NFPROTO_ARP => NfProtoFamily::ARP,
+            NFPROTO_NETDEV => NfProtoFamily::NetDev,
+            NFPROTO_BRIDGE => NfProtoFamily::Bridge,
+            NFPROTO_IPV6 => NfProtoFamily::Ipv6,
+            NFPROTO_DECNET => NfProtoFamily::Decnet,
+            _ => NfProtoFamily::Other(proto_family_num),
         }
     }
 }
@@ -93,14 +93,14 @@ pub(crate) struct NetfilterHeaderBuffer {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
-pub struct NetfilterHeader {
-    pub family: NetfilterProtoFamily,
+pub struct NfHeader {
+    pub family: NfProtoFamily,
     pub version: u8,
     pub res_id: u16,
 }
 
-impl NetfilterHeader {
-    pub fn new(family: NetfilterProtoFamily, version: u8, res_id: u16) -> Self {
+impl NfHeader {
+    pub fn new(family: NfProtoFamily, version: u8, res_id: u16) -> Self {
         Self {
             family,
             version,
@@ -124,8 +124,8 @@ impl NetfilterHeader {
     }
 }
 
-impl From<&NetfilterHeader> for NetfilterHeaderBuffer {
-    fn from(header: &NetfilterHeader) -> Self {
+impl From<&NfHeader> for NetfilterHeaderBuffer {
+    fn from(header: &NfHeader) -> Self {
         Self {
             family: header.family.into(),
             version: header.version,
@@ -134,7 +134,7 @@ impl From<&NetfilterHeader> for NetfilterHeaderBuffer {
     }
 }
 
-impl Emitable for NetfilterHeader {
+impl Emitable for NfHeader {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = NetfilterHeaderBuffer::from(self);
         append_bytes(out, raw.as_bytes());
@@ -150,7 +150,7 @@ const NFNL_SUBSYS_NFTABLES: u8 = 10;
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
-pub enum NetfilterSubsystem {
+pub enum NfSubsystem {
     None,
     ULog,
     Conntrack,
@@ -158,7 +158,7 @@ pub enum NetfilterSubsystem {
     Other(u8),
 }
 
-impl From<u8> for NetfilterSubsystem {
+impl From<u8> for NfSubsystem {
     fn from(value: u8) -> Self {
         match value {
             NFNL_SUBSYS_NONE => Self::None,
@@ -170,24 +170,24 @@ impl From<u8> for NetfilterSubsystem {
     }
 }
 
-impl From<NetfilterSubsystem> for u8 {
-    fn from(value: NetfilterSubsystem) -> Self {
+impl From<NfSubsystem> for u8 {
+    fn from(value: NfSubsystem) -> Self {
         match value {
-            NetfilterSubsystem::None => NFNL_SUBSYS_NONE,
-            NetfilterSubsystem::ULog => NFNL_SUBSYS_ULOG,
-            NetfilterSubsystem::Conntrack => NFNL_SUBSYS_CTNETLINK,
-            NetfilterSubsystem::NfTables => NFNL_SUBSYS_NFTABLES,
-            NetfilterSubsystem::Other(v) => v,
+            NfSubsystem::None => NFNL_SUBSYS_NONE,
+            NfSubsystem::ULog => NFNL_SUBSYS_ULOG,
+            NfSubsystem::Conntrack => NFNL_SUBSYS_CTNETLINK,
+            NfSubsystem::NfTables => NFNL_SUBSYS_NFTABLES,
+            NfSubsystem::Other(v) => v,
         }
     }
 }
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum NetfilterMessageInner {
-    None(ControlMessage),
-    ULog(ULogMessage),
-    Conntrack(ConntrackMessage),
+pub enum NfMessageInner {
+    None(NfControlMessage),
+    ULog(NfULogMessage),
+    Conntrack(NfConntrackMessage),
     NfTables(NfTablesMessage),
     /// A message from a subsystem unknown to this crate.
     ///
@@ -197,44 +197,38 @@ pub enum NetfilterMessageInner {
     Other(DefaultMessage),
 }
 
-impl From<ULogMessage> for NetfilterMessageInner {
-    fn from(message: ULogMessage) -> Self {
+impl From<NfULogMessage> for NfMessageInner {
+    fn from(message: NfULogMessage) -> Self {
         Self::ULog(message)
     }
 }
 
-impl From<ConntrackMessage> for NetfilterMessageInner {
-    fn from(message: ConntrackMessage) -> Self {
+impl From<NfConntrackMessage> for NfMessageInner {
+    fn from(message: NfConntrackMessage) -> Self {
         Self::Conntrack(message)
     }
 }
 
-impl From<NfTablesMessage> for NetfilterMessageInner {
+impl From<NfTablesMessage> for NfMessageInner {
     fn from(message: NfTablesMessage) -> Self {
         Self::NfTables(message)
     }
 }
 
-impl From<ControlMessage> for NetfilterMessageInner {
-    fn from(message: ControlMessage) -> Self {
+impl From<NfControlMessage> for NfMessageInner {
+    fn from(message: NfControlMessage) -> Self {
         Self::None(message)
     }
 }
 
-impl Emitable for NetfilterMessageInner {
+impl Emitable for NfMessageInner {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            NetfilterMessageInner::None(message) => message.emit_nested(out)?,
-            NetfilterMessageInner::ULog(message) => message.emit_nested(out)?,
-            NetfilterMessageInner::Conntrack(message) => {
-                message.emit_nested(out)?
-            }
-            NetfilterMessageInner::NfTables(message) => {
-                message.emit_nested(out)?
-            }
-            NetfilterMessageInner::Other(message) => {
-                message.emit_nested(out)?
-            }
+            NfMessageInner::None(message) => message.emit_nested(out)?,
+            NfMessageInner::ULog(message) => message.emit_nested(out)?,
+            NfMessageInner::Conntrack(message) => message.emit_nested(out)?,
+            NfMessageInner::NfTables(message) => message.emit_nested(out)?,
+            NfMessageInner::Other(message) => message.emit_nested(out)?,
         }
         Ok(())
     }
@@ -242,32 +236,27 @@ impl Emitable for NetfilterMessageInner {
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub struct NetfilterMessage {
-    pub header: NetfilterHeader,
-    pub inner: NetfilterMessageInner,
+pub struct NfMessage {
+    pub header: NfHeader,
+    pub inner: NfMessageInner,
 }
 
-impl NetfilterMessage {
-    pub fn new<T: Into<NetfilterMessageInner>>(
-        header: NetfilterHeader,
-        inner: T,
-    ) -> Self {
+impl NfMessage {
+    pub fn new<T: Into<NfMessageInner>>(header: NfHeader, inner: T) -> Self {
         Self {
             header,
             inner: inner.into(),
         }
     }
 
-    pub fn sub_system(&self) -> NetfilterSubsystem {
+    pub fn sub_system(&self) -> NfSubsystem {
         match &self.inner {
-            NetfilterMessageInner::None(_) => NetfilterSubsystem::None,
-            NetfilterMessageInner::ULog(_) => NetfilterSubsystem::ULog,
-            NetfilterMessageInner::Conntrack(_) => {
-                NetfilterSubsystem::Conntrack
-            }
-            NetfilterMessageInner::NfTables(_) => NetfilterSubsystem::NfTables,
-            NetfilterMessageInner::Other(message) => {
-                NetfilterSubsystem::from((message.message_type() >> 8) as u8)
+            NfMessageInner::None(_) => NfSubsystem::None,
+            NfMessageInner::ULog(_) => NfSubsystem::ULog,
+            NfMessageInner::Conntrack(_) => NfSubsystem::Conntrack,
+            NfMessageInner::NfTables(_) => NfSubsystem::NfTables,
+            NfMessageInner::Other(message) => {
+                NfSubsystem::from((message.message_type() >> 8) as u8)
             }
         }
     }
@@ -279,93 +268,83 @@ impl NetfilterMessage {
 
     fn inner_message_type(&self) -> u8 {
         match &self.inner {
-            NetfilterMessageInner::None(message) => {
-                message.message_type().into()
-            }
-            NetfilterMessageInner::ULog(message) => {
-                message.message_type().into()
-            }
-            NetfilterMessageInner::Conntrack(message) => {
-                message.message_type().into()
-            }
-            NetfilterMessageInner::NfTables(message) => {
-                message.message_type().into()
-            }
-            NetfilterMessageInner::Other(message) => {
-                message.message_type() as u8
-            }
+            NfMessageInner::None(message) => message.message_type().into(),
+            NfMessageInner::ULog(message) => message.message_type().into(),
+            NfMessageInner::Conntrack(message) => message.message_type().into(),
+            NfMessageInner::NfTables(message) => message.message_type().into(),
+            NfMessageInner::Other(message) => message.message_type() as u8,
         }
     }
 }
 
-impl ParseableParametrized<[u8], u16> for NetfilterMessage {
+impl ParseableParametrized<[u8], u16> for NfMessage {
     fn parse_with_param(
         buf: &[u8],
         message_type: u16,
     ) -> Result<Self, DecodeError> {
-        let header = NetfilterHeader::parse(buf)
-            .context("failed to parse netfilter header")?;
+        let header =
+            NfHeader::parse(buf).context("failed to parse netfilter header")?;
         let raw_message_type = message_type;
         let subsys = (raw_message_type >> 8) as u8;
         let message_type = raw_message_type as u8;
-        let inner = match NetfilterSubsystem::from(subsys) {
-            NetfilterSubsystem::None => NetfilterMessageInner::None(
-                ControlMessage::parse_with_param(
+        let inner = match NfSubsystem::from(subsys) {
+            NfSubsystem::None => NfMessageInner::None(
+                NfControlMessage::parse_with_param(
                     &buf[NETFILTER_HEADER_LEN..],
                     message_type,
                 )
                 .context("failed to parse nfnetlink control message payload")?,
             ),
-            NetfilterSubsystem::ULog => NetfilterMessageInner::ULog(
-                ULogMessage::parse_with_param(
+            NfSubsystem::ULog => NfMessageInner::ULog(
+                NfULogMessage::parse_with_param(
                     &buf[NETFILTER_HEADER_LEN..],
                     message_type,
                 )
                 .context("failed to parse nflog payload")?,
             ),
-            NetfilterSubsystem::Conntrack => NetfilterMessageInner::Conntrack(
-                ConntrackMessage::parse_with_param(
+            NfSubsystem::Conntrack => NfMessageInner::Conntrack(
+                NfConntrackMessage::parse_with_param(
                     &buf[NETFILTER_HEADER_LEN..],
                     message_type,
                 )
                 .context("failed to parse conntrack payload")?,
             ),
-            NetfilterSubsystem::NfTables => NetfilterMessageInner::NfTables(
+            NfSubsystem::NfTables => NfMessageInner::NfTables(
                 NfTablesMessage::parse_with_param(
                     &buf[NETFILTER_HEADER_LEN..],
                     message_type,
                 )
                 .context("failed to parse nftables payload")?,
             ),
-            NetfilterSubsystem::Other(_) => {
-                NetfilterMessageInner::Other(DefaultMessage::new(
+            NfSubsystem::Other(_) => {
+                NfMessageInner::Other(DefaultMessage::new(
                     raw_message_type,
                     buf[NETFILTER_HEADER_LEN..].to_vec(),
                 ))
             }
         };
-        Ok(NetfilterMessage::new(header, inner))
+        Ok(NfMessage::new(header, inner))
     }
 }
 
-impl Emitable for NetfilterMessage {
+impl Emitable for NfMessage {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         self.header.emit_nested(out)?;
         self.inner.emit_nested(out)
     }
 }
 
-impl NetlinkMessagePayload for NetfilterMessage {
+impl NetlinkMessagePayload for NfMessage {
     fn message_type(&self) -> u16 {
         self.message_type()
     }
 }
 
-impl NetlinkDeserializable for NetfilterMessage {
+impl NetlinkDeserializable for NfMessage {
     fn deserialize(
         header: &NetlinkHeader,
         payload: &[u8],
     ) -> Result<Self, DecodeError> {
-        NetfilterMessage::parse_with_param(payload, header.message_type)
+        NfMessage::parse_with_param(payload, header.message_type)
     }
 }

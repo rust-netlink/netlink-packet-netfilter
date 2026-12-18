@@ -28,7 +28,7 @@ const NFT_REG32_15: u32 = 23;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 #[repr(u32)]
-pub enum Register {
+pub enum NfRegister {
     Verdict = NFT_REG_VERDICT,
     Reg1 = NFT_REG_1,
     Reg2 = NFT_REG_2,
@@ -53,36 +53,36 @@ pub enum Register {
     Other(u32),
 }
 
-impl From<Register> for u32 {
-    fn from(reg: Register) -> Self {
+impl From<NfRegister> for u32 {
+    fn from(reg: NfRegister) -> Self {
         match reg {
-            Register::Verdict => NFT_REG_VERDICT,
-            Register::Reg1 => NFT_REG_1,
-            Register::Reg2 => NFT_REG_2,
-            Register::Reg3 => NFT_REG_3,
-            Register::Reg4 => NFT_REG_4,
-            Register::Reg32_00 => NFT_REG32_00,
-            Register::Reg32_01 => NFT_REG32_01,
-            Register::Reg32_02 => NFT_REG32_02,
-            Register::Reg32_03 => NFT_REG32_03,
-            Register::Reg32_04 => NFT_REG32_04,
-            Register::Reg32_05 => NFT_REG32_05,
-            Register::Reg32_06 => NFT_REG32_06,
-            Register::Reg32_07 => NFT_REG32_07,
-            Register::Reg32_08 => NFT_REG32_08,
-            Register::Reg32_09 => NFT_REG32_09,
-            Register::Reg32_10 => NFT_REG32_10,
-            Register::Reg32_11 => NFT_REG32_11,
-            Register::Reg32_12 => NFT_REG32_12,
-            Register::Reg32_13 => NFT_REG32_13,
-            Register::Reg32_14 => NFT_REG32_14,
-            Register::Reg32_15 => NFT_REG32_15,
-            Register::Other(val) => val,
+            NfRegister::Verdict => NFT_REG_VERDICT,
+            NfRegister::Reg1 => NFT_REG_1,
+            NfRegister::Reg2 => NFT_REG_2,
+            NfRegister::Reg3 => NFT_REG_3,
+            NfRegister::Reg4 => NFT_REG_4,
+            NfRegister::Reg32_00 => NFT_REG32_00,
+            NfRegister::Reg32_01 => NFT_REG32_01,
+            NfRegister::Reg32_02 => NFT_REG32_02,
+            NfRegister::Reg32_03 => NFT_REG32_03,
+            NfRegister::Reg32_04 => NFT_REG32_04,
+            NfRegister::Reg32_05 => NFT_REG32_05,
+            NfRegister::Reg32_06 => NFT_REG32_06,
+            NfRegister::Reg32_07 => NFT_REG32_07,
+            NfRegister::Reg32_08 => NFT_REG32_08,
+            NfRegister::Reg32_09 => NFT_REG32_09,
+            NfRegister::Reg32_10 => NFT_REG32_10,
+            NfRegister::Reg32_11 => NFT_REG32_11,
+            NfRegister::Reg32_12 => NFT_REG32_12,
+            NfRegister::Reg32_13 => NFT_REG32_13,
+            NfRegister::Reg32_14 => NFT_REG32_14,
+            NfRegister::Reg32_15 => NFT_REG32_15,
+            NfRegister::Other(val) => val,
         }
     }
 }
 
-impl From<u32> for Register {
+impl From<u32> for NfRegister {
     fn from(val: u32) -> Self {
         match val {
             NFT_REG_VERDICT => Self::Verdict,

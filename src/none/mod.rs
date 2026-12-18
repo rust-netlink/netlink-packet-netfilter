@@ -2,4 +2,4 @@
 
 mod message;
 
-pub use self::message::ControlMessage;
+pub use self::message::NfControlMessage;

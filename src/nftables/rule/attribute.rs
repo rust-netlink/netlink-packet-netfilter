@@ -9,7 +9,7 @@ use netlink_packet_core::{
 };
 
 use crate::nftables::attributes::{
-    list::VecListAttribute, ExpressionAttribute, ListAttribute,
+    list::VecListAttribute, NfExpressionAttribute, NfListAttribute,
 };
 use netlink_packet_core::{append_bytes, EncodeError};
 
@@ -28,7 +28,7 @@ const NFTA_RULE_CHAIN_ID: u16 = 11;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum RuleAttribute {
+pub enum NfRuleAttribute {
     Unspecified,
     /// Name of the table containing the rule.
     Table(String),
@@ -37,7 +37,7 @@ pub enum RuleAttribute {
     /// Numeric handle of the rule.
     Handle(u64),
     /// List of expressions in the rule.
-    Expressions(Vec<ListAttribute<ExpressionAttribute>>),
+    Expressions(Vec<NfListAttribute<NfExpressionAttribute>>),
     /// Compatibility specifications of the rule.
     Compat(Vec<DefaultNla>),
     /// Numeric handle of the previous rule.
@@ -50,12 +50,12 @@ pub enum RuleAttribute {
     PositionId(u32),
     /// Add the rule to chain by ID.
     ///
-    /// Alternative to [RuleAttribute::Chain].
+    /// Alternative to [NfRuleAttribute::Chain].
     ChainId(u32),
     Other(DefaultNla),
 }
 
-impl Nla for RuleAttribute {
+impl Nla for NfRuleAttribute {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspecified => NFTA_RULE_UNSPEC,
@@ -100,7 +100,7 @@ impl Nla for RuleAttribute {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for RuleAttribute {
+impl<'a> Parseable<NlaBuffer<'a>> for NfRuleAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {

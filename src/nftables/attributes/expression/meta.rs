@@ -7,7 +7,7 @@ use netlink_packet_core::{
     Nla, NlaBuffer, Parseable,
 };
 
-use crate::nftables::attributes::expression::Register;
+use crate::nftables::attributes::expression::NfRegister;
 use netlink_packet_core::EncodeError;
 
 // SPDX-License-Identifier: MIT
@@ -53,7 +53,7 @@ const NFT_META_BRI_IIFHWADDR: u32 = 37;
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 #[non_exhaustive]
-pub enum MetaKey {
+pub enum NfMetaKey {
     Length,
     EtherTypeProtocol,
     Priority,
@@ -109,92 +109,92 @@ pub enum MetaKey {
     Other(u32),
 }
 
-impl From<MetaKey> for u32 {
-    fn from(key: MetaKey) -> Self {
+impl From<NfMetaKey> for u32 {
+    fn from(key: NfMetaKey) -> Self {
         match key {
-            MetaKey::Length => NFT_META_LEN,
-            MetaKey::EtherTypeProtocol => NFT_META_PROTOCOL,
-            MetaKey::Priority => NFT_META_PRIORITY,
-            MetaKey::Mark => NFT_META_MARK,
-            MetaKey::Iif => NFT_META_IIF,
-            MetaKey::Oif => NFT_META_OIF,
-            MetaKey::Iifname => NFT_META_IIFNAME,
-            MetaKey::Oifname => NFT_META_OIFNAME,
-            MetaKey::Iftype => NFT_META_IFTYPE,
-            MetaKey::Oiftype => NFT_META_OIFTYPE,
-            MetaKey::SocketUserId => NFT_META_SKUID,
-            MetaKey::SocketGroupId => NFT_META_SKGID,
-            MetaKey::NftraceBit => NFT_META_NFTRACE,
-            MetaKey::Rtclassid => NFT_META_RTCLASSID,
-            MetaKey::Secmark => NFT_META_SECMARK,
-            MetaKey::Nfproto => NFT_META_NFPROTO,
-            MetaKey::L4Proto => NFT_META_L4PROTO,
-            MetaKey::BriIifname => NFT_META_BRI_IIFNAME,
-            MetaKey::BriOifname => NFT_META_BRI_OIFNAME,
-            MetaKey::PacketType => NFT_META_PKTTYPE,
-            MetaKey::Cpu => NFT_META_CPU,
-            MetaKey::Iifgroup => NFT_META_IIFGROUP,
-            MetaKey::Oifgroup => NFT_META_OIFGROUP,
-            MetaKey::Cgroup => NFT_META_CGROUP,
-            MetaKey::PseudoRandom => NFT_META_PRANDOM,
-            MetaKey::Secpath => NFT_META_SECPATH,
-            MetaKey::Iifkind => NFT_META_IIFKIND,
-            MetaKey::Oifkind => NFT_META_OIFKIND,
-            MetaKey::BriIifpvid => NFT_META_BRI_IIFPVID,
-            MetaKey::BriIifvproto => NFT_META_BRI_IIFVPROTO,
-            MetaKey::TimeNs => NFT_META_TIME_NS,
-            MetaKey::TimeDay => NFT_META_TIME_DAY,
-            MetaKey::TimeHour => NFT_META_TIME_HOUR,
-            MetaKey::Sdif => NFT_META_SDIF,
-            MetaKey::Sdifname => NFT_META_SDIFNAME,
-            MetaKey::BriBroute => NFT_META_BRI_BROUTE,
-            MetaKey::BriIifhwaddr => NFT_META_BRI_IIFHWADDR,
-            MetaKey::Other(key_num) => key_num,
+            NfMetaKey::Length => NFT_META_LEN,
+            NfMetaKey::EtherTypeProtocol => NFT_META_PROTOCOL,
+            NfMetaKey::Priority => NFT_META_PRIORITY,
+            NfMetaKey::Mark => NFT_META_MARK,
+            NfMetaKey::Iif => NFT_META_IIF,
+            NfMetaKey::Oif => NFT_META_OIF,
+            NfMetaKey::Iifname => NFT_META_IIFNAME,
+            NfMetaKey::Oifname => NFT_META_OIFNAME,
+            NfMetaKey::Iftype => NFT_META_IFTYPE,
+            NfMetaKey::Oiftype => NFT_META_OIFTYPE,
+            NfMetaKey::SocketUserId => NFT_META_SKUID,
+            NfMetaKey::SocketGroupId => NFT_META_SKGID,
+            NfMetaKey::NftraceBit => NFT_META_NFTRACE,
+            NfMetaKey::Rtclassid => NFT_META_RTCLASSID,
+            NfMetaKey::Secmark => NFT_META_SECMARK,
+            NfMetaKey::Nfproto => NFT_META_NFPROTO,
+            NfMetaKey::L4Proto => NFT_META_L4PROTO,
+            NfMetaKey::BriIifname => NFT_META_BRI_IIFNAME,
+            NfMetaKey::BriOifname => NFT_META_BRI_OIFNAME,
+            NfMetaKey::PacketType => NFT_META_PKTTYPE,
+            NfMetaKey::Cpu => NFT_META_CPU,
+            NfMetaKey::Iifgroup => NFT_META_IIFGROUP,
+            NfMetaKey::Oifgroup => NFT_META_OIFGROUP,
+            NfMetaKey::Cgroup => NFT_META_CGROUP,
+            NfMetaKey::PseudoRandom => NFT_META_PRANDOM,
+            NfMetaKey::Secpath => NFT_META_SECPATH,
+            NfMetaKey::Iifkind => NFT_META_IIFKIND,
+            NfMetaKey::Oifkind => NFT_META_OIFKIND,
+            NfMetaKey::BriIifpvid => NFT_META_BRI_IIFPVID,
+            NfMetaKey::BriIifvproto => NFT_META_BRI_IIFVPROTO,
+            NfMetaKey::TimeNs => NFT_META_TIME_NS,
+            NfMetaKey::TimeDay => NFT_META_TIME_DAY,
+            NfMetaKey::TimeHour => NFT_META_TIME_HOUR,
+            NfMetaKey::Sdif => NFT_META_SDIF,
+            NfMetaKey::Sdifname => NFT_META_SDIFNAME,
+            NfMetaKey::BriBroute => NFT_META_BRI_BROUTE,
+            NfMetaKey::BriIifhwaddr => NFT_META_BRI_IIFHWADDR,
+            NfMetaKey::Other(key_num) => key_num,
         }
     }
 }
 
-impl From<u32> for MetaKey {
+impl From<u32> for NfMetaKey {
     fn from(key_num: u32) -> Self {
         match key_num {
-            NFT_META_LEN => MetaKey::Length,
-            NFT_META_PROTOCOL => MetaKey::EtherTypeProtocol,
-            NFT_META_PRIORITY => MetaKey::Priority,
-            NFT_META_MARK => MetaKey::Mark,
-            NFT_META_IIF => MetaKey::Iif,
-            NFT_META_OIF => MetaKey::Oif,
-            NFT_META_IIFNAME => MetaKey::Iifname,
-            NFT_META_OIFNAME => MetaKey::Oifname,
-            NFT_META_IFTYPE => MetaKey::Iftype,
-            NFT_META_OIFTYPE => MetaKey::Oiftype,
-            NFT_META_SKUID => MetaKey::SocketUserId,
-            NFT_META_SKGID => MetaKey::SocketGroupId,
-            NFT_META_NFTRACE => MetaKey::NftraceBit,
-            NFT_META_RTCLASSID => MetaKey::Rtclassid,
-            NFT_META_SECMARK => MetaKey::Secmark,
-            NFT_META_NFPROTO => MetaKey::Nfproto,
-            NFT_META_L4PROTO => MetaKey::L4Proto,
-            NFT_META_BRI_IIFNAME => MetaKey::BriIifname,
-            NFT_META_BRI_OIFNAME => MetaKey::BriOifname,
-            NFT_META_PKTTYPE => MetaKey::PacketType,
-            NFT_META_CPU => MetaKey::Cpu,
-            NFT_META_IIFGROUP => MetaKey::Iifgroup,
-            NFT_META_OIFGROUP => MetaKey::Oifgroup,
-            NFT_META_CGROUP => MetaKey::Cgroup,
-            NFT_META_PRANDOM => MetaKey::PseudoRandom,
-            NFT_META_SECPATH => MetaKey::Secpath,
-            NFT_META_IIFKIND => MetaKey::Iifkind,
-            NFT_META_OIFKIND => MetaKey::Oifkind,
-            NFT_META_BRI_IIFPVID => MetaKey::BriIifpvid,
-            NFT_META_BRI_IIFVPROTO => MetaKey::BriIifvproto,
-            NFT_META_TIME_NS => MetaKey::TimeNs,
-            NFT_META_TIME_DAY => MetaKey::TimeDay,
-            NFT_META_TIME_HOUR => MetaKey::TimeHour,
-            NFT_META_SDIF => MetaKey::Sdif,
-            NFT_META_SDIFNAME => MetaKey::Sdifname,
-            NFT_META_BRI_BROUTE => MetaKey::BriBroute,
-            NFT_META_BRI_IIFHWADDR => MetaKey::BriIifhwaddr,
-            key_num => MetaKey::Other(key_num),
+            NFT_META_LEN => NfMetaKey::Length,
+            NFT_META_PROTOCOL => NfMetaKey::EtherTypeProtocol,
+            NFT_META_PRIORITY => NfMetaKey::Priority,
+            NFT_META_MARK => NfMetaKey::Mark,
+            NFT_META_IIF => NfMetaKey::Iif,
+            NFT_META_OIF => NfMetaKey::Oif,
+            NFT_META_IIFNAME => NfMetaKey::Iifname,
+            NFT_META_OIFNAME => NfMetaKey::Oifname,
+            NFT_META_IFTYPE => NfMetaKey::Iftype,
+            NFT_META_OIFTYPE => NfMetaKey::Oiftype,
+            NFT_META_SKUID => NfMetaKey::SocketUserId,
+            NFT_META_SKGID => NfMetaKey::SocketGroupId,
+            NFT_META_NFTRACE => NfMetaKey::NftraceBit,
+            NFT_META_RTCLASSID => NfMetaKey::Rtclassid,
+            NFT_META_SECMARK => NfMetaKey::Secmark,
+            NFT_META_NFPROTO => NfMetaKey::Nfproto,
+            NFT_META_L4PROTO => NfMetaKey::L4Proto,
+            NFT_META_BRI_IIFNAME => NfMetaKey::BriIifname,
+            NFT_META_BRI_OIFNAME => NfMetaKey::BriOifname,
+            NFT_META_PKTTYPE => NfMetaKey::PacketType,
+            NFT_META_CPU => NfMetaKey::Cpu,
+            NFT_META_IIFGROUP => NfMetaKey::Iifgroup,
+            NFT_META_OIFGROUP => NfMetaKey::Oifgroup,
+            NFT_META_CGROUP => NfMetaKey::Cgroup,
+            NFT_META_PRANDOM => NfMetaKey::PseudoRandom,
+            NFT_META_SECPATH => NfMetaKey::Secpath,
+            NFT_META_IIFKIND => NfMetaKey::Iifkind,
+            NFT_META_OIFKIND => NfMetaKey::Oifkind,
+            NFT_META_BRI_IIFPVID => NfMetaKey::BriIifpvid,
+            NFT_META_BRI_IIFVPROTO => NfMetaKey::BriIifvproto,
+            NFT_META_TIME_NS => NfMetaKey::TimeNs,
+            NFT_META_TIME_DAY => NfMetaKey::TimeDay,
+            NFT_META_TIME_HOUR => NfMetaKey::TimeHour,
+            NFT_META_SDIF => NfMetaKey::Sdif,
+            NFT_META_SDIFNAME => NfMetaKey::Sdifname,
+            NFT_META_BRI_BROUTE => NfMetaKey::BriBroute,
+            NFT_META_BRI_IIFHWADDR => NfMetaKey::BriIifhwaddr,
+            key_num => NfMetaKey::Other(key_num),
         }
     }
 }
@@ -206,15 +206,15 @@ const NFTA_META_SREG: u16 = 3;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
-pub enum Meta {
+pub enum NfMeta {
     Unspecified,
-    DestinationRegister(Register),
-    Key(MetaKey),
-    SourceRegister(Register),
+    DestinationRegister(NfRegister),
+    Key(NfMetaKey),
+    SourceRegister(NfRegister),
     Other(DefaultNla),
 }
 
-impl Nla for Meta {
+impl Nla for NfMeta {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspecified => NFTA_META_UNSPEC,
@@ -238,7 +238,7 @@ impl Nla for Meta {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for Meta {
+impl<'a> Parseable<NlaBuffer<'a>> for NfMeta {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {

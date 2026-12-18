@@ -6,8 +6,7 @@ use netlink_packet_core::{
     NLM_F_REQUEST,
 };
 use netlink_packet_netfilter::{
-    conntrack::ConntrackMessage, NetfilterHeader, NetfilterMessage,
-    NetfilterProtoFamily,
+    conntrack::NfConntrackMessage, NfHeader, NfMessage, NfProtoFamily,
 };
 use netlink_sys::{Socket, SocketAddr};
 
@@ -20,9 +19,9 @@ fn main() {
     nl_hdr.flags = NLM_F_REQUEST | NLM_F_DUMP;
     let packet = NetlinkMessage::new(
         nl_hdr,
-        NetlinkPayload::from(NetfilterMessage::new(
-            NetfilterHeader::new(NetfilterProtoFamily::Ipv4, 0, 0),
-            ConntrackMessage::Get(vec![]),
+        NetlinkPayload::from(NfMessage::new(
+            NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
+            NfConntrackMessage::Get(vec![]),
         )),
     );
 
@@ -43,7 +42,7 @@ fn main() {
         loop {
             let bytes = &receive_buffer[offset..];
             let rx_packet =
-                <NetlinkMessage<NetfilterMessage>>::deserialize(bytes).unwrap();
+                <NetlinkMessage<NfMessage>>::deserialize(bytes).unwrap();
             println!("<<< {rx_packet:?}");
 
             if matches!(rx_packet.payload, NetlinkPayload::Done(_)) {

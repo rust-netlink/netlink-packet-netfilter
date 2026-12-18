@@ -9,22 +9,23 @@ use netlink_packet_core::{
 };
 
 use crate::nftables::{
-    Bitwise, ChainAttribute, ChainMessage, ChecksumFlags, Cmp, DataAttribute,
-    ExpressionAttribute, Expressions, GenAttribute, GenMessage, Hook,
-    Immediate, InetHookNumber, ListAttribute, Lookup, Meta, MetaKey,
-    NfTablesMessage, Operator, Payload, Register, RuleAttribute, RuleMessage,
-    SetAttribute, SetElementAttribute, SetElementList, SetElementMessage,
-    SetFlags, SetMessage, TableAttribute, TableFlags, TableMessage, Verdict,
-    VerdictAttribute,
+    NfBitwise, NfChainAttribute, NfChainMessage, NfChecksumFlags, NfCmp,
+    NfDataAttribute, NfExpressionAttribute, NfExpressions, NfGenAttribute,
+    NfGenMessage, NfHook, NfImmediate, NfInetHookNumber, NfListAttribute,
+    NfLookup, NfMeta, NfMetaKey, NfOperator, NfPayload, NfRegister,
+    NfRuleAttribute, NfRuleMessage, NfSetAttribute, NfSetElementAttribute,
+    NfSetElementList, NfSetElementMessage, NfSetFlags, NfSetMessage,
+    NfTableAttribute, NfTableFlags, NfTableMessage, NfTablesMessage, NfVerdict,
+    NfVerdictAttribute,
 };
 
 const NFNL_SUBSYS_NFTABLES: u8 = libc::NFNL_SUBSYS_NFTABLES as u8;
-use crate::none::ControlMessage;
-use crate::{NetfilterHeader, NetfilterMessage, NetfilterProtoFamily};
+use crate::none::NfControlMessage;
+use crate::{NfHeader, NfMessage, NfProtoFamily};
 
 const IPV6_TYPE_NFT: u32 = 0x08;
 
-fn __test(mut msg: NetlinkMessage<NetfilterMessage>, raw: Vec<u8>) {
+fn __test(mut msg: NetlinkMessage<NfMessage>, raw: Vec<u8>) {
     let mut buffer = Vec::new();
     msg.emit(&mut buffer).unwrap();
 
@@ -48,9 +49,9 @@ fn test_nft_list_ruleset() {
         0x14, 0x00, 0x00, 0x00, 0x10, 0x0a, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     ];
-    let get_gen = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Unspec, 0, 0),
-        NfTablesMessage::GetGen(GenMessage { attributes: vec![] }),
+    let get_gen = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Unspec, 0, 0),
+        NfTablesMessage::GetGen(NfGenMessage { attributes: vec![] }),
     ));
     msgs.push((raw_get_gen, get_gen));
 
@@ -58,9 +59,9 @@ fn test_nft_list_ruleset() {
         0x14, 0x00, 0x00, 0x00, 0x01, 0x0a, 0x01, 0x03, 0x00, 0x00, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     ];
-    let mut get_table = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Unspec, 0, 0),
-        NfTablesMessage::GetTable(TableMessage { attributes: vec![] }),
+    let mut get_table = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Unspec, 0, 0),
+        NfTablesMessage::GetTable(NfTableMessage { attributes: vec![] }),
     ));
     get_table.header.flags = NLM_F_ROOT | NLM_F_MATCH;
     msgs.push((raw_get_table, get_table));
@@ -69,9 +70,9 @@ fn test_nft_list_ruleset() {
         0x14, 0x00, 0x00, 0x00, 0x04, 0x0a, 0x01, 0x03, 0x00, 0x00, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     ];
-    let mut get_chain = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Unspec, 0, 0),
-        NfTablesMessage::GetChain(ChainMessage { attributes: vec![] }),
+    let mut get_chain = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Unspec, 0, 0),
+        NfTablesMessage::GetChain(NfChainMessage { attributes: vec![] }),
     ));
     get_chain.header.flags = NLM_F_ROOT | NLM_F_MATCH;
     msgs.push((raw_get_chain, get_chain));
@@ -80,9 +81,9 @@ fn test_nft_list_ruleset() {
         0x14, 0x00, 0x00, 0x00, 0x0a, 0x0a, 0x01, 0x03, 0x00, 0x00, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     ];
-    let mut get_set = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Unspec, 0, 0),
-        NfTablesMessage::GetSet(SetMessage { attributes: vec![] }),
+    let mut get_set = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Unspec, 0, 0),
+        NfTablesMessage::GetSet(NfSetMessage { attributes: vec![] }),
     ));
     get_set.header.flags = NLM_F_ROOT | NLM_F_MATCH;
     msgs.push((raw_get_set, get_set));
@@ -92,8 +93,8 @@ fn test_nft_list_ruleset() {
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     ];
 
-    let mut get_obj = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Unspec, 0, 0),
+    let mut get_obj = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Unspec, 0, 0),
         NfTablesMessage::GetObject(vec![]),
     ));
     get_obj.header.flags = NLM_F_ROOT | NLM_F_MATCH;
@@ -103,8 +104,8 @@ fn test_nft_list_ruleset() {
         0x14, 0x00, 0x00, 0x00, 0x17, 0x0a, 0x01, 0x03, 0x00, 0x00, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     ];
-    let mut get_flow_table = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Unspec, 0, 0),
+    let mut get_flow_table = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Unspec, 0, 0),
         NfTablesMessage::GetFlowTable(vec![]),
     ));
     get_flow_table.header.flags = NLM_F_ROOT | NLM_F_MATCH;
@@ -123,13 +124,13 @@ fn test_nft_list_ruleset() {
         0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x34, 0xf2,
         0x08, 0x00, 0x03, 0x00, 0x6e, 0x66, 0x74, 0x00,
     ];
-    let mut new_gen = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Unspec, 0, 1),
-        NfTablesMessage::NewGen(GenMessage {
+    let mut new_gen = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Unspec, 0, 1),
+        NfTablesMessage::NewGen(NfGenMessage {
             attributes: vec![
-                GenAttribute::Id(1),
-                GenAttribute::ProcPid(0x34f2),
-                GenAttribute::ProcName("nft".to_string()),
+                NfGenAttribute::Id(1),
+                NfGenAttribute::ProcPid(0x34f2),
+                NfGenAttribute::ProcName("nft".to_string()),
             ],
         }),
     ));
@@ -169,13 +170,9 @@ fn test_nft_load_examle_file() {
         0x14, 0x00, 0x00, 0x00, 0x10, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0a,
     ];
-    let batch_begin = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(
-            NetfilterProtoFamily::Unspec,
-            0,
-            NFNL_SUBSYS_NFTABLES as _,
-        ),
-        ControlMessage::BatchBegin,
+    let batch_begin = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Unspec, 0, NFNL_SUBSYS_NFTABLES as _),
+        NfControlMessage::BatchBegin,
     ));
     msgs.push((raw_batch_begin, batch_begin));
 
@@ -187,13 +184,13 @@ fn test_nft_load_examle_file() {
         0x01, 0x04, 0x01, 0x01, 0x06, 0x00, 0x02, 0x08, 0x00, 0x00, 0x00, 0x00,
         0x69, 0xa4, 0x96, 0x94,
     ];
-    let new_table = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Ipv6, 0, 0),
-        NfTablesMessage::NewTable(TableMessage {
+    let new_table = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv6, 0, 0),
+        NfTablesMessage::NewTable(NfTableMessage {
             attributes: vec![
-                TableAttribute::Name("foo_table".to_string()),
-                TableAttribute::Flags(TableFlags::default()),
-                TableAttribute::UserData(vec![
+                NfTableAttribute::Name("foo_table".to_string()),
+                NfTableAttribute::Flags(NfTableFlags::default()),
+                NfTableAttribute::UserData(vec![
                     0x1, 0x4, 0x1, 0x1, 0x6, 0x0, 0x2, 0x8, 0x0, 0x0, 0x0, 0x0,
                     0x69, 0xa4, 0x96, 0x94,
                 ]),
@@ -212,17 +209,17 @@ fn test_nft_load_examle_file() {
         0x08, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x02, 0x00,
         0xff, 0xff, 0xfe, 0xd4,
     ];
-    let mut hookin_chain = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Ipv6, 0, 0),
-        NfTablesMessage::NewChain(ChainMessage {
+    let mut hookin_chain = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv6, 0, 0),
+        NfTablesMessage::NewChain(NfChainMessage {
             attributes: vec![
-                ChainAttribute::Table("foo_table".to_string()),
-                ChainAttribute::Name("hookin".to_string()),
-                ChainAttribute::Policy(1), // accept
-                ChainAttribute::Type("filter".to_string()),
-                ChainAttribute::Hook(vec![
-                    Hook::Number(InetHookNumber::PreRouting.into()),
-                    Hook::Priority(-300 as _),
+                NfChainAttribute::Table("foo_table".to_string()),
+                NfChainAttribute::Name("hookin".to_string()),
+                NfChainAttribute::Policy(1), // accept
+                NfChainAttribute::Type("filter".to_string()),
+                NfChainAttribute::Hook(vec![
+                    NfHook::Number(NfInetHookNumber::PreRouting.into()),
+                    NfHook::Priority(-300 as _),
                 ]),
             ],
         }),
@@ -236,12 +233,12 @@ fn test_nft_load_examle_file() {
         0x66, 0x6f, 0x6f, 0x5f, 0x74, 0x61, 0x62, 0x6c, 0x65, 0x00, 0x00, 0x00,
         0x0c, 0x00, 0x03, 0x00, 0x66, 0x6f, 0x72, 0x77, 0x61, 0x72, 0x64, 0x00,
     ];
-    let mut forward_chain = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Ipv6, 0, 0),
-        NfTablesMessage::NewChain(ChainMessage {
+    let mut forward_chain = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv6, 0, 0),
+        NfTablesMessage::NewChain(NfChainMessage {
             attributes: vec![
-                ChainAttribute::Table("foo_table".to_string()),
-                ChainAttribute::Name("forward".to_string()),
+                NfChainAttribute::Table("foo_table".to_string()),
+                NfChainAttribute::Name("forward".to_string()),
             ],
         }),
     ));
@@ -262,19 +259,19 @@ fn test_nft_load_examle_file() {
         0x01, 0x00, 0x04, 0x08, 0x00, 0x04, 0x04, 0x00, 0x00, 0x00, 0x01, 0x00,
         0x06, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     ];
-    let mut bar_map = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Ipv6, 0, 0),
-        NfTablesMessage::NewSet(SetMessage {
+    let mut bar_map = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv6, 0, 0),
+        NfTablesMessage::NewSet(NfSetMessage {
             attributes: vec![
-                SetAttribute::Table("foo_table".to_string()),
-                SetAttribute::Name("bar_map".to_string()),
-                SetAttribute::Flags(SetFlags::Map),
-                SetAttribute::KeyType(IPV6_TYPE_NFT),
-                SetAttribute::KeyLen(size_of::<Ipv6Addr>() as _),
-                SetAttribute::DataType(IPV6_TYPE_NFT),
-                SetAttribute::DataLen(size_of::<Ipv6Addr>() as _),
-                SetAttribute::Id(1),
-                SetAttribute::UserData(vec![
+                NfSetAttribute::Table("foo_table".to_string()),
+                NfSetAttribute::Name("bar_map".to_string()),
+                NfSetAttribute::Flags(NfSetFlags::Map),
+                NfSetAttribute::KeyType(IPV6_TYPE_NFT),
+                NfSetAttribute::KeyLen(size_of::<Ipv6Addr>() as _),
+                NfSetAttribute::DataType(IPV6_TYPE_NFT),
+                NfSetAttribute::DataLen(size_of::<Ipv6Addr>() as _),
+                NfSetAttribute::Id(1),
+                NfSetAttribute::UserData(vec![
                     0x0, 0x4, 0x2, 0x0, 0x0, 0x0, 0x1, 0x4, 0x2, 0x0, 0x0, 0x0,
                     0x3, 0x8, 0x0, 0x4, 0x4, 0x0, 0x0, 0x0, 0x1, 0x0, 0x4, 0x8,
                     0x0, 0x4, 0x4, 0x0, 0x0, 0x0, 0x1, 0x0, 0x6, 0x4, 0x0, 0x0,
@@ -307,33 +304,33 @@ fn test_nft_load_examle_file() {
         0xff, 0xff, 0xff, 0xfc, 0x0c, 0x00, 0x02, 0x00, 0x66, 0x6f, 0x72, 0x77,
         0x61, 0x72, 0x64, 0x00,
     ];
-    let mut hookin_rule = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Ipv6, 0, 0),
-        NfTablesMessage::NewRule(RuleMessage {
+    let mut hookin_rule = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv6, 0, 0),
+        NfTablesMessage::NewRule(NfRuleMessage {
             attributes: vec![
-                RuleAttribute::Table("foo_table".to_string()),
-                RuleAttribute::Chain("hookin".to_string()),
-                RuleAttribute::Expressions(vec![
-                    Expressions::Payload(vec![
-                        Payload::DestinationRegister(Register::Reg1),
-                        Payload::Base(1), // Start at IPv6 header
-                        Payload::Offset(24), // Start of dest-addr
-                        Payload::Len(4),  // first 4 bytes (/32 subnet)
+                NfRuleAttribute::Table("foo_table".to_string()),
+                NfRuleAttribute::Chain("hookin".to_string()),
+                NfRuleAttribute::Expressions(vec![
+                    NfExpressions::Payload(vec![
+                        NfPayload::DestinationRegister(NfRegister::Reg1),
+                        NfPayload::Base(1), // Start at IPv6 header
+                        NfPayload::Offset(24), // Start of dest-addr
+                        NfPayload::Len(4),  // first 4 bytes (/32 subnet)
                     ])
                     .into(),
-                    Expressions::Cmp(vec![
-                        Cmp::SourceRegister(Register::Reg1),
-                        Cmp::Op(Operator::Equal),
-                        Cmp::Data(DataAttribute::Value(vec![
+                    NfExpressions::Cmp(vec![
+                        NfCmp::SourceRegister(NfRegister::Reg1),
+                        NfCmp::Op(NfOperator::Equal),
+                        NfCmp::Data(NfDataAttribute::Value(vec![
                             0x20, 0x1, 0xd, 0xb8, // 2001:db8::
                         ])),
                     ])
                     .into(),
-                    Expressions::Immediate(vec![
-                        Immediate::DestinationRegister(Register::Verdict),
-                        Immediate::Data(DataAttribute::Verdict(vec![
-                            VerdictAttribute::Code(Verdict::Goto),
-                            VerdictAttribute::Chain("forward".to_string()),
+                    NfExpressions::Immediate(vec![
+                        NfImmediate::DestinationRegister(NfRegister::Verdict),
+                        NfImmediate::Data(NfDataAttribute::Verdict(vec![
+                            NfVerdictAttribute::Code(NfVerdict::Goto),
+                            NfVerdictAttribute::Chain("forward".to_string()),
                         ])),
                     ])
                     .into(),
@@ -380,35 +377,35 @@ fn test_nft_load_examle_file() {
         0x08, 0x00, 0x01, 0x00, 0xff, 0xff, 0xff, 0xfc, 0x0c, 0x00, 0x02, 0x00,
         0x66, 0x6f, 0x72, 0x77, 0x61, 0x72, 0x64, 0x00,
     ];
-    let mut hookin_rule2 = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Ipv6, 0, 0),
-        NfTablesMessage::NewRule(RuleMessage {
+    let mut hookin_rule2 = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv6, 0, 0),
+        NfTablesMessage::NewRule(NfRuleMessage {
             attributes: vec![
-                RuleAttribute::Table("foo_table".to_string()),
-                RuleAttribute::Chain("hookin".to_string()),
-                RuleAttribute::Expressions(vec![
-                    Expressions::Payload(vec![
-                        Payload::DestinationRegister(Register::Reg1),
-                        Payload::Base(1), // Start at IPv6 header
-                        Payload::Offset(24), // Start of dest-addr
-                        Payload::Len(size_of::<Ipv6Addr>() as _),
+                NfRuleAttribute::Table("foo_table".to_string()),
+                NfRuleAttribute::Chain("hookin".to_string()),
+                NfRuleAttribute::Expressions(vec![
+                    NfExpressions::Payload(vec![
+                        NfPayload::DestinationRegister(NfRegister::Reg1),
+                        NfPayload::Base(1), // Start at IPv6 header
+                        NfPayload::Offset(24), // Start of dest-addr
+                        NfPayload::Len(size_of::<Ipv6Addr>() as _),
                     ])
                     .into(),
-                    Expressions::Bitwise(vec![
-                        Bitwise::SourceRegister(Register::Reg1),
-                        Bitwise::DestinationRegister(Register::Reg1),
-                        Bitwise::Length(16),
-                        Bitwise::Mask(DataAttribute::Value(vec![
+                    NfExpressions::Bitwise(vec![
+                        NfBitwise::SourceRegister(NfRegister::Reg1),
+                        NfBitwise::DestinationRegister(NfRegister::Reg1),
+                        NfBitwise::Length(16),
+                        NfBitwise::Mask(NfDataAttribute::Value(vec![
                             0xff, 0xff, 0xf0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
                             0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, // /20
                         ])),
-                        Bitwise::Xor(DataAttribute::Value(vec![0; 16])),
+                        NfBitwise::Xor(NfDataAttribute::Value(vec![0; 16])),
                     ])
                     .into(),
-                    Expressions::Cmp(vec![
-                        Cmp::SourceRegister(Register::Reg1),
-                        Cmp::Op(Operator::Equal),
-                        Cmp::Data(DataAttribute::Value(
+                    NfExpressions::Cmp(vec![
+                        NfCmp::SourceRegister(NfRegister::Reg1),
+                        NfCmp::Op(NfOperator::Equal),
+                        NfCmp::Data(NfDataAttribute::Value(
                             Ipv6Addr::from_str("3fff::")
                                 .unwrap()
                                 .octets()
@@ -416,22 +413,22 @@ fn test_nft_load_examle_file() {
                         )),
                     ])
                     .into(),
-                    Expressions::Meta(vec![
-                        Meta::Key(MetaKey::L4Proto),
-                        Meta::DestinationRegister(Register::Reg1),
+                    NfExpressions::Meta(vec![
+                        NfMeta::Key(NfMetaKey::L4Proto),
+                        NfMeta::DestinationRegister(NfRegister::Reg1),
                     ])
                     .into(),
-                    Expressions::Cmp(vec![
-                        Cmp::SourceRegister(Register::Reg1),
-                        Cmp::Op(Operator::NotEqual),
-                        Cmp::Data(DataAttribute::Value(vec![0x3a])),
+                    NfExpressions::Cmp(vec![
+                        NfCmp::SourceRegister(NfRegister::Reg1),
+                        NfCmp::Op(NfOperator::NotEqual),
+                        NfCmp::Data(NfDataAttribute::Value(vec![0x3a])),
                     ])
                     .into(),
-                    Expressions::Immediate(vec![
-                        Immediate::DestinationRegister(Register::Verdict),
-                        Immediate::Data(DataAttribute::Verdict(vec![
-                            VerdictAttribute::Code(Verdict::Goto),
-                            VerdictAttribute::Chain("forward".to_string()),
+                    NfExpressions::Immediate(vec![
+                        NfImmediate::DestinationRegister(NfRegister::Verdict),
+                        NfImmediate::Data(NfDataAttribute::Verdict(vec![
+                            NfVerdictAttribute::Code(NfVerdict::Goto),
+                            NfVerdictAttribute::Chain("forward".to_string()),
                         ])),
                     ])
                     .into(),
@@ -465,43 +462,41 @@ fn test_nft_load_examle_file() {
         0x00, 0x00, 0x00, 0x01, 0x10, 0x00, 0x01, 0x80, 0x0c, 0x00, 0x01, 0x00,
         0x6e, 0x6f, 0x74, 0x72, 0x61, 0x63, 0x6b, 0x00,
     ];
-    let mut forward_rule = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Ipv6, 0, 0),
-        NfTablesMessage::NewRule(RuleMessage {
+    let mut forward_rule = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv6, 0, 0),
+        NfTablesMessage::NewRule(NfRuleMessage {
             attributes: vec![
-                RuleAttribute::Table("foo_table".to_string()),
-                RuleAttribute::Chain("forward".to_string()),
-                RuleAttribute::Expressions(vec![
-                            Expressions::Payload(vec![
-                                Payload::DestinationRegister(Register::Reg1),
-                                Payload::Base(1), // Start at IPv6 header
-                                Payload::Offset(24), // Start of dest-addr
-                                Payload::Len(size_of::<Ipv6Addr>() as _),
-                            ])
-                            .into(),
-                            Expressions::Lookup(vec![
-                                Lookup::SourceRegister(Register::Reg1),
-                                Lookup::DestinationRegister(Register::Reg1),
-                                Lookup::Set("bar_map".to_string()),
-                                Lookup::SetId(1),
-                            ])
-                            .into(),
-                            Expressions::Payload(vec![
-                                Payload::SourceRegister(Register::Reg1),
-                                Payload::Base(1), // Start at IPv6 header
-                                Payload::Offset(24), // Start of dest-addr
-                                Payload::Len(size_of::<Ipv6Addr>() as _),
-                                Payload::CsumFlags(
-                                    ChecksumFlags::L4PseudoHeader,
-                                ), /* update checksum */
-                            ])
-                            .into(),
-                            ListAttribute::Element(vec![
-                                ExpressionAttribute::Name(
-                                    "notrack".to_string(),
-                                ),
-                            ]),
+                NfRuleAttribute::Table("foo_table".to_string()),
+                NfRuleAttribute::Chain("forward".to_string()),
+                NfRuleAttribute::Expressions(vec![
+                        NfExpressions::Payload(vec![
+                            NfPayload::DestinationRegister(NfRegister::Reg1),
+                            NfPayload::Base(1), // Start at IPv6 header
+                            NfPayload::Offset(24), // Start of dest-addr
+                            NfPayload::Len(size_of::<Ipv6Addr>() as _),
+                        ])
+                        .into(),
+                        NfExpressions::Lookup(vec![
+                            NfLookup::SourceRegister(NfRegister::Reg1),
+                            NfLookup::DestinationRegister(NfRegister::Reg1),
+                            NfLookup::Set("bar_map".to_string()),
+                            NfLookup::SetId(1),
+                        ])
+                        .into(),
+                        NfExpressions::Payload(vec![
+                            NfPayload::SourceRegister(NfRegister::Reg1),
+                            NfPayload::Base(1), // Start at IPv6 header
+                            NfPayload::Offset(24), // Start of dest-addr
+                            NfPayload::Len(size_of::<Ipv6Addr>() as _),
+                            NfPayload::CsumFlags(
+                                NfChecksumFlags::L4PseudoHeader,
+                            ), /* update checksum */
+                        ])
+                        .into(),
+                        NfListAttribute::Element(vec![
+                            NfExpressionAttribute::Name("notrack".to_string()),
                         ]),
+                    ]),
             ],
         }),
     ));
@@ -512,13 +507,9 @@ fn test_nft_load_examle_file() {
         0x14, 0x00, 0x00, 0x00, 0x11, 0x00, 0x01, 0x00, 0x08, 0x00, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0a,
     ];
-    let batch_end = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(
-            NetfilterProtoFamily::Unspec,
-            0,
-            NFNL_SUBSYS_NFTABLES as _,
-        ),
-        ControlMessage::BatchEnd,
+    let batch_end = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Unspec, 0, NFNL_SUBSYS_NFTABLES as _),
+        NfControlMessage::BatchEnd,
     ));
     msgs.push((raw_batch_end, batch_end));
 
@@ -543,13 +534,9 @@ fn test_nft_add_map_element() {
         0x14, 0x00, 0x00, 0x00, 0x10, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0a,
     ];
-    let batch_begin = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(
-            NetfilterProtoFamily::Unspec,
-            0,
-            NFNL_SUBSYS_NFTABLES as _,
-        ),
-        ControlMessage::BatchBegin,
+    let batch_begin = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Unspec, 0, NFNL_SUBSYS_NFTABLES as _),
+        NfControlMessage::BatchBegin,
     ));
     msgs.push((raw_batch_begin, batch_begin));
 
@@ -566,27 +553,29 @@ fn test_nft_add_map_element() {
         0x00, 0x00, 0x00, 0x02,
     ];
 
-    let mut set_elem = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Ipv6, 0, 0),
-        NfTablesMessage::NewSetElement(SetElementMessage {
+    let mut set_elem = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv6, 0, 0),
+        NfTablesMessage::NewSetElement(NfSetElementMessage {
             attributes: vec![
-                SetElementList::Table("foo_table".to_string()),
-                SetElementList::Set("bar_map".to_string()),
-                SetElementList::SetId(1),
-                SetElementList::Elements(vec![ListAttribute::Element(vec![
-                    SetElementAttribute::Key(DataAttribute::Value(
-                        Ipv6Addr::from_str("2001:db8::1")
-                            .unwrap()
-                            .octets()
-                            .to_vec(),
-                    )),
-                    SetElementAttribute::Data(DataAttribute::Value(
-                        Ipv6Addr::from_str("2001:db8::2")
-                            .unwrap()
-                            .octets()
-                            .to_vec(),
-                    )),
-                ])]),
+                NfSetElementList::Table("foo_table".to_string()),
+                NfSetElementList::Set("bar_map".to_string()),
+                NfSetElementList::SetId(1),
+                NfSetElementList::Elements(vec![NfListAttribute::Element(
+                    vec![
+                        NfSetElementAttribute::Key(NfDataAttribute::Value(
+                            Ipv6Addr::from_str("2001:db8::1")
+                                .unwrap()
+                                .octets()
+                                .to_vec(),
+                        )),
+                        NfSetElementAttribute::Data(NfDataAttribute::Value(
+                            Ipv6Addr::from_str("2001:db8::2")
+                                .unwrap()
+                                .octets()
+                                .to_vec(),
+                        )),
+                    ],
+                )]),
             ],
         }),
     ));
@@ -597,13 +586,9 @@ fn test_nft_add_map_element() {
         0x14, 0x00, 0x00, 0x00, 0x11, 0x00, 0x01, 0x00, 0x02, 0x00, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0a,
     ];
-    let batch_end = NetlinkMessage::from(NetfilterMessage::new(
-        NetfilterHeader::new(
-            NetfilterProtoFamily::Unspec,
-            0,
-            NFNL_SUBSYS_NFTABLES as _,
-        ),
-        ControlMessage::BatchEnd,
+    let batch_end = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Unspec, 0, NFNL_SUBSYS_NFTABLES as _),
+        NfControlMessage::BatchEnd,
     ));
     msgs.push((raw_batch_end, batch_end));
 

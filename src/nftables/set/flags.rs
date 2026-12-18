@@ -15,7 +15,7 @@ const NFT_SET_EXPR: u32 = 0x100;
 bitflags! {
     #[derive(Clone, Eq, PartialEq, Debug, Copy, Default)]
     #[non_exhaustive]
-    pub struct SetFlags: u32 {
+    pub struct NfSetFlags: u32 {
         /// Name allocation, automatic cleanup on unlink.
         const Anonymous = NFT_SET_ANONYMOUS;
         /// Set contents may not change while bound.

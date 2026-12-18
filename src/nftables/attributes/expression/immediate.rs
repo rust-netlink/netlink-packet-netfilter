@@ -7,7 +7,7 @@ use netlink_packet_core::{
     Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 
-use crate::nftables::attributes::{expression::Register, DataAttribute};
+use crate::nftables::attributes::{expression::NfRegister, NfDataAttribute};
 use netlink_packet_core::EncodeError;
 
 const NFTA_IMMEDIATE_UNSPEC: u16 = 0;
@@ -16,15 +16,15 @@ const NFTA_IMMEDIATE_DATA: u16 = 2;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
-pub enum Immediate {
+pub enum NfImmediate {
     Unspecified,
-    DestinationRegister(Register),
+    DestinationRegister(NfRegister),
     /// Data to load.
-    Data(DataAttribute),
+    Data(NfDataAttribute),
     Other(DefaultNla),
 }
 
-impl Nla for Immediate {
+impl Nla for NfImmediate {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspecified => NFTA_IMMEDIATE_UNSPEC,
@@ -49,7 +49,7 @@ impl Nla for Immediate {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for Immediate {
+impl<'a> Parseable<NlaBuffer<'a>> for NfImmediate {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
@@ -60,7 +60,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for Immediate {
                     .into(),
             ),
             NFTA_IMMEDIATE_DATA => Self::Data(
-                DataAttribute::parse(&NlaBuffer::new(payload)?).context(
+                NfDataAttribute::parse(&NlaBuffer::new(payload)?).context(
                     format!("invalid NFTA_IMMEDIATE_DATA {:?}", payload),
                 )?,
             ),

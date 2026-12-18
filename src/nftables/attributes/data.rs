@@ -9,7 +9,7 @@ use netlink_packet_core::{
     NlasIterator, Parseable, NLA_F_NESTED,
 };
 
-use crate::nftables::attributes::VerdictAttribute;
+use crate::nftables::attributes::NfVerdictAttribute;
 use netlink_packet_core::{append_bytes, EncodeError};
 
 const NFTA_DATA_UNSPEC: u16 = 0;
@@ -18,15 +18,15 @@ const NFTA_DATA_VERDICT: u16 = 2;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
-pub enum DataAttribute {
+pub enum NfDataAttribute {
     Unspec,
     /// Generic data.
     Value(Vec<u8>),
-    Verdict(Vec<VerdictAttribute>),
+    Verdict(Vec<NfVerdictAttribute>),
     Other(DefaultNla),
 }
 
-impl Nla for DataAttribute {
+impl Nla for NfDataAttribute {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspec => NFTA_DATA_UNSPEC,
@@ -51,7 +51,7 @@ impl Nla for DataAttribute {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for DataAttribute {
+impl<'a> Parseable<NlaBuffer<'a>> for NfDataAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
@@ -63,7 +63,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for DataAttribute {
                 for nla in NlasIterator::new(payload)? {
                     let nla = &nla;
                     let parsed =
-                        VerdictAttribute::parse(nla).context(error_msg)?;
+                        NfVerdictAttribute::parse(nla).context(error_msg)?;
                     nlas.push(parsed);
                 }
                 Self::Verdict(nlas)

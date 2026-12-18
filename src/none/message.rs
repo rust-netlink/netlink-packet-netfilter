@@ -9,7 +9,7 @@ use netlink_packet_core::EncodeError;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum ControlMessage {
+pub enum NfControlMessage {
     BatchBegin,
     BatchEnd,
     /// A control message whose type is unknown to this crate.
@@ -22,13 +22,13 @@ const NFNL_MSG_BATCH_END: u8 = 17;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum ControlMessageType {
+pub enum NfControlMessageType {
     BatchBegin,
     BatchEnd,
     Other(u8),
 }
 
-impl From<u8> for ControlMessageType {
+impl From<u8> for NfControlMessageType {
     fn from(value: u8) -> Self {
         match value {
             NFNL_MSG_BATCH_BEGIN => Self::BatchBegin,
@@ -38,27 +38,27 @@ impl From<u8> for ControlMessageType {
     }
 }
 
-impl From<ControlMessageType> for u8 {
-    fn from(value: ControlMessageType) -> Self {
+impl From<NfControlMessageType> for u8 {
+    fn from(value: NfControlMessageType) -> Self {
         match value {
-            ControlMessageType::BatchBegin => NFNL_MSG_BATCH_BEGIN,
-            ControlMessageType::BatchEnd => NFNL_MSG_BATCH_END,
-            ControlMessageType::Other(v) => v,
+            NfControlMessageType::BatchBegin => NFNL_MSG_BATCH_BEGIN,
+            NfControlMessageType::BatchEnd => NFNL_MSG_BATCH_END,
+            NfControlMessageType::Other(v) => v,
         }
     }
 }
 
-impl ControlMessage {
-    pub fn message_type(&self) -> ControlMessageType {
+impl NfControlMessage {
+    pub fn message_type(&self) -> NfControlMessageType {
         match self {
-            Self::BatchBegin => ControlMessageType::BatchBegin,
-            Self::BatchEnd => ControlMessageType::BatchEnd,
+            Self::BatchBegin => NfControlMessageType::BatchBegin,
+            Self::BatchEnd => NfControlMessageType::BatchEnd,
             Self::Other(message) => message.message_type().into(),
         }
     }
 }
 
-impl Emitable for ControlMessage {
+impl Emitable for NfControlMessage {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::BatchBegin | Self::BatchEnd => {}
@@ -68,15 +68,15 @@ impl Emitable for ControlMessage {
     }
 }
 
-impl ParseableParametrized<[u8], u8> for ControlMessage {
+impl ParseableParametrized<[u8], u8> for NfControlMessage {
     fn parse_with_param(
         buf: &[u8],
         message_type: u8,
     ) -> Result<Self, DecodeError> {
-        Ok(match ControlMessageType::from(message_type) {
-            ControlMessageType::BatchBegin => Self::BatchBegin,
-            ControlMessageType::BatchEnd => Self::BatchEnd,
-            ControlMessageType::Other(message_type) => {
+        Ok(match NfControlMessageType::from(message_type) {
+            NfControlMessageType::BatchBegin => Self::BatchBegin,
+            NfControlMessageType::BatchEnd => Self::BatchEnd,
+            NfControlMessageType::Other(message_type) => {
                 Self::Other(NfDefaultMessage::new(message_type, buf.to_vec()))
             }
         })

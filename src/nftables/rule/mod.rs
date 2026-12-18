@@ -3,4 +3,4 @@
 mod attribute;
 mod message;
 
-pub use self::{attribute::RuleAttribute, message::RuleMessage};
+pub use self::{attribute::NfRuleAttribute, message::NfRuleMessage};

@@ -7,7 +7,7 @@ use netlink_packet_core::{
     ErrorContext as _, Nla, NlaBuffer, Parseable,
 };
 
-use crate::nftables::attributes::expression::Register;
+use crate::nftables::attributes::expression::NfRegister;
 use netlink_packet_core::{append_bytes, EncodeError};
 
 const NFTA_LOOKUP_UNSPEC: u16 = 0;
@@ -19,13 +19,13 @@ const NFTA_LOOKUP_FLAGS: u16 = 5;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
-pub enum Lookup {
+pub enum NfLookup {
     Unspecified,
     /// Name of the set to look in.
     Set(String),
     /// Source register containing data to look up.
-    SourceRegister(Register),
-    DestinationRegister(Register),
+    SourceRegister(NfRegister),
+    DestinationRegister(NfRegister),
     /// Uniquely identifies a set in a transaction.
     SetId(u32),
     /// Lookup flags.
@@ -33,7 +33,7 @@ pub enum Lookup {
     Other(DefaultNla),
 }
 
-impl Nla for Lookup {
+impl Nla for NfLookup {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspecified => NFTA_LOOKUP_UNSPEC,
@@ -65,7 +65,7 @@ impl Nla for Lookup {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for Lookup {
+impl<'a> Parseable<NlaBuffer<'a>> for NfLookup {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {

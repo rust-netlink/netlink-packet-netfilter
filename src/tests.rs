@@ -9,23 +9,23 @@ use netlink_packet_core::{
 
 use crate::{
     conntrack::{
-        ConntrackAttribute, ConntrackMessage, ConntrackMessageType, IpTuple,
-        ProtoInfo, ProtoInfoTcp, ProtoTuple, Protocol, Status, TcpFlags, Tuple,
+        NfConntrackAttribute, NfConntrackMessage, NfConntrackMessageType,
+        NfIpTuple, NfProtoInfo, NfProtoInfoTcp, NfProtoTuple, NfProtocol,
+        NfStatus, NfTcpFlags, NfTuple,
     },
-    message::{NetfilterProtoFamily, NetfilterSubsystem},
-    nflog::ULogMessage,
+    message::{NfProtoFamily, NfSubsystem},
+    nflog::NfULogMessage,
     nftables::NfTablesMessage,
-    none::ControlMessage,
-    DefaultMessage, NetfilterHeader, NetfilterMessage, NetfilterMessageInner,
-    NfDefaultMessage,
+    none::NfControlMessage,
+    DefaultMessage, NfDefaultMessage, NfHeader, NfMessage, NfMessageInner,
 };
 
 fn assert_netfilter_round_trip(
     raw: &[u8],
     message_type: u16,
-    expected: &NetfilterMessage,
+    expected: &NfMessage,
 ) {
-    let parsed = NetfilterMessage::parse_with_param(raw, message_type).unwrap();
+    let parsed = NfMessage::parse_with_param(raw, message_type).unwrap();
     assert_eq!(&parsed, expected);
 
     let mut emitted = Vec::new();
@@ -35,14 +35,14 @@ fn assert_netfilter_round_trip(
 
 #[test]
 fn test_message_type_and_sub_system() {
-    let message = NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Unspec, 0, 0),
-        ConntrackMessage::Get(vec![]),
+    let message = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Unspec, 0, 0),
+        NfConntrackMessage::Get(vec![]),
     );
-    let expected_type = ((u8::from(NetfilterSubsystem::Conntrack) as u16) << 8)
-        | (u8::from(ConntrackMessageType::Get) as u16);
+    let expected_type = ((u8::from(NfSubsystem::Conntrack) as u16) << 8)
+        | (u8::from(NfConntrackMessageType::Get) as u16);
 
-    assert_eq!(message.sub_system(), NetfilterSubsystem::Conntrack);
+    assert_eq!(message.sub_system(), NfSubsystem::Conntrack);
     assert_eq!(message.message_type(), expected_type);
 }
 
@@ -52,9 +52,9 @@ fn test_message_type_and_sub_system() {
 fn test_dump_conntrack() {
     let raw: Vec<u8> = vec![0x00, 0x00, 0x00, 0x00];
 
-    let expected: NetfilterMessage = NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Unspec, 0, 0),
-        ConntrackMessage::Get(vec![]),
+    let expected: NfMessage = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Unspec, 0, 0),
+        NfConntrackMessage::Get(vec![]),
     );
 
     let mut buffer = Vec::new();
@@ -63,11 +63,11 @@ fn test_dump_conntrack() {
     // Check if the serialization was correct
     assert_eq!(buffer, raw);
 
-    let message_type = ((u8::from(NetfilterSubsystem::Conntrack) as u16) << 8)
-        | (u8::from(ConntrackMessageType::Get) as u16);
+    let message_type = ((u8::from(NfSubsystem::Conntrack) as u16) << 8)
+        | (u8::from(NfConntrackMessageType::Get) as u16);
     // Check if the deserialization was correct
     assert_eq!(
-        NetfilterMessage::parse_with_param(&raw, message_type).unwrap(),
+        NfMessage::parse_with_param(&raw, message_type).unwrap(),
         expected
     );
 }
@@ -88,37 +88,37 @@ fn test_get_conntrack_tcp_ipv4() {
     ];
 
     let src_addr =
-        IpTuple::SourceAddress(IpAddr::V4("10.57.97.124".parse().unwrap()));
-    let dst_addr = IpTuple::DestinationAddress(IpAddr::V4(
+        NfIpTuple::SourceAddress(IpAddr::V4("10.57.97.124".parse().unwrap()));
+    let dst_addr = NfIpTuple::DestinationAddress(IpAddr::V4(
         "148.113.20.105".parse().unwrap(),
     ));
 
-    let proto_num = ProtoTuple::Protocol(Protocol::Tcp);
-    let src_port = ProtoTuple::SourcePort(39600);
-    let dst_port = ProtoTuple::DestinationPort(443);
+    let proto_num = NfProtoTuple::Protocol(NfProtocol::Tcp);
+    let src_port = NfProtoTuple::SourcePort(39600);
+    let dst_port = NfProtoTuple::DestinationPort(443);
 
-    let ip_tuple = Tuple::Ip(vec![src_addr, dst_addr]);
-    let proto_tuple = Tuple::Proto(vec![proto_num, src_port, dst_port]);
+    let ip_tuple = NfTuple::Ip(vec![src_addr, dst_addr]);
+    let proto_tuple = NfTuple::Proto(vec![proto_num, src_port, dst_port]);
 
-    let proto_info = ProtoInfo::TCP(vec![
-        ProtoInfoTcp::OriginalFlags(TcpFlags {
+    let proto_info = NfProtoInfo::TCP(vec![
+        NfProtoInfoTcp::OriginalFlags(NfTcpFlags {
             flags: 10,
             mask: 10,
         }),
-        ProtoInfoTcp::ReplyFlags(TcpFlags {
+        NfProtoInfoTcp::ReplyFlags(NfTcpFlags {
             flags: 10,
             mask: 10,
         }),
     ]);
 
     let attributes = vec![
-        ConntrackAttribute::TupleOrig(vec![ip_tuple, proto_tuple]),
-        ConntrackAttribute::ProtoInfo(vec![proto_info]),
+        NfConntrackAttribute::TupleOrig(vec![ip_tuple, proto_tuple]),
+        NfConntrackAttribute::ProtoInfo(vec![proto_info]),
     ];
 
-    let expected: NetfilterMessage = NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Ipv4, 0, 0),
-        ConntrackMessage::Get(attributes),
+    let expected: NfMessage = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
+        NfConntrackMessage::Get(attributes),
     );
 
     let mut buffer = Vec::new();
@@ -127,11 +127,11 @@ fn test_get_conntrack_tcp_ipv4() {
     // Check if the serialization was correct
     assert_eq!(buffer, raw);
 
-    let message_type = ((u8::from(NetfilterSubsystem::Conntrack) as u16) << 8)
-        | (u8::from(ConntrackMessageType::Get) as u16);
+    let message_type = ((u8::from(NfSubsystem::Conntrack) as u16) << 8)
+        | (u8::from(NfConntrackMessageType::Get) as u16);
     // Check if the deserialization was correct
     assert_eq!(
-        NetfilterMessage::parse_with_param(&raw, message_type).unwrap(),
+        NfMessage::parse_with_param(&raw, message_type).unwrap(),
         expected
     );
 }
@@ -151,26 +151,26 @@ fn test_get_conntrack_udp_ipv6() {
         0x06, 0x00, 0x03, 0x00, 0x01, 0xbb, 0x00, 0x00,
     ];
 
-    let src_addr = IpTuple::SourceAddress(IpAddr::V6(
+    let src_addr = NfIpTuple::SourceAddress(IpAddr::V6(
         "2409:40c4:e8:6bc3:d1d8:1087:4fa2:68a3".parse().unwrap(),
     ));
-    let dst_addr = IpTuple::DestinationAddress(IpAddr::V6(
+    let dst_addr = NfIpTuple::DestinationAddress(IpAddr::V6(
         "2404:6800:4009:81d::200e".parse().unwrap(),
     ));
 
-    let proto_num = ProtoTuple::Protocol(Protocol::Udp);
-    let src_port = ProtoTuple::SourcePort(58456);
-    let dst_port = ProtoTuple::DestinationPort(443);
+    let proto_num = NfProtoTuple::Protocol(NfProtocol::Udp);
+    let src_port = NfProtoTuple::SourcePort(58456);
+    let dst_port = NfProtoTuple::DestinationPort(443);
 
-    let ip_tuple = Tuple::Ip(vec![src_addr, dst_addr]);
-    let proto_tuple = Tuple::Proto(vec![proto_num, src_port, dst_port]);
+    let ip_tuple = NfTuple::Ip(vec![src_addr, dst_addr]);
+    let proto_tuple = NfTuple::Proto(vec![proto_num, src_port, dst_port]);
 
     let attributes =
-        vec![ConntrackAttribute::TupleOrig(vec![ip_tuple, proto_tuple])];
+        vec![NfConntrackAttribute::TupleOrig(vec![ip_tuple, proto_tuple])];
 
-    let expected: NetfilterMessage = NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Ipv6, 0, 0),
-        ConntrackMessage::Get(attributes),
+    let expected: NfMessage = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv6, 0, 0),
+        NfConntrackMessage::Get(attributes),
     );
 
     let mut buffer = Vec::new();
@@ -179,11 +179,11 @@ fn test_get_conntrack_udp_ipv6() {
     // Check if the serialization was correct
     assert_eq!(buffer, raw);
 
-    let message_type = ((u8::from(NetfilterSubsystem::Conntrack) as u16) << 8)
-        | (u8::from(ConntrackMessageType::Get) as u16);
+    let message_type = ((u8::from(NfSubsystem::Conntrack) as u16) << 8)
+        | (u8::from(NfConntrackMessageType::Get) as u16);
     // Check if the deserialization was correct
     assert_eq!(
-        NetfilterMessage::parse_with_param(&raw, message_type).unwrap(),
+        NfMessage::parse_with_param(&raw, message_type).unwrap(),
         expected
     );
 }
@@ -215,62 +215,65 @@ fn test_delete_conntrack_tcp_ipv4() {
     ];
 
     let orig_src_addr =
-        IpTuple::SourceAddress(IpAddr::V4("10.255.160.124".parse().unwrap()));
-    let orig_dst_addr = IpTuple::DestinationAddress(IpAddr::V4(
+        NfIpTuple::SourceAddress(IpAddr::V4("10.255.160.124".parse().unwrap()));
+    let orig_dst_addr = NfIpTuple::DestinationAddress(IpAddr::V4(
         "140.82.113.26".parse().unwrap(),
     ));
 
-    let orig_proto_num = ProtoTuple::Protocol(Protocol::Tcp);
-    let orig_src_port = ProtoTuple::SourcePort(39640);
-    let orig_dst_port = ProtoTuple::DestinationPort(443);
+    let orig_proto_num = NfProtoTuple::Protocol(NfProtocol::Tcp);
+    let orig_src_port = NfProtoTuple::SourcePort(39640);
+    let orig_dst_port = NfProtoTuple::DestinationPort(443);
 
-    let orig_ip_tuple = Tuple::Ip(vec![orig_src_addr, orig_dst_addr]);
+    let orig_ip_tuple = NfTuple::Ip(vec![orig_src_addr, orig_dst_addr]);
     let orig_proto_tuple =
-        Tuple::Proto(vec![orig_proto_num, orig_src_port, orig_dst_port]);
+        NfTuple::Proto(vec![orig_proto_num, orig_src_port, orig_dst_port]);
 
     let reply_src_addr =
-        IpTuple::SourceAddress(IpAddr::V4("140.82.113.26".parse().unwrap()));
-    let reply_dst_addr = IpTuple::DestinationAddress(IpAddr::V4(
+        NfIpTuple::SourceAddress(IpAddr::V4("140.82.113.26".parse().unwrap()));
+    let reply_dst_addr = NfIpTuple::DestinationAddress(IpAddr::V4(
         "10.255.160.124".parse().unwrap(),
     ));
 
-    let reply_proto_num = ProtoTuple::Protocol(Protocol::Tcp);
-    let reply_src_port = ProtoTuple::SourcePort(443);
-    let reply_dst_port = ProtoTuple::DestinationPort(39640);
+    let reply_proto_num = NfProtoTuple::Protocol(NfProtocol::Tcp);
+    let reply_src_port = NfProtoTuple::SourcePort(443);
+    let reply_dst_port = NfProtoTuple::DestinationPort(39640);
 
-    let reply_ip_tuple = Tuple::Ip(vec![reply_src_addr, reply_dst_addr]);
+    let reply_ip_tuple = NfTuple::Ip(vec![reply_src_addr, reply_dst_addr]);
     let reply_proto_tuple =
-        Tuple::Proto(vec![reply_proto_num, reply_src_port, reply_dst_port]);
+        NfTuple::Proto(vec![reply_proto_num, reply_src_port, reply_dst_port]);
 
-    let status = Status::DstNatDone
-        | Status::SrcNatDone
-        | Status::Confirmed
-        | Status::Assured
-        | Status::SeenReply;
+    let status = NfStatus::DstNatDone
+        | NfStatus::SrcNatDone
+        | NfStatus::Confirmed
+        | NfStatus::Assured
+        | NfStatus::SeenReply;
 
     let timeout = 431991;
     let mark = 0;
 
-    let proto_info = vec![ProtoInfo::TCP(vec![
-        ProtoInfoTcp::State(3),
-        ProtoInfoTcp::OriginalFlags(TcpFlags { flags: 35, mask: 0 }),
-        ProtoInfoTcp::ReplyFlags(TcpFlags { flags: 35, mask: 0 }),
-        ProtoInfoTcp::OriginalWindowScale(10),
-        ProtoInfoTcp::ReplyWindowScale(10),
+    let proto_info = vec![NfProtoInfo::TCP(vec![
+        NfProtoInfoTcp::State(3),
+        NfProtoInfoTcp::OriginalFlags(NfTcpFlags { flags: 35, mask: 0 }),
+        NfProtoInfoTcp::ReplyFlags(NfTcpFlags { flags: 35, mask: 0 }),
+        NfProtoInfoTcp::OriginalWindowScale(10),
+        NfProtoInfoTcp::ReplyWindowScale(10),
     ])];
 
     let attributes = vec![
-        ConntrackAttribute::TupleOrig(vec![orig_ip_tuple, orig_proto_tuple]),
-        ConntrackAttribute::TupleReply(vec![reply_ip_tuple, reply_proto_tuple]),
-        ConntrackAttribute::Status(status),
-        ConntrackAttribute::Timeout(timeout),
-        ConntrackAttribute::Mark(mark),
-        ConntrackAttribute::ProtoInfo(proto_info),
+        NfConntrackAttribute::TupleOrig(vec![orig_ip_tuple, orig_proto_tuple]),
+        NfConntrackAttribute::TupleReply(vec![
+            reply_ip_tuple,
+            reply_proto_tuple,
+        ]),
+        NfConntrackAttribute::Status(status),
+        NfConntrackAttribute::Timeout(timeout),
+        NfConntrackAttribute::Mark(mark),
+        NfConntrackAttribute::ProtoInfo(proto_info),
     ];
 
-    let expected: NetfilterMessage = NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Ipv4, 0, 0),
-        ConntrackMessage::Delete(attributes),
+    let expected: NfMessage = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
+        NfConntrackMessage::Delete(attributes),
     );
 
     let mut buffer = Vec::new();
@@ -279,11 +282,11 @@ fn test_delete_conntrack_tcp_ipv4() {
     // Check if the serialization was correct
     assert_eq!(buffer, raw);
 
-    let message_type = ((u8::from(NetfilterSubsystem::Conntrack) as u16) << 8)
-        | (u8::from(ConntrackMessageType::Delete) as u16);
+    let message_type = ((u8::from(NfSubsystem::Conntrack) as u16) << 8)
+        | (u8::from(NfConntrackMessageType::Delete) as u16);
     // Check if the deserialization was correct
     assert_eq!(
-        NetfilterMessage::parse_with_param(&raw, message_type).unwrap(),
+        NfMessage::parse_with_param(&raw, message_type).unwrap(),
         expected
     );
 }
@@ -313,56 +316,59 @@ fn test_delete_conntrack_udp_ipv6() {
         0x00, 0x00, 0x00, 0x73, 0x08, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00,
     ];
 
-    let orig_src_addr = IpTuple::SourceAddress(IpAddr::V6(
+    let orig_src_addr = NfIpTuple::SourceAddress(IpAddr::V6(
         "2409:40c4:2c:433d:8a2b:74e7:61f9:d824".parse().unwrap(),
     ));
-    let orig_dst_addr = IpTuple::DestinationAddress(IpAddr::V6(
+    let orig_dst_addr = NfIpTuple::DestinationAddress(IpAddr::V6(
         "2404:6800:4007:839::200a".parse().unwrap(),
     ));
 
-    let orig_proto_num = ProtoTuple::Protocol(Protocol::Udp);
-    let orig_src_port = ProtoTuple::SourcePort(36289);
-    let orig_dst_port = ProtoTuple::DestinationPort(443);
+    let orig_proto_num = NfProtoTuple::Protocol(NfProtocol::Udp);
+    let orig_src_port = NfProtoTuple::SourcePort(36289);
+    let orig_dst_port = NfProtoTuple::DestinationPort(443);
 
-    let orig_ip_tuple = Tuple::Ip(vec![orig_src_addr, orig_dst_addr]);
+    let orig_ip_tuple = NfTuple::Ip(vec![orig_src_addr, orig_dst_addr]);
     let orig_proto_tuple =
-        Tuple::Proto(vec![orig_proto_num, orig_src_port, orig_dst_port]);
+        NfTuple::Proto(vec![orig_proto_num, orig_src_port, orig_dst_port]);
 
-    let reply_src_addr = IpTuple::SourceAddress(IpAddr::V6(
+    let reply_src_addr = NfIpTuple::SourceAddress(IpAddr::V6(
         "2404:6800:4007:839::200a".parse().unwrap(),
     ));
-    let reply_dst_addr = IpTuple::DestinationAddress(IpAddr::V6(
+    let reply_dst_addr = NfIpTuple::DestinationAddress(IpAddr::V6(
         "2409:40c4:2c:433d:8a2b:74e7:61f9:d824".parse().unwrap(),
     ));
 
-    let reply_proto_num = ProtoTuple::Protocol(Protocol::Udp);
-    let reply_src_port = ProtoTuple::SourcePort(443);
-    let reply_dst_port = ProtoTuple::DestinationPort(36289);
+    let reply_proto_num = NfProtoTuple::Protocol(NfProtocol::Udp);
+    let reply_src_port = NfProtoTuple::SourcePort(443);
+    let reply_dst_port = NfProtoTuple::DestinationPort(36289);
 
-    let reply_ip_tuple = Tuple::Ip(vec![reply_src_addr, reply_dst_addr]);
+    let reply_ip_tuple = NfTuple::Ip(vec![reply_src_addr, reply_dst_addr]);
     let reply_proto_tuple =
-        Tuple::Proto(vec![reply_proto_num, reply_src_port, reply_dst_port]);
+        NfTuple::Proto(vec![reply_proto_num, reply_src_port, reply_dst_port]);
 
-    let status = Status::DstNatDone
-        | Status::SrcNatDone
-        | Status::Confirmed
-        | Status::Assured
-        | Status::SeenReply;
+    let status = NfStatus::DstNatDone
+        | NfStatus::SrcNatDone
+        | NfStatus::Confirmed
+        | NfStatus::Assured
+        | NfStatus::SeenReply;
 
     let timeout = 115;
     let mark = 0;
 
     let attributes = vec![
-        ConntrackAttribute::TupleOrig(vec![orig_ip_tuple, orig_proto_tuple]),
-        ConntrackAttribute::TupleReply(vec![reply_ip_tuple, reply_proto_tuple]),
-        ConntrackAttribute::Status(status),
-        ConntrackAttribute::Timeout(timeout),
-        ConntrackAttribute::Mark(mark),
+        NfConntrackAttribute::TupleOrig(vec![orig_ip_tuple, orig_proto_tuple]),
+        NfConntrackAttribute::TupleReply(vec![
+            reply_ip_tuple,
+            reply_proto_tuple,
+        ]),
+        NfConntrackAttribute::Status(status),
+        NfConntrackAttribute::Timeout(timeout),
+        NfConntrackAttribute::Mark(mark),
     ];
 
-    let expected: NetfilterMessage = NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Ipv6, 0, 0),
-        ConntrackMessage::Delete(attributes),
+    let expected: NfMessage = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv6, 0, 0),
+        NfConntrackMessage::Delete(attributes),
     );
 
     let mut buffer = Vec::new();
@@ -371,11 +377,11 @@ fn test_delete_conntrack_udp_ipv6() {
     // Check if the serialization was correct
     assert_eq!(buffer, raw);
 
-    let message_type = ((u8::from(NetfilterSubsystem::Conntrack) as u16) << 8)
-        | (u8::from(ConntrackMessageType::Delete) as u16);
+    let message_type = ((u8::from(NfSubsystem::Conntrack) as u16) << 8)
+        | (u8::from(NfConntrackMessageType::Delete) as u16);
     // Check if the deserialization was correct
     assert_eq!(
-        NetfilterMessage::parse_with_param(&raw, message_type).unwrap(),
+        NfMessage::parse_with_param(&raw, message_type).unwrap(),
         expected
     );
 }
@@ -402,56 +408,59 @@ fn test_new_conntrack() {
     ];
 
     let orig_src_addr =
-        IpTuple::SourceAddress(IpAddr::V4("192.168.1.100".parse().unwrap()));
+        NfIpTuple::SourceAddress(IpAddr::V4("192.168.1.100".parse().unwrap()));
     let orig_dst_addr =
-        IpTuple::DestinationAddress(IpAddr::V4("10.0.0.1".parse().unwrap()));
+        NfIpTuple::DestinationAddress(IpAddr::V4("10.0.0.1".parse().unwrap()));
 
-    let orig_proto_num = ProtoTuple::Protocol(Protocol::Tcp);
-    let orig_src_port = ProtoTuple::SourcePort(12345);
-    let orig_dst_port = ProtoTuple::DestinationPort(80);
+    let orig_proto_num = NfProtoTuple::Protocol(NfProtocol::Tcp);
+    let orig_src_port = NfProtoTuple::SourcePort(12345);
+    let orig_dst_port = NfProtoTuple::DestinationPort(80);
 
-    let orig_ip_tuple = Tuple::Ip(vec![orig_src_addr, orig_dst_addr]);
+    let orig_ip_tuple = NfTuple::Ip(vec![orig_src_addr, orig_dst_addr]);
     let orig_proto_tuple =
-        Tuple::Proto(vec![orig_proto_num, orig_src_port, orig_dst_port]);
+        NfTuple::Proto(vec![orig_proto_num, orig_src_port, orig_dst_port]);
 
     let reply_src_addr =
-        IpTuple::SourceAddress(IpAddr::V4("10.0.0.1".parse().unwrap()));
-    let reply_dst_addr = IpTuple::DestinationAddress(IpAddr::V4(
+        NfIpTuple::SourceAddress(IpAddr::V4("10.0.0.1".parse().unwrap()));
+    let reply_dst_addr = NfIpTuple::DestinationAddress(IpAddr::V4(
         "192.168.1.100".parse().unwrap(),
     ));
 
-    let reply_proto_num = ProtoTuple::Protocol(Protocol::Tcp);
-    let reply_src_port = ProtoTuple::SourcePort(80);
-    let reply_dst_port = ProtoTuple::DestinationPort(12345);
+    let reply_proto_num = NfProtoTuple::Protocol(NfProtocol::Tcp);
+    let reply_src_port = NfProtoTuple::SourcePort(80);
+    let reply_dst_port = NfProtoTuple::DestinationPort(12345);
 
-    let reply_ip_tuple = Tuple::Ip(vec![reply_src_addr, reply_dst_addr]);
+    let reply_ip_tuple = NfTuple::Ip(vec![reply_src_addr, reply_dst_addr]);
     let reply_proto_tuple =
-        Tuple::Proto(vec![reply_proto_num, reply_src_port, reply_dst_port]);
+        NfTuple::Proto(vec![reply_proto_num, reply_src_port, reply_dst_port]);
 
     let timeout = 60;
 
-    let proto_info = ProtoInfo::TCP(vec![
-        ProtoInfoTcp::State(1),
-        ProtoInfoTcp::OriginalFlags(TcpFlags {
+    let proto_info = NfProtoInfo::TCP(vec![
+        NfProtoInfoTcp::State(1),
+        NfProtoInfoTcp::OriginalFlags(NfTcpFlags {
             flags: 10,
             mask: 10,
         }),
-        ProtoInfoTcp::ReplyFlags(TcpFlags {
+        NfProtoInfoTcp::ReplyFlags(NfTcpFlags {
             flags: 10,
             mask: 10,
         }),
     ]);
 
     let attributes = vec![
-        ConntrackAttribute::TupleOrig(vec![orig_ip_tuple, orig_proto_tuple]),
-        ConntrackAttribute::TupleReply(vec![reply_ip_tuple, reply_proto_tuple]),
-        ConntrackAttribute::Timeout(timeout),
-        ConntrackAttribute::ProtoInfo(vec![proto_info]),
+        NfConntrackAttribute::TupleOrig(vec![orig_ip_tuple, orig_proto_tuple]),
+        NfConntrackAttribute::TupleReply(vec![
+            reply_ip_tuple,
+            reply_proto_tuple,
+        ]),
+        NfConntrackAttribute::Timeout(timeout),
+        NfConntrackAttribute::ProtoInfo(vec![proto_info]),
     ];
 
-    let expected: NetfilterMessage = NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Ipv4, 0, 0),
-        ConntrackMessage::New(attributes),
+    let expected: NfMessage = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
+        NfConntrackMessage::New(attributes),
     );
 
     let mut buffer = Vec::new();
@@ -460,11 +469,11 @@ fn test_new_conntrack() {
     // Check if the serialization was correct
     assert_eq!(buffer, raw);
 
-    let message_type = ((u8::from(NetfilterSubsystem::Conntrack) as u16) << 8)
-        | (u8::from(ConntrackMessageType::New) as u16);
+    let message_type = ((u8::from(NfSubsystem::Conntrack) as u16) << 8)
+        | (u8::from(NfConntrackMessageType::New) as u16);
     // Check if the deserialization was correct
     assert_eq!(
-        NetfilterMessage::parse_with_param(&raw, message_type).unwrap(),
+        NfMessage::parse_with_param(&raw, message_type).unwrap(),
         expected
     );
 }
@@ -486,19 +495,21 @@ fn test_nested_in_other_conntrack_attr() {
         | CTA_FILTER_F_CTA_PROTO_DST_PORT;
 
     let attributes = vec![
-        ConntrackAttribute::TupleOrig(vec![
-            Tuple::Ip(vec![IpTuple::DestinationAddress(IpAddr::V4(dst_ip))]),
-            Tuple::Proto(vec![
-                ProtoTuple::DestinationPort(dst_port),
-                ProtoTuple::Protocol(Protocol::Tcp),
+        NfConntrackAttribute::TupleOrig(vec![
+            NfTuple::Ip(vec![NfIpTuple::DestinationAddress(IpAddr::V4(
+                dst_ip,
+            ))]),
+            NfTuple::Proto(vec![
+                NfProtoTuple::DestinationPort(dst_port),
+                NfProtoTuple::Protocol(NfProtocol::Tcp),
             ]),
         ]),
-        ConntrackAttribute::Other(build_nested_cta_filter(flags)),
+        NfConntrackAttribute::Other(build_nested_cta_filter(flags)),
     ];
 
-    let expected = NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Ipv4, 0, 0),
-        ConntrackMessage::Delete(attributes),
+    let expected = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
+        NfConntrackMessage::Delete(attributes),
     );
 
     let mut buffer = Vec::new();
@@ -506,11 +517,11 @@ fn test_nested_in_other_conntrack_attr() {
 
     assert_eq!(buffer, raw);
 
-    let message_type = ((u8::from(NetfilterSubsystem::Conntrack) as u16) << 8)
-        | (u8::from(ConntrackMessageType::Delete) as u16);
+    let message_type = ((u8::from(NfSubsystem::Conntrack) as u16) << 8)
+        | (u8::from(NfConntrackMessageType::Delete) as u16);
 
     assert_eq!(
-        NetfilterMessage::parse_with_param(&raw, message_type).unwrap(),
+        NfMessage::parse_with_param(&raw, message_type).unwrap(),
         expected
     );
 }
@@ -541,15 +552,12 @@ fn test_unknown_subsystem_preserves_raw_payload() {
     raw.extend_from_slice(&payload);
 
     let message_type = 0x42fe;
-    let expected = NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Ipv4, 0, 0),
-        NetfilterMessageInner::Other(DefaultMessage::new(
-            message_type,
-            payload,
-        )),
+    let expected = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
+        NfMessageInner::Other(DefaultMessage::new(message_type, payload)),
     );
 
-    assert_eq!(expected.sub_system(), NetfilterSubsystem::Other(0x42));
+    assert_eq!(expected.sub_system(), NfSubsystem::Other(0x42));
     assert_eq!(expected.message_type(), message_type);
     assert_netfilter_round_trip(&raw, message_type, &expected);
 }
@@ -564,35 +572,34 @@ fn test_unknown_subsystem_messages_preserve_raw_payload() {
     let cases = vec![
         (
             0x01fe,
-            NetfilterMessageInner::Conntrack(ConntrackMessage::Other(
+            NfMessageInner::Conntrack(NfConntrackMessage::Other(
                 NfDefaultMessage::new(0xfe, payload.clone()),
             )),
         ),
         (
             0x04fe,
-            NetfilterMessageInner::ULog(ULogMessage::Other(
-                NfDefaultMessage::new(0xfe, payload.clone()),
-            )),
+            NfMessageInner::ULog(NfULogMessage::Other(NfDefaultMessage::new(
+                0xfe,
+                payload.clone(),
+            ))),
         ),
         (
             0x0afe,
-            NetfilterMessageInner::NfTables(NfTablesMessage::Other(
+            NfMessageInner::NfTables(NfTablesMessage::Other(
                 NfDefaultMessage::new(0xfe, payload.clone()),
             )),
         ),
         (
             0x00fe,
-            NetfilterMessageInner::None(ControlMessage::Other(
+            NfMessageInner::None(NfControlMessage::Other(
                 NfDefaultMessage::new(0xfe, payload.clone()),
             )),
         ),
     ];
 
     for (message_type, inner) in cases {
-        let expected = NetfilterMessage::new(
-            NetfilterHeader::new(NetfilterProtoFamily::Ipv4, 0, 0),
-            inner,
-        );
+        let expected =
+            NfMessage::new(NfHeader::new(NfProtoFamily::Ipv4, 0, 0), inner);
         assert_eq!(expected.message_type(), message_type);
         assert_netfilter_round_trip(&raw, message_type, &expected);
     }
@@ -602,20 +609,16 @@ fn test_unknown_subsystem_messages_preserve_raw_payload() {
 fn test_unknown_subsystem_netlink_message_round_trip() {
     let payload = vec![0xaa, 0xff, 0x00, 0x01];
     let message_type = 0x42fe;
-    let expected = NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Ipv4, 0, 0),
-        NetfilterMessageInner::Other(DefaultMessage::new(
-            message_type,
-            payload,
-        )),
+    let expected = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
+        NfMessageInner::Other(DefaultMessage::new(message_type, payload)),
     );
 
     let packet = NetlinkMessage::from(expected.clone());
     let mut bytes = Vec::new();
     packet.emit(&mut bytes).unwrap();
 
-    let parsed =
-        NetlinkMessage::<NetfilterMessage>::deserialize(&bytes).unwrap();
+    let parsed = NetlinkMessage::<NfMessage>::deserialize(&bytes).unwrap();
     assert_eq!(parsed.header.message_type, message_type);
     assert_eq!(parsed.payload, NetlinkPayload::InnerMessage(expected));
 
@@ -627,18 +630,18 @@ fn test_unknown_subsystem_netlink_message_round_trip() {
 #[test]
 fn test_unknown_nested_attributes_preserve_nested_flag() {
     let nested = DefaultNla::new(NLA_F_NESTED | 0x1234, vec![0xaa, 0xbb, 0xcc]);
-    let message_type = ((u8::from(NetfilterSubsystem::Conntrack) as u16) << 8)
-        | (u8::from(ConntrackMessageType::Delete) as u16);
+    let message_type = ((u8::from(NfSubsystem::Conntrack) as u16) << 8)
+        | (u8::from(NfConntrackMessageType::Delete) as u16);
 
     let cases = vec![
-        ConntrackAttribute::TupleOrig(vec![Tuple::Other(nested.clone())]),
-        ConntrackAttribute::ProtoInfo(vec![ProtoInfo::Other(nested)]),
+        NfConntrackAttribute::TupleOrig(vec![NfTuple::Other(nested.clone())]),
+        NfConntrackAttribute::ProtoInfo(vec![NfProtoInfo::Other(nested)]),
     ];
 
     for attribute in cases {
-        let expected = NetfilterMessage::new(
-            NetfilterHeader::new(NetfilterProtoFamily::Ipv4, 0, 0),
-            ConntrackMessage::Delete(vec![attribute]),
+        let expected = NfMessage::new(
+            NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
+            NfConntrackMessage::Delete(vec![attribute]),
         );
 
         let mut raw = Vec::new();
@@ -656,9 +659,9 @@ fn test_unknown_message_preserves_nla_padding() {
     raw.extend_from_slice(&payload);
 
     let message_type = 0x01fe;
-    let expected = NetfilterMessage::new(
-        NetfilterHeader::new(NetfilterProtoFamily::Ipv4, 0, 0),
-        ConntrackMessage::Other(NfDefaultMessage::new(0xfe, payload)),
+    let expected = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
+        NfConntrackMessage::Other(NfDefaultMessage::new(0xfe, payload)),
     );
 
     assert_netfilter_round_trip(&raw, message_type, &expected);

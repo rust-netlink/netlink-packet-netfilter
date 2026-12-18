@@ -29,12 +29,12 @@ pub(crate) struct HwAddrBuffer {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct HwAddr {
+pub struct NfHwAddr {
     len: u16,
     address: [u8; 8],
 }
 
-impl HwAddr {
+impl NfHwAddr {
     pub fn new(address: &[u8]) -> Self {
         let mut hw_addr = [0; 8];
         let len = address.len().min(hw_addr.len());
@@ -72,8 +72,8 @@ impl HwAddr {
     }
 }
 
-impl From<&HwAddr> for HwAddrBuffer {
-    fn from(value: &HwAddr) -> Self {
+impl From<&NfHwAddr> for HwAddrBuffer {
+    fn from(value: &NfHwAddr) -> Self {
         Self {
             hw_addr_len: value.len.to_be(),
             _pad: [0; 2],
@@ -82,7 +82,7 @@ impl From<&HwAddr> for HwAddrBuffer {
     }
 }
 
-impl Nla for HwAddr {
+impl Nla for NfHwAddr {
     fn kind(&self) -> u16 {
         NFULA_HWADDR
     }
@@ -100,7 +100,7 @@ mod tests {
 
     #[test]
     fn constructor_and_accessors_round_trip() {
-        let address = HwAddr::new(&[0x02, 0xaa, 0xbb, 0xcc, 0xdd, 0xee]);
+        let address = NfHwAddr::new(&[0x02, 0xaa, 0xbb, 0xcc, 0xdd, 0xee]);
         let mut buffer = Vec::new();
 
         address
@@ -110,12 +110,12 @@ mod tests {
         assert_eq!(address.len(), 6);
         assert!(!address.is_empty());
         assert_eq!(address.address(), &[0x02, 0xaa, 0xbb, 0xcc, 0xdd, 0xee]);
-        assert_eq!(HwAddr::parse(&buffer).unwrap(), address);
+        assert_eq!(NfHwAddr::parse(&buffer).unwrap(), address);
     }
 
     #[test]
     fn constructor_truncates_to_wire_capacity() {
-        let address = HwAddr::new(&[0xff; 12]);
+        let address = NfHwAddr::new(&[0xff; 12]);
 
         assert_eq!(address.len(), 8);
         assert_eq!(address.address(), &[0xff; 8]);

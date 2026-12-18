@@ -29,12 +29,12 @@ pub(crate) struct PacketHdrBuffer {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PacketHdr {
+pub struct NfPacketHdr {
     hw_protocol: u16,
     hook: u8,
 }
 
-impl PacketHdr {
+impl NfPacketHdr {
     pub const fn new(hw_protocol: u16, hook: u8) -> Self {
         Self { hw_protocol, hook }
     }
@@ -62,8 +62,8 @@ impl PacketHdr {
     }
 }
 
-impl From<&PacketHdr> for PacketHdrBuffer {
-    fn from(value: &PacketHdr) -> Self {
+impl From<&NfPacketHdr> for PacketHdrBuffer {
+    fn from(value: &NfPacketHdr) -> Self {
         Self {
             hw_protocol: value.hw_protocol.to_be(),
             hook: value.hook,
@@ -72,7 +72,7 @@ impl From<&PacketHdr> for PacketHdrBuffer {
     }
 }
 
-impl Nla for PacketHdr {
+impl Nla for NfPacketHdr {
     fn kind(&self) -> u16 {
         NFULA_PACKET_HDR
     }
@@ -90,7 +90,7 @@ mod tests {
 
     #[test]
     fn constructor_and_accessors_round_trip() {
-        let header = PacketHdr::new(0x0800, 1);
+        let header = NfPacketHdr::new(0x0800, 1);
         let mut buffer = Vec::new();
 
         header
@@ -99,6 +99,6 @@ mod tests {
 
         assert_eq!(header.hw_protocol(), 0x0800);
         assert_eq!(header.hook(), 1);
-        assert_eq!(PacketHdr::parse(&buffer).unwrap(), header);
+        assert_eq!(NfPacketHdr::parse(&buffer).unwrap(), header);
     }
 }

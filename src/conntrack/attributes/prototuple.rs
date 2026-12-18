@@ -22,7 +22,7 @@ const IPPROTO_UDPLITE: u8 = 136;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum Protocol {
+pub enum NfProtocol {
     Icmp,
     Igmp,
     Tcp,
@@ -37,40 +37,40 @@ pub enum Protocol {
     Other(u8),
 }
 
-impl From<Protocol> for u8 {
-    fn from(protocol: Protocol) -> Self {
+impl From<NfProtocol> for u8 {
+    fn from(protocol: NfProtocol) -> Self {
         match protocol {
-            Protocol::Icmp => IPPROTO_ICMP,
-            Protocol::Igmp => IPPROTO_IGMP,
-            Protocol::Tcp => IPPROTO_TCP,
-            Protocol::Udp => IPPROTO_UDP,
-            Protocol::Dccp => IPPROTO_DCCP,
-            Protocol::Gre => IPPROTO_GRE,
-            Protocol::Ipv6Icmp => IPPROTO_IPV6_ICMP,
-            Protocol::IpIp => IPPROTO_IPIP,
-            Protocol::L2tp => IPPROTO_L2TP,
-            Protocol::Sctp => IPPROTO_SCTP,
-            Protocol::UdpLite => IPPROTO_UDPLITE,
-            Protocol::Other(p) => p,
+            NfProtocol::Icmp => IPPROTO_ICMP,
+            NfProtocol::Igmp => IPPROTO_IGMP,
+            NfProtocol::Tcp => IPPROTO_TCP,
+            NfProtocol::Udp => IPPROTO_UDP,
+            NfProtocol::Dccp => IPPROTO_DCCP,
+            NfProtocol::Gre => IPPROTO_GRE,
+            NfProtocol::Ipv6Icmp => IPPROTO_IPV6_ICMP,
+            NfProtocol::IpIp => IPPROTO_IPIP,
+            NfProtocol::L2tp => IPPROTO_L2TP,
+            NfProtocol::Sctp => IPPROTO_SCTP,
+            NfProtocol::UdpLite => IPPROTO_UDPLITE,
+            NfProtocol::Other(p) => p,
         }
     }
 }
 
-impl From<u8> for Protocol {
+impl From<u8> for NfProtocol {
     fn from(protocol_num: u8) -> Self {
         match protocol_num {
-            IPPROTO_ICMP => Protocol::Icmp,
-            IPPROTO_IGMP => Protocol::Igmp,
-            IPPROTO_TCP => Protocol::Tcp,
-            IPPROTO_UDP => Protocol::Udp,
-            IPPROTO_DCCP => Protocol::Dccp,
-            IPPROTO_GRE => Protocol::Gre,
-            IPPROTO_IPV6_ICMP => Protocol::Ipv6Icmp,
-            IPPROTO_IPIP => Protocol::IpIp,
-            IPPROTO_L2TP => Protocol::L2tp,
-            IPPROTO_SCTP => Protocol::Sctp,
-            IPPROTO_UDPLITE => Protocol::UdpLite,
-            _ => Protocol::Other(protocol_num),
+            IPPROTO_ICMP => NfProtocol::Icmp,
+            IPPROTO_IGMP => NfProtocol::Igmp,
+            IPPROTO_TCP => NfProtocol::Tcp,
+            IPPROTO_UDP => NfProtocol::Udp,
+            IPPROTO_DCCP => NfProtocol::Dccp,
+            IPPROTO_GRE => NfProtocol::Gre,
+            IPPROTO_IPV6_ICMP => NfProtocol::Ipv6Icmp,
+            IPPROTO_IPIP => NfProtocol::IpIp,
+            IPPROTO_L2TP => NfProtocol::L2tp,
+            IPPROTO_SCTP => NfProtocol::Sctp,
+            IPPROTO_UDPLITE => NfProtocol::UdpLite,
+            _ => NfProtocol::Other(protocol_num),
         }
     }
 }
@@ -81,53 +81,53 @@ const CTA_PROTO_DST_PORT: u16 = 3;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum ProtoTuple {
-    Protocol(Protocol),
+pub enum NfProtoTuple {
+    Protocol(NfProtocol),
     SourcePort(u16),
     DestinationPort(u16),
     Other(DefaultNla),
 }
 
-impl Nla for ProtoTuple {
+impl Nla for NfProtoTuple {
     fn kind(&self) -> u16 {
         match self {
-            ProtoTuple::Protocol(_) => CTA_PROTO_NUM,
-            ProtoTuple::SourcePort(_) => CTA_PROTO_SRC_PORT,
-            ProtoTuple::DestinationPort(_) => CTA_PROTO_DST_PORT,
-            ProtoTuple::Other(attr) => attr.kind(),
+            NfProtoTuple::Protocol(_) => CTA_PROTO_NUM,
+            NfProtoTuple::SourcePort(_) => CTA_PROTO_SRC_PORT,
+            NfProtoTuple::DestinationPort(_) => CTA_PROTO_DST_PORT,
+            NfProtoTuple::Other(attr) => attr.kind(),
         }
     }
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            ProtoTuple::Protocol(attr) => out.push((*attr).into()),
-            ProtoTuple::SourcePort(attr) => append_u16_be(out, *attr),
-            ProtoTuple::DestinationPort(attr) => append_u16_be(out, *attr),
-            ProtoTuple::Other(attr) => return attr.emit_value(out),
+            NfProtoTuple::Protocol(attr) => out.push((*attr).into()),
+            NfProtoTuple::SourcePort(attr) => append_u16_be(out, *attr),
+            NfProtoTuple::DestinationPort(attr) => append_u16_be(out, *attr),
+            NfProtoTuple::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
     }
 }
 
-impl<'buffer> Parseable<NlaBuffer<'buffer>> for ProtoTuple {
+impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfProtoTuple {
     fn parse(buf: &NlaBuffer<'buffer>) -> Result<Self, DecodeError> {
         let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
-            CTA_PROTO_NUM => ProtoTuple::Protocol(
+            CTA_PROTO_NUM => NfProtoTuple::Protocol(
                 parse_u8(payload)
                     .context("invalid CTA_PROTO_NUM value")?
                     .into(),
             ),
-            CTA_PROTO_SRC_PORT => ProtoTuple::SourcePort(
+            CTA_PROTO_SRC_PORT => NfProtoTuple::SourcePort(
                 parse_u16_be(payload)
                     .context("invalid CTA_PROTO_SRC_PORT value")?,
             ),
-            CTA_PROTO_DST_PORT => ProtoTuple::DestinationPort(
+            CTA_PROTO_DST_PORT => NfProtoTuple::DestinationPort(
                 parse_u16_be(payload)
                     .context("invalid CTA_PROTO_DST_PORT value")?,
             ),
-            _ => ProtoTuple::Other(DefaultNla::parse(buf)?),
+            _ => NfProtoTuple::Other(DefaultNla::parse(buf)?),
         };
         Ok(nla)
     }

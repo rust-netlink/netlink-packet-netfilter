@@ -12,16 +12,16 @@ use libc::NETLINK_NETFILTER;
 use netlink_packet_core::{parse_ip, Emitable, NetlinkMessage, NetlinkPayload};
 use netlink_packet_netfilter::{
     nflog::{
-        config_request, ConfigCmd, ConfigFlags, ConfigMode, PacketNla, Timeout,
-        ULogMessage,
+        config_request, NfConfigCmd, NfConfigFlags, NfConfigMode, NfPacketNla,
+        NfTimeout, NfULogMessage,
     },
-    NetfilterMessage, NetfilterMessageInner, NetfilterProtoFamily,
+    NfMessage, NfMessageInner, NfProtoFamily,
 };
 use netlink_sys::Socket;
 
-fn get_packet_nlas(message: &NetlinkMessage<NetfilterMessage>) -> &[PacketNla] {
-    if let NetlinkPayload::InnerMessage(NetfilterMessage {
-        inner: NetfilterMessageInner::ULog(ULogMessage::Packet(nlas)),
+fn get_packet_nlas(message: &NetlinkMessage<NfMessage>) -> &[NfPacketNla] {
+    if let NetlinkPayload::InnerMessage(NfMessage {
+        inner: NfMessageInner::ULog(NfULogMessage::Packet(nlas)),
         ..
     }) = &message.payload
     {
@@ -40,9 +40,9 @@ fn main() {
 
     // Then we issue the PfBind command
     let packet = config_request(
-        NetfilterProtoFamily::Ipv4,
+        NfProtoFamily::Ipv4,
         0,
-        vec![ConfigCmd::PfBind.into()],
+        vec![NfConfigCmd::PfBind.into()],
     );
     let mut buf = Vec::new();
     packet.emit(&mut buf).unwrap();
@@ -52,8 +52,7 @@ fn main() {
     // And check there is no error
     let size = socket.recv(&mut receive_buffer[..], 0).unwrap();
     let bytes = &receive_buffer[..size];
-    let rx_packet =
-        <NetlinkMessage<NetfilterMessage>>::deserialize(bytes).unwrap();
+    let rx_packet = <NetlinkMessage<NfMessage>>::deserialize(bytes).unwrap();
     println!("<<< {:?}", rx_packet);
     assert!(matches!(rx_packet.payload, NetlinkPayload::Error(_)));
     if let NetlinkPayload::Error(e) = rx_packet.payload {
@@ -62,14 +61,14 @@ fn main() {
 
     // After that we issue a Bind command, to start receiving packets. We can
     // also set various parameters at the same time
-    let timeout: Timeout = Duration::from_millis(100).into();
+    let timeout: NfTimeout = Duration::from_millis(100).into();
     let packet = config_request(
-        NetfilterProtoFamily::Ipv4,
+        NfProtoFamily::Ipv4,
         1,
         vec![
-            ConfigCmd::Bind.into(),
-            ConfigFlags::SEQ_GLOBAL.into(),
-            ConfigMode::PACKET_MAX.into(),
+            NfConfigCmd::Bind.into(),
+            NfConfigFlags::SEQ_GLOBAL.into(),
+            NfConfigMode::PACKET_MAX.into(),
             timeout.into(),
         ],
     );
@@ -80,8 +79,7 @@ fn main() {
 
     let size = socket.recv(&mut receive_buffer[..], 0).unwrap();
     let bytes = &receive_buffer[..size];
-    let rx_packet =
-        <NetlinkMessage<NetfilterMessage>>::deserialize(bytes).unwrap();
+    let rx_packet = <NetlinkMessage<NfMessage>>::deserialize(bytes).unwrap();
     println!("<<< {:?}", rx_packet);
     assert!(matches!(rx_packet.payload, NetlinkPayload::Error(_)));
     if let NetlinkPayload::Error(e) = rx_packet.payload {
@@ -97,11 +95,11 @@ fn main() {
                     let bytes = &receive_buffer[offset..];
 
                     let rx_packet =
-                        <NetlinkMessage<NetfilterMessage>>::deserialize(bytes)
+                        <NetlinkMessage<NfMessage>>::deserialize(bytes)
                             .unwrap();
 
                     for nla in get_packet_nlas(&rx_packet) {
-                        if let PacketNla::Payload(payload) = nla {
+                        if let NfPacketNla::Payload(payload) = nla {
                             let src = parse_ip(&payload[12..16]).unwrap();
                             let dst = parse_ip(&payload[16..20]).unwrap();
                             println!("Packet from {} to {}", src, dst);

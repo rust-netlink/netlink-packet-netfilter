@@ -6,7 +6,7 @@ use netlink_packet_core::{DefaultMessage, EmitWriter, Emitable, EncodeError};
 ///
 /// The netfilter netlink message identifier is split into an 8-bit subsystem
 /// and an 8-bit subsystem-specific message type. The enclosing
-/// [`NetfilterMessage`](crate::NetfilterMessage) already identifies the
+/// [`NfMessage`](crate::NfMessage) already identifies the
 /// subsystem, so this type stores only the subsystem-specific message type.
 ///
 /// This wraps [`DefaultMessage`] to reuse its opaque payload handling while
