@@ -598,12 +598,22 @@ fn public_values_are_constructible() {
     let expr_attr = NfExpressionAttribute::Name("cmp".to_string());
     let set_elem_list_attrs = vec![
         NfListAttribute::Unspec,
-        NfListAttribute::Element(vec![NfSetElementAttribute::Unspecified]),
+        NfListAttribute::Element {
+            kind: 1,
+            attributes: vec![NfSetElementAttribute::Unspecified],
+        },
+        NfListAttribute::Element {
+            kind: 2,
+            attributes: vec![NfSetElementAttribute::Unspecified],
+        },
         NfListAttribute::Other(other_nla.clone()),
     ];
     let expr_list_attrs = vec![
         NfListAttribute::Unspec,
-        NfListAttribute::Element(vec![expr_attr.clone()]),
+        NfListAttribute::Element {
+            kind: 1,
+            attributes: vec![expr_attr.clone()],
+        },
         NfListAttribute::Other(other_nla.clone()),
     ];
 

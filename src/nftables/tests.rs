@@ -9,15 +9,15 @@ use netlink_packet_core::{
 };
 
 use crate::nftables::{
-    NfBitwise, NfBitwiseOp, NfChainAttribute, NfChainMessage, NfChecksumFlags,
-    NfCmp, NfDataAttribute, NfDevHookNumber, NfExpressionAttribute,
-    NfExpressions, NfGenAttribute, NfGenMessage, NfHook, NfHookNumber,
-    NfImmediate, NfInetHookNumber, NfListAttribute, NfLookup, NfLookupFlags,
-    NfMeta, NfMetaKey, NfOperator, NfPayload, NfPayloadBase, NfRegister,
-    NfRuleAttribute, NfRuleMessage, NfSetAttribute, NfSetElementAttribute,
-    NfSetElementList, NfSetElementMessage, NfSetFlags, NfSetMessage,
-    NfSetPolicy, NfTableAttribute, NfTableFlags, NfTableMessage, NfVerdict,
-    NfVerdictAttribute, NftablesMessage, NftablesMessageType,
+    attributes::list::NFTA_LIST_ELEM, NfBitwise, NfBitwiseOp, NfChainAttribute,
+    NfChainMessage, NfChecksumFlags, NfCmp, NfDataAttribute, NfDevHookNumber,
+    NfExpressionAttribute, NfExpressions, NfGenAttribute, NfGenMessage, NfHook,
+    NfHookNumber, NfImmediate, NfInetHookNumber, NfListAttribute, NfLookup,
+    NfLookupFlags, NfMeta, NfMetaKey, NfOperator, NfPayload, NfPayloadBase,
+    NfRegister, NfRuleAttribute, NfRuleMessage, NfSetAttribute,
+    NfSetElementAttribute, NfSetElementList, NfSetElementMessage, NfSetFlags,
+    NfSetMessage, NfSetPolicy, NfTableAttribute, NfTableFlags, NfTableMessage,
+    NfVerdict, NfVerdictAttribute, NftablesMessage, NftablesMessageType,
 };
 
 const NFNL_SUBSYS_NFTABLES: u8 = libc::NFNL_SUBSYS_NFTABLES as u8;
@@ -513,9 +513,12 @@ fn test_nft_load_examle_file() {
                             ), /* update checksum */
                         ])
                         .into(),
-                        NfListAttribute::Element(vec![
-                            NfExpressionAttribute::Name("notrack".to_string()),
-                        ]),
+                        NfListAttribute::Element {
+                            kind: NFTA_LIST_ELEM,
+                            attributes: vec![NfExpressionAttribute::Name(
+                                "notrack".to_string(),
+                            )],
+                        },
                     ]),
             ],
         }),
@@ -580,8 +583,9 @@ fn test_nft_add_map_element() {
                 NfSetElementList::Table("foo_table".to_string()),
                 NfSetElementList::Set("bar_map".to_string()),
                 NfSetElementList::SetId(1),
-                NfSetElementList::Elements(vec![NfListAttribute::Element(
-                    vec![
+                NfSetElementList::Elements(vec![NfListAttribute::Element {
+                    kind: NFTA_LIST_ELEM,
+                    attributes: vec![
                         NfSetElementAttribute::Key(NfDataAttribute::Value(
                             Ipv6Addr::from_str("2001:db8::1")
                                 .unwrap()
@@ -595,7 +599,7 @@ fn test_nft_add_map_element() {
                                 .to_vec(),
                         )),
                     ],
-                )]),
+                }]),
             ],
         }),
     ));
@@ -661,7 +665,7 @@ fn test_nft_bitwise_op() {
         .expect("missing NFTA_RULE_EXPRESSIONS");
     assert!(expressions.iter().any(|list| matches!(
         list,
-        NfListAttribute::Element(attrs)
+        NfListAttribute::Element { attributes: attrs, .. }
             if attrs.iter().any(|attr| matches!(
                 attr,
                 NfExpressionAttribute::Data(NfExpressions::Bitwise(ops))
@@ -715,7 +719,7 @@ fn test_nft_payload_base() {
         .expect("missing NFTA_RULE_EXPRESSIONS");
     assert!(expressions.iter().any(|list| matches!(
         list,
-        NfListAttribute::Element(attrs)
+        NfListAttribute::Element { attributes: attrs, .. }
             if attrs.iter().any(|attr| matches!(
                 attr,
                 NfExpressionAttribute::Data(NfExpressions::Payload(payloads))
@@ -772,7 +776,7 @@ fn test_nft_lookup_flags() {
         .expect("missing NFTA_RULE_EXPRESSIONS");
     assert!(expressions.iter().any(|list| matches!(
         list,
-        NfListAttribute::Element(attrs)
+        NfListAttribute::Element { attributes: attrs, .. }
             if attrs.iter().any(|attr| matches!(
                 attr,
                 NfExpressionAttribute::Data(NfExpressions::Lookup(lookups))
@@ -846,12 +850,12 @@ fn test_nft_set_element_key_end() {
         })
         .expect("missing NFTA_SET_ELEM_LIST_ELEMENTS");
     let key_end = elements.iter().find_map(|list| match list {
-        NfListAttribute::Element(attrs) => {
-            attrs.iter().find_map(|attr| match attr {
-                NfSetElementAttribute::KeyEnd(data) => Some(data),
-                _ => None,
-            })
-        }
+        NfListAttribute::Element {
+            attributes: attrs, ..
+        } => attrs.iter().find_map(|attr| match attr {
+            NfSetElementAttribute::KeyEnd(data) => Some(data),
+            _ => None,
+        }),
         _ => None,
     });
     assert_eq!(
@@ -898,7 +902,11 @@ fn test_nft_verdict_accept_drop() {
     for attr in attributes {
         if let NfSetElementList::Elements(elements) = attr {
             for list in elements {
-                if let NfListAttribute::Element(elem_attrs) = list {
+                if let NfListAttribute::Element {
+                    attributes: elem_attrs,
+                    ..
+                } = list
+                {
                     for elem_attr in elem_attrs {
                         if let NfSetElementAttribute::Data(
                             NfDataAttribute::Verdict(verdict_attrs),
@@ -1010,4 +1018,65 @@ fn test_nft_chain_hook_numbers() {
         });
         assert_eq!(hook_number, Some(expected));
     }
+}
+
+// libnftnl encodes multiple set elements in `NFTA_SET_ELEM_LIST_ELEMENTS`
+// with incrementing outer attribute types (1, 2, ...). The kernel ignores
+// those types for NLA_NESTED_ARRAY attributes, and emitting must preserve
+// the stored element types.
+#[test]
+fn test_nft_set_element_list_preserves_element_kind() {
+    let raw: Vec<u8> = vec![
+        // Netlink header and nfgenmsg.
+        0x5c, 0x00, 0x00, 0x00, 0x0c, 0x0a, 0x01, 0x04, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00,
+        // NFTA_SET_ELEM_LIST_TABLE = "foo_table"
+        0x0e, 0x00, 0x01, 0x00, 0x66, 0x6f, 0x6f, 0x5f, 0x74, 0x61, 0x62, 0x6c,
+        0x65, 0x00, 0x00, 0x00,
+        // NFTA_SET_ELEM_LIST_SET = "bar_map"
+        0x0c, 0x00, 0x02, 0x00, 0x62, 0x61, 0x72, 0x5f, 0x6d, 0x61, 0x70, 0x00,
+        // NFTA_SET_ELEM_LIST_SET_ID = 1
+        0x08, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x01,
+        // NFTA_SET_ELEM_LIST_ELEMENTS
+        0x24, 0x00, 0x03, 0x80,
+        // Element type 1: NFTA_SET_ELEM_KEY = 192.0.2.1
+        0x10, 0x00, 0x01, 0x80, 0x0c, 0x00, 0x01, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0xc0, 0x00, 0x02, 0x01,
+        // Element type 2: NFTA_SET_ELEM_KEY = 192.0.2.2
+        0x10, 0x00, 0x02, 0x80, 0x0c, 0x00, 0x01, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0xc0, 0x00, 0x02, 0x02,
+    ];
+
+    let message = __parse_nlmon(&raw);
+    assert_eq!(message.header, NfHeader::new(NfProtoFamily::Ipv4, 0, 0));
+    let attributes = match message.inner {
+        NfMessageInner::Nftables(NftablesMessage::NewSetElement(
+            NfSetElementMessage { attributes },
+        )) => attributes,
+        inner => panic!("unexpected nftables message: {inner:?}"),
+    };
+    let elements = attributes
+        .iter()
+        .find_map(|attr| match attr {
+            NfSetElementList::Elements(elements) => Some(elements),
+            _ => None,
+        })
+        .expect("missing NFTA_SET_ELEM_LIST_ELEMENTS");
+    assert_eq!(
+        elements,
+        &vec![
+            NfListAttribute::Element {
+                kind: 1,
+                attributes: vec![NfSetElementAttribute::Key(
+                    NfDataAttribute::Value(vec![192, 0, 2, 1]),
+                )],
+            },
+            NfListAttribute::Element {
+                kind: 2,
+                attributes: vec![NfSetElementAttribute::Key(
+                    NfDataAttribute::Value(vec![192, 0, 2, 2]),
+                )],
+            },
+        ]
+    );
 }

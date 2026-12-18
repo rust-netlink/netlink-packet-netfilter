@@ -12,7 +12,7 @@ use crate::nftables::attributes::NfExpressionAttribute;
 use netlink_packet_core::EncodeError;
 
 const NFTA_LIST_UNSPEC: u16 = 0;
-const NFTA_LIST_ELEM: u16 = 1;
+pub(crate) const NFTA_LIST_ELEM: u16 = 1;
 
 /// nftables list attribute (`NFTA_LIST_*`).
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -21,7 +21,17 @@ pub enum NfListAttribute<T = DefaultNla> {
     /// Unspecified attribute (`NFTA_LIST_UNSPEC`).
     Unspec,
     /// Element of the list.
-    Element(Vec<T>),
+    Element {
+        /// Bare wire attribute type of the element.
+        ///
+        /// The kernel uses `NFTA_LIST_ELEM` (`1`) and ignores the type of
+        /// elements in an `NLA_NESTED_ARRAY`, while libnftnl uses
+        /// incrementing types (`1`, `2`, ...) when sending multiple set
+        /// elements.
+        kind: u16,
+        /// Attributes nested inside the element.
+        attributes: Vec<T>,
+    },
     /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
@@ -30,7 +40,7 @@ impl<T: Nla> Nla for NfListAttribute<T> {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspec => NFTA_LIST_UNSPEC,
-            Self::Element(_) => NFTA_LIST_ELEM | NLA_F_NESTED,
+            Self::Element { kind, .. } => kind | NLA_F_NESTED,
             Self::Other(attr) => attr.kind(),
         }
     }
@@ -38,13 +48,16 @@ impl<T: Nla> Nla for NfListAttribute<T> {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspec => {}
-            Self::Element(elems) => elems.as_slice().emit_nested(out)?,
+            Self::Element { attributes, .. } => {
+                attributes.as_slice().emit_nested(out)?
+            }
             Self::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
     }
     fn is_nested(&self) -> bool {
-        matches!(self, Self::Element(_)) || (self.kind() & NLA_F_NESTED) != 0
+        matches!(self, Self::Element { .. })
+            || (self.kind() & NLA_F_NESTED) != 0
     }
 }
 
@@ -54,30 +67,29 @@ where
 {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind_bare() {
-            NFTA_LIST_UNSPEC => Self::Unspec,
-            NFTA_LIST_ELEM => {
-                let error_msg = "invalid NFTA_LIST_ELEM";
-                let mut nlas = vec![];
+        match buf.kind_bare() {
+            NFTA_LIST_UNSPEC => Ok(Self::Unspec),
+            kind => {
+                let error_msg = "invalid list element";
+                let mut attributes = vec![];
                 for nla in NlasIterator::new(payload)? {
                     let parsed = T::parse(&nla).context(error_msg)?;
-                    nlas.push(parsed);
+                    attributes.push(parsed);
                 }
-                Self::Element(nlas)
+                Ok(Self::Element { kind, attributes })
             }
-            _ => Self::Other(DefaultNla::parse(buf)?),
-        })
+        }
     }
 }
 
 impl<'a> Parseable<NlaBuffer<'a>> for NfListAttribute<NfExpressionAttribute> {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind_bare() {
-            NFTA_LIST_UNSPEC => Self::Unspec,
-            NFTA_LIST_ELEM => {
-                let error_msg = "invalid NFTA_LIST_ELEM";
-                let mut nlas = vec![];
+        match buf.kind_bare() {
+            NFTA_LIST_UNSPEC => Ok(Self::Unspec),
+            kind => {
+                let error_msg = "invalid list element";
+                let mut attributes = vec![];
                 let mut name = None;
 
                 for nla in NlasIterator::new(payload)? {
@@ -93,12 +105,11 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfListAttribute<NfExpressionAttribute> {
                         name = Some(parsed_name.clone());
                     }
 
-                    nlas.push(expression_attribute);
+                    attributes.push(expression_attribute);
                 }
-                Self::Element(nlas)
+                Ok(Self::Element { kind, attributes })
             }
-            _ => Self::Other(DefaultNla::parse(buf)?),
-        })
+        }
     }
 }
 

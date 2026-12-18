@@ -13,7 +13,7 @@ mod meta;
 mod payload;
 mod register;
 
-use crate::nftables::attributes::NfListAttribute;
+use crate::nftables::attributes::{list::NFTA_LIST_ELEM, NfListAttribute};
 
 pub use self::{
     bitwise::{NfBitwise, NfBitwiseOp},
@@ -96,12 +96,18 @@ impl From<NfExpressions> for NfListAttribute<NfExpressionAttribute> {
             } => Some(expression_type.as_str()),
         };
         if let Some(name) = name {
-            NfListAttribute::Element(vec![
-                NfExpressionAttribute::Name(name.to_string()),
-                NfExpressionAttribute::Data(ex),
-            ])
+            NfListAttribute::Element {
+                kind: NFTA_LIST_ELEM,
+                attributes: vec![
+                    NfExpressionAttribute::Name(name.to_string()),
+                    NfExpressionAttribute::Data(ex),
+                ],
+            }
         } else {
-            NfListAttribute::Element(vec![NfExpressionAttribute::Data(ex)])
+            NfListAttribute::Element {
+                kind: NFTA_LIST_ELEM,
+                attributes: vec![NfExpressionAttribute::Data(ex)],
+            }
         }
     }
 }
