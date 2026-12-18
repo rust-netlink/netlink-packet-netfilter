@@ -1,4 +1,69 @@
 # Changelog
+## [1.0.0-rc1] - 2026-12-18
+### Breaking changes
+ - Use `netlink-packet-core` 1.0.0 and migrate to its fallible `EmitWriter`
+   emission API, validated `NlaBuffer`, and flag-aware `Nla::kind()`.
+ - Prefix public API types with `Nf` to match `NfTablesMessage`:
+   `NetfilterHeader` -> `NfHeader`, `NetfilterMessage` -> `NfMessage`,
+   `NetfilterMessageInner` -> `NfMessageInner`, `NetfilterProtoFamily` ->
+   `NfProtoFamily`, `NetfilterSubsystem` -> `NfSubsystem`, and similarly for
+   the `conntrack`, `nflog`, `nftables`, and `none` public types.
+ - Normalize acronyms in public names: `IPv4`, `IPv6`, and `DECNet` became
+   `Ipv4`, `Ipv6`, and `Decnet`; `IPTuple`, `ProtoInfoTCP`, and `TCPFlags`
+   became `NfIpTuple`, `NfProtoInfoTcp`, and `NfTcpFlags`.
+ - Remove redundant `Cta` prefixes from `NfConntrackAttribute` variants.
+ - Rename misspelled public identifiers: `NlBufSiz` -> `NlBufSize`,
+   `GreatherThanEqual` -> `GreaterThanEqual`, `ObjectRefrence` ->
+   `ObjectReference`, and `Persisent` -> `Persistent`.
+ - Rename `NfMessage::subsys()` to `NfMessage::sub_system()` and expose the
+   combined 16-bit message type from `NfMessage::message_type()`.
+ - Hide wire-format buffer types (`NetfilterHeaderBuffer`, `TCPFlagsBuffer`,
+   `ConfigModeBuffer`, `HwAddrBuffer`, `PacketHdrBuffer`, `TimeStampBuffer`).
+ - Store unknown netfilter messages as opaque payloads. Unknown subsystems use
+   `NfMessageInner::Other(DefaultMessage)` and unknown types inside known
+   subsystems use `Other(NfDefaultMessage)`; the `Other` variants on the
+   subsystem message enums are now tuple variants.
+ - Mark the growable nftables message containers (`NfTableMessage`,
+   `NfChainMessage`, `NfRuleMessage`, `NfSetMessage`, `NfSetElementMessage`,
+   and `NfGenMessage`) as `#[non_exhaustive]`.
+ - Require Rust 1.77 and edition 2021, and bump the package version to
+   `1.0.0-rc1`.
+
+### Migration notes
+ - Update imports and constructors from `Netfilter*` to `Nf*`; module names
+   (`conntrack`, `nflog`, `nftables`, and `none`) are unchanged.
+ - Replace `NetfilterMessageInner::Other { subsys, message_type, attributes }`
+   with `NfMessageInner::Other(DefaultMessage::new(message_type, payload))`.
+   For subsystem messages, replace `Other { message_type, attributes }` with
+   `Other(NfDefaultMessage::new(message_type, payload))`, where `payload` is
+   the raw bytes after the 4-byte netfilter header.
+ - Update emission code for `netlink-packet-core` 1.0: `Emitable::emit` returns
+   `Result<(), EncodeError>` and nested emitters receive an `EmitWriter`.
+ - Replace calls to `NetfilterMessage::subsys()` with `sub_system()`.
+
+### New features
+ - Re-export `netlink_packet_core::DefaultMessage` and add `NfDefaultMessage`
+   for opaque subsystem messages with an 8-bit message type.
+ - Expose `NfMessage::message_type()` and `NfMessage::sub_system()`.
+ - Expose `NfControlMessageType` from the `none` module.
+ - Add constructors and accessors for `NfTcpFlags`, `NfConfigMode`,
+   `NfTimeout`, `NfHwAddr`, `NfPacketHdr`, and `NfTimeStamp`.
+ - Add crate-level, module-level, and public item documentation with emit and
+   parse examples.
+ - Add a downstream-style public API test that constructs every public value
+   and message type.
+
+### Bug fixes
+ - Preserve `NLA_F_NESTED` for unknown conntrack tuple and protocol-info
+   attributes.
+ - Preserve arbitrary raw payloads and non-canonical NLA padding in unknown
+   messages across parse/emit round trips.
+ - Preserve unknown `NfConfigFlags` bits by retaining the bits instead of
+   truncating them.
+ - Add nlmon capture tests for NFLOG messages and raw nftables trace, object,
+   and flow-table messages.
+ - Fix the `LICENSE-MIT` file to contain the MIT license.
+
 ## [0.4.0] - 2026-08-22
 ### Breaking changes
  - Use netlink-packet-core 0.9.0. (86a7fe5)
