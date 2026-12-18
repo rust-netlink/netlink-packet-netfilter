@@ -7,14 +7,19 @@ use std::ffi::{CStr, CString};
 use derive_more::From;
 use netlink_packet_core::{
     append_u16_be, append_u32_be, parse_u16_be, parse_u32_be, DecodeError,
-    DefaultNla, ErrorContext, Nla, NlaBuffer, Parseable,
+    DefaultNla, Emitable, ErrorContext, Nla, NlaBuffer, NlasIterator,
+    Parseable, NLA_F_NESTED,
 };
 
+use crate::conntrack::NfConntrackAttribute;
 use crate::nflog::nlas::packet::{
-    hw_addr::NfHwAddr, packet_hdr::NfPacketHdr, timestamp::NfTimestamp,
+    conntrack_info::NfConntrackInfo, hw_addr::NfHwAddr,
+    packet_hdr::NfPacketHdr, timestamp::NfTimestamp, vlan::NfVlanAttribute,
 };
 use netlink_packet_core::{append_bytes, EncodeError};
 
+const NFULA_CT: u16 = libc::NFULA_CT as u16;
+const NFULA_CT_INFO: u16 = libc::NFULA_CT_INFO as u16;
 const NFULA_GID: u16 = libc::NFULA_GID as u16;
 const NFULA_HWADDR: u16 = libc::NFULA_HWADDR as u16;
 const NFULA_HWHEADER: u16 = libc::NFULA_HWHEADER as u16;
@@ -24,6 +29,7 @@ const NFULA_IFINDEX_INDEV: u16 = libc::NFULA_IFINDEX_INDEV as u16;
 const NFULA_IFINDEX_OUTDEV: u16 = libc::NFULA_IFINDEX_OUTDEV as u16;
 const NFULA_IFINDEX_PHYSINDEV: u16 = libc::NFULA_IFINDEX_PHYSINDEV as u16;
 const NFULA_IFINDEX_PHYSOUTDEV: u16 = libc::NFULA_IFINDEX_PHYSOUTDEV as u16;
+const NFULA_L2HDR: u16 = libc::NFULA_L2HDR as u16;
 const NFULA_MARK: u16 = libc::NFULA_MARK as u16;
 const NFULA_PACKET_HDR: u16 = libc::NFULA_PACKET_HDR as u16;
 const NFULA_PAYLOAD: u16 = libc::NFULA_PAYLOAD as u16;
@@ -32,6 +38,7 @@ const NFULA_SEQ: u16 = libc::NFULA_SEQ as u16;
 const NFULA_SEQ_GLOBAL: u16 = libc::NFULA_SEQ_GLOBAL as u16;
 const NFULA_TIMESTAMP: u16 = libc::NFULA_TIMESTAMP as u16;
 const NFULA_UID: u16 = libc::NFULA_UID as u16;
+const NFULA_VLAN: u16 = libc::NFULA_VLAN as u16;
 
 /// NFLOG packet attribute (`NFULA_*`).
 #[derive(Clone, Debug, PartialEq, Eq, From)]
@@ -74,6 +81,16 @@ pub enum NfPacketNla {
     HwHeader(Vec<u8>),
     /// Hardware header length (`NFULA_HWLEN`).
     HwHeaderLen(u16),
+    /// Connection tracking state (`NFULA_CT`).
+    Conntrack(Vec<NfConntrackAttribute>),
+    /// Connection tracking direction and state (`NFULA_CT_INFO`).
+    #[from]
+    ConntrackInfo(NfConntrackInfo),
+    /// VLAN metadata (`NFULA_VLAN`).
+    Vlan(Vec<NfVlanAttribute>),
+    /// Full layer 2 header (`NFULA_L2HDR`).
+    #[from(ignore)]
+    L2Header(Vec<u8>),
     /// Unknown or unsupported attribute.
     #[from]
     Other(DefaultNla),
@@ -166,6 +183,26 @@ impl NfPacketNla {
         matches!(self, Self::HwHeaderLen(_))
     }
 
+    /// Return whether this is a [`NfPacketNla::Conntrack`] attribute.
+    pub fn is_conntrack(&self) -> bool {
+        matches!(self, Self::Conntrack(_))
+    }
+
+    /// Return whether this is a [`NfPacketNla::ConntrackInfo`] attribute.
+    pub fn is_conntrack_info(&self) -> bool {
+        matches!(self, Self::ConntrackInfo(_))
+    }
+
+    /// Return whether this is a [`NfPacketNla::Vlan`] attribute.
+    pub fn is_vlan(&self) -> bool {
+        matches!(self, Self::Vlan(_))
+    }
+
+    /// Return whether this is a [`NfPacketNla::L2Header`] attribute.
+    pub fn is_l2_header(&self) -> bool {
+        matches!(self, Self::L2Header(_))
+    }
+
     /// Return whether this is an unknown [`NfPacketNla::Other`] attribute.
     pub fn is_other(&self) -> bool {
         matches!(self, Self::Other(_))
@@ -192,6 +229,10 @@ impl Nla for NfPacketNla {
             NfPacketNla::HwType(_) => NFULA_HWTYPE,
             NfPacketNla::HwHeader(_) => NFULA_HWHEADER,
             NfPacketNla::HwHeaderLen(_) => NFULA_HWLEN,
+            NfPacketNla::Conntrack(_) => NFULA_CT | NLA_F_NESTED,
+            NfPacketNla::ConntrackInfo(_) => NFULA_CT_INFO,
+            NfPacketNla::Vlan(_) => NFULA_VLAN | NLA_F_NESTED,
+            NfPacketNla::L2Header(_) => NFULA_L2HDR,
             NfPacketNla::Other(attr) => attr.kind(),
         }
     }
@@ -239,6 +280,16 @@ impl Nla for NfPacketNla {
             NfPacketNla::HwHeaderLen(value) => {
                 append_u16_be(out, *value);
             }
+            NfPacketNla::Conntrack(attributes) => {
+                attributes.as_slice().emit_nested(out)?
+            }
+            NfPacketNla::ConntrackInfo(value) => {
+                append_u32_be(out, (*value).into());
+            }
+            NfPacketNla::Vlan(attributes) => {
+                attributes.as_slice().emit_nested(out)?
+            }
+            NfPacketNla::L2Header(bytes) => append_bytes(out, bytes),
             NfPacketNla::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
@@ -308,6 +359,32 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfPacketNla {
             NFULA_HWLEN => NfPacketNla::HwHeaderLen(
                 parse_u16_be(payload).context("invalid NFULA_HWLEN value")?,
             ),
+            NFULA_CT => {
+                let mut attributes = Vec::new();
+                for nla in NlasIterator::new(payload)? {
+                    attributes.push(
+                        NfConntrackAttribute::parse(&nla)
+                            .context("invalid NFULA_CT value")?,
+                    );
+                }
+                NfPacketNla::Conntrack(attributes)
+            }
+            NFULA_CT_INFO => NfPacketNla::ConntrackInfo(
+                parse_u32_be(payload)
+                    .context("invalid NFULA_CT_INFO value")?
+                    .into(),
+            ),
+            NFULA_VLAN => {
+                let mut attributes = Vec::new();
+                for nla in NlasIterator::new(payload)? {
+                    attributes.push(
+                        NfVlanAttribute::parse(&nla)
+                            .context("invalid NFULA_VLAN value")?,
+                    );
+                }
+                NfPacketNla::Vlan(attributes)
+            }
+            NFULA_L2HDR => NfPacketNla::L2Header(payload.to_vec()),
 
             _ => NfPacketNla::Other(DefaultNla::parse(buf)?),
         };

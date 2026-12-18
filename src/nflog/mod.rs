@@ -14,7 +14,8 @@ pub use self::{
     config::config_request,
     message::{NfUlogMessage, NfUlogMessageType},
     nlas::{
-        NfConfigCmd, NfConfigFlags, NfConfigMode, NfConfigNla, NfCopyMode,
-        NfHwAddr, NfPacketHdr, NfPacketNla, NfTimeout, NfTimestamp,
+        NfConfigCmd, NfConfigFlags, NfConfigMode, NfConfigNla, NfConntrackInfo,
+        NfCopyMode, NfHwAddr, NfPacketHdr, NfPacketNla, NfTimeout, NfTimestamp,
+        NfVlanAttribute,
     },
 };
