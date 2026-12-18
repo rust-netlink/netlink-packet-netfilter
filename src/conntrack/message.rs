@@ -20,13 +20,23 @@ pub enum NfConntrackMessage {
     Get(Vec<NfConntrackAttribute>),
     /// Delete a connection tracking entry.
     Delete(Vec<NfConntrackAttribute>),
-    /// A conntrack message whose type is unknown to this crate.
+    /// A conntrack message whose payload is preserved as opaque bytes.
+    ///
+    /// Counter-zero, statistics, dying, and unconfirmed queries remain here
+    /// until typed representations are added, together with message types
+    /// unknown to this crate. The subsystem-specific message type is
+    /// available from [`NfDefaultMessage::message_type`].
     Other(NfDefaultMessage),
 }
 
 const IPCTNL_MSG_CT_NEW: u8 = 0;
 const IPCTNL_MSG_CT_GET: u8 = 1;
 const IPCTNL_MSG_CT_DELETE: u8 = 2;
+const IPCTNL_MSG_CT_GET_CTRZERO: u8 = 3;
+const IPCTNL_MSG_CT_GET_STATS_CPU: u8 = 4;
+const IPCTNL_MSG_CT_GET_STATS: u8 = 5;
+const IPCTNL_MSG_CT_GET_DYING: u8 = 6;
+const IPCTNL_MSG_CT_GET_UNCONFIRMED: u8 = 7;
 
 /// Connection tracking message type (`IPCTNL_MSG_CT_*`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,6 +48,20 @@ pub enum NfConntrackMessageType {
     Get,
     /// Delete a connection tracking entry.
     Delete,
+    /// Query entries and zero their counters (`IPCTNL_MSG_CT_GET_CTRZERO`).
+    GetCtrZero,
+    /// Query per-CPU connection tracking statistics
+    /// (`IPCTNL_MSG_CT_GET_STATS_CPU`).
+    GetStatsCpu,
+    /// Query global connection tracking statistics
+    /// (`IPCTNL_MSG_CT_GET_STATS`).
+    GetStats,
+    /// Query dying connection tracking entries
+    /// (`IPCTNL_MSG_CT_GET_DYING`).
+    GetDying,
+    /// Query unconfirmed connection tracking entries
+    /// (`IPCTNL_MSG_CT_GET_UNCONFIRMED`).
+    GetUnconfirmed,
     /// Unknown or unsupported message type.
     Other(u8),
 }
@@ -48,6 +72,11 @@ impl From<u8> for NfConntrackMessageType {
             IPCTNL_MSG_CT_NEW => Self::New,
             IPCTNL_MSG_CT_GET => Self::Get,
             IPCTNL_MSG_CT_DELETE => Self::Delete,
+            IPCTNL_MSG_CT_GET_CTRZERO => Self::GetCtrZero,
+            IPCTNL_MSG_CT_GET_STATS_CPU => Self::GetStatsCpu,
+            IPCTNL_MSG_CT_GET_STATS => Self::GetStats,
+            IPCTNL_MSG_CT_GET_DYING => Self::GetDying,
+            IPCTNL_MSG_CT_GET_UNCONFIRMED => Self::GetUnconfirmed,
             v => Self::Other(v),
         }
     }
@@ -59,6 +88,13 @@ impl From<NfConntrackMessageType> for u8 {
             NfConntrackMessageType::New => IPCTNL_MSG_CT_NEW,
             NfConntrackMessageType::Get => IPCTNL_MSG_CT_GET,
             NfConntrackMessageType::Delete => IPCTNL_MSG_CT_DELETE,
+            NfConntrackMessageType::GetCtrZero => IPCTNL_MSG_CT_GET_CTRZERO,
+            NfConntrackMessageType::GetStatsCpu => IPCTNL_MSG_CT_GET_STATS_CPU,
+            NfConntrackMessageType::GetStats => IPCTNL_MSG_CT_GET_STATS,
+            NfConntrackMessageType::GetDying => IPCTNL_MSG_CT_GET_DYING,
+            NfConntrackMessageType::GetUnconfirmed => {
+                IPCTNL_MSG_CT_GET_UNCONFIRMED
+            }
             NfConntrackMessageType::Other(v) => v,
         }
     }
@@ -118,12 +154,14 @@ impl ParseableParametrized<[u8], u8> for NfConntrackMessage {
                 })?;
                 NfConntrackMessage::Delete(nlas)
             }
-            NfConntrackMessageType::Other(message_type) => {
-                NfConntrackMessage::Other(NfDefaultMessage::new(
-                    message_type,
-                    buf.to_vec(),
-                ))
-            }
+            NfConntrackMessageType::GetCtrZero
+            | NfConntrackMessageType::GetStatsCpu
+            | NfConntrackMessageType::GetStats
+            | NfConntrackMessageType::GetDying
+            | NfConntrackMessageType::GetUnconfirmed
+            | NfConntrackMessageType::Other(_) => NfConntrackMessage::Other(
+                NfDefaultMessage::new(message_type, buf.to_vec()),
+            ),
         })
     }
 }
