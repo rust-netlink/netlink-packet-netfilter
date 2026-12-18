@@ -14,8 +14,8 @@ const IPPROTO_TCP: u8 = 6;
 const IPPROTO_UDP: u8 = 17;
 const IPPROTO_DCCP: u8 = 33;
 const IPPROTO_GRE: u8 = 47;
-const IPPROTO_IPV6_ICMP: u8 = 58;
-const IPPROTO_IPIP: u8 = 94;
+const IPPROTO_ICMPV6: u8 = 58;
+const IPPROTO_IPIP: u8 = 4;
 const IPPROTO_L2TP: u8 = 115;
 const IPPROTO_SCTP: u8 = 132;
 const IPPROTO_UDPLITE: u8 = 136;
@@ -36,7 +36,7 @@ pub enum NfProtocol {
     Dccp,
     /// GRE (`IPPROTO_GRE`).
     Gre,
-    /// ICMPv6 (`IPPROTO_IPV6_ICMP`).
+    /// ICMPv6 (`IPPROTO_ICMPV6`).
     Ipv6Icmp,
     /// IPv4-in-IP (`IPPROTO_IPIP`).
     IpIp,
@@ -59,7 +59,7 @@ impl From<NfProtocol> for u8 {
             NfProtocol::Udp => IPPROTO_UDP,
             NfProtocol::Dccp => IPPROTO_DCCP,
             NfProtocol::Gre => IPPROTO_GRE,
-            NfProtocol::Ipv6Icmp => IPPROTO_IPV6_ICMP,
+            NfProtocol::Ipv6Icmp => IPPROTO_ICMPV6,
             NfProtocol::IpIp => IPPROTO_IPIP,
             NfProtocol::L2tp => IPPROTO_L2TP,
             NfProtocol::Sctp => IPPROTO_SCTP,
@@ -78,7 +78,7 @@ impl From<u8> for NfProtocol {
             IPPROTO_UDP => NfProtocol::Udp,
             IPPROTO_DCCP => NfProtocol::Dccp,
             IPPROTO_GRE => NfProtocol::Gre,
-            IPPROTO_IPV6_ICMP => NfProtocol::Ipv6Icmp,
+            IPPROTO_ICMPV6 => NfProtocol::Ipv6Icmp,
             IPPROTO_IPIP => NfProtocol::IpIp,
             IPPROTO_L2TP => NfProtocol::L2tp,
             IPPROTO_SCTP => NfProtocol::Sctp,

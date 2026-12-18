@@ -138,7 +138,8 @@ fn public_values_are_constructible() {
     assert_u8_roundtrip(NfProtocol::Dccp, 33);
     assert_u8_roundtrip(NfProtocol::Gre, 47);
     assert_u8_roundtrip(NfProtocol::Ipv6Icmp, 58);
-    assert_u8_roundtrip(NfProtocol::IpIp, 94);
+    assert_u8_roundtrip(NfProtocol::IpIp, 4);
+    assert_eq!(NfProtocol::from(94), NfProtocol::Other(94));
     assert_u8_roundtrip(NfProtocol::L2tp, 115);
     assert_u8_roundtrip(NfProtocol::Sctp, 132);
     assert_u8_roundtrip(NfProtocol::UdpLite, 136);
