@@ -20,7 +20,7 @@ pub use self::{
     cmp::NfCmp,
     cmp::NfOperator,
     immediate::NfImmediate,
-    lookup::NfLookup,
+    lookup::{NfLookup, NfLookupFlags},
     meta::NfMeta,
     meta::NfMetaKey,
     payload::NfChecksumFlags,

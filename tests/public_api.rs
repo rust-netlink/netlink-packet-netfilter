@@ -28,9 +28,9 @@ use netlink_packet_netfilter::{
         NfChecksumFlags, NfChecksumType, NfCmp, NfDataAttribute,
         NfDevHookNumber, NfExpressionAttribute, NfExpressions, NfGenAttribute,
         NfGenMessage, NfHook, NfHookNumber, NfImmediate, NfInetHookNumber,
-        NfListAttribute, NfLookup, NfMeta, NfMetaKey, NfOperator, NfPayload,
-        NfPayloadBase, NfRegister, NfRuleAttribute, NfRuleMessage,
-        NfSetAttribute, NfSetDescription, NfSetElementAttribute,
+        NfListAttribute, NfLookup, NfLookupFlags, NfMeta, NfMetaKey,
+        NfOperator, NfPayload, NfPayloadBase, NfRegister, NfRuleAttribute,
+        NfRuleMessage, NfSetAttribute, NfSetDescription, NfSetElementAttribute,
         NfSetElementFlags, NfSetElementList, NfSetElementMessage, NfSetFlags,
         NfSetMessage, NfTableAttribute, NfTableFlags, NfTableMessage,
         NfVerdict, NfVerdictAttribute, NftablesMessage, NftablesMessageType,
@@ -429,6 +429,10 @@ fn public_values_are_constructible() {
         assert_u32_roundtrip(op, raw);
     }
 
+    let lookup_flags =
+        NfLookupFlags::Invert | NfLookupFlags::from_bits_retain(0x8000);
+    assert_eq!(lookup_flags.bits(), 0x8001);
+
     let payload_bases = [
         (NfPayloadBase::LinkLayerHeader, 0u32),
         (NfPayloadBase::NetworkHeader, 1),
@@ -623,7 +627,7 @@ fn public_values_are_constructible() {
             NfLookup::SourceRegister(NfRegister::Reg1),
             NfLookup::DestinationRegister(NfRegister::Reg2),
             NfLookup::SetId(1),
-            NfLookup::Flags(0),
+            NfLookup::Flags(lookup_flags),
             NfLookup::Other(other_nla.clone()),
         ]),
         NfExpressions::Meta(vec![

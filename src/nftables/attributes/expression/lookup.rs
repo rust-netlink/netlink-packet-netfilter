@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+use bitflags::bitflags;
 use netlink_packet_core::EmitWriter;
 
 use netlink_packet_core::{
@@ -17,6 +18,20 @@ const NFTA_LOOKUP_DREG: u16 = 3;
 const NFTA_LOOKUP_SET_ID: u16 = 4;
 const NFTA_LOOKUP_FLAGS: u16 = 5;
 
+// Defined in Linux kernel: include/uapi/linux/netfilter/nf_tables.h
+const NFT_LOOKUP_F_INV: u32 = 1 << 0;
+
+bitflags! {
+    /// Flags for an nftables `lookup` expression (`enum nft_lookup_flags`).
+    #[derive(Clone, Eq, PartialEq, Debug, Copy, Default)]
+    #[non_exhaustive]
+    pub struct NfLookupFlags: u32 {
+        /// Invert the lookup result (`NFT_LOOKUP_F_INV`).
+        const Invert = NFT_LOOKUP_F_INV;
+        const _ = !0;
+    }
+}
+
 /// Attribute of an nftables `lookup` expression (`NFTA_LOOKUP_*`).
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
@@ -31,8 +46,8 @@ pub enum NfLookup {
     DestinationRegister(NfRegister),
     /// Uniquely identifies a set in a transaction.
     SetId(u32),
-    /// Lookup flags.
-    Flags(u32),
+    /// Lookup flags (`NFTA_LOOKUP_FLAGS`).
+    Flags(NfLookupFlags),
     /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
@@ -60,9 +75,8 @@ impl Nla for NfLookup {
             Self::SourceRegister(reg) | Self::DestinationRegister(reg) => {
                 append_u32_be(out, (*reg).into())
             }
-            Self::SetId(value) | Self::Flags(value) => {
-                append_u32_be(out, *value)
-            }
+            Self::SetId(value) => append_u32_be(out, *value),
+            Self::Flags(flags) => append_u32_be(out, flags.bits()),
             Self::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
@@ -92,10 +106,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfLookup {
                 parse_u32_be(payload)
                     .context("invalid NFTA_LOOKUP_SET_ID value")?,
             ),
-            NFTA_LOOKUP_FLAGS => Self::Flags(
+            NFTA_LOOKUP_FLAGS => Self::Flags(NfLookupFlags::from_bits_retain(
                 parse_u32_be(payload)
                     .context("invalid NFTA_LOOKUP_FLAGS value")?,
-            ),
+            )),
             _ => Self::Other(DefaultNla::parse(buf)?),
         })
     }

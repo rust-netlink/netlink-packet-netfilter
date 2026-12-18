@@ -23,8 +23,9 @@ pub use self::{
     attributes::{
         NfBitwise, NfBitwiseOp, NfChecksumFlags, NfChecksumType, NfCmp,
         NfDataAttribute, NfExpressionAttribute, NfExpressions, NfImmediate,
-        NfListAttribute, NfLookup, NfMeta, NfMetaKey, NfOperator, NfPayload,
-        NfPayloadBase, NfRegister, NfVerdict, NfVerdictAttribute,
+        NfListAttribute, NfLookup, NfLookupFlags, NfMeta, NfMetaKey,
+        NfOperator, NfPayload, NfPayloadBase, NfRegister, NfVerdict,
+        NfVerdictAttribute,
     },
     chain::{
         NfChainAttribute, NfChainFlags, NfChainMessage, NfDevHookNumber,
