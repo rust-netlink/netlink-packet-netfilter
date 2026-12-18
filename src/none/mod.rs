@@ -7,4 +7,4 @@
 
 mod message;
 
-pub use self::message::NfControlMessage;
+pub use self::message::{NfControlMessage, NfControlMessageType};
