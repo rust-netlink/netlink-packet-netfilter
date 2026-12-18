@@ -8,7 +8,10 @@ use netlink_packet_core::{
     NlasIterator, Parseable, ParseableParametrized, NLA_F_NESTED,
 };
 
-use crate::nftables::chain::{hook::HookType, NfChainFlags, NfHook};
+use crate::nftables::chain::{
+    hook::{HookType, NFTA_HOOK_DEV, NFTA_HOOK_DEVS},
+    NfChainFlags, NfHook,
+};
 use netlink_packet_core::{append_bytes, EncodeError};
 
 const NFTA_CHAIN_UNSPEC: u16 = 0;
@@ -102,8 +105,11 @@ impl Nla for NfChainAttribute {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for NfChainAttribute {
-    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+impl NfChainAttribute {
+    pub(crate) fn parse_with_hook_type<'a>(
+        buf: &NlaBuffer<'a>,
+        hook_type: HookType,
+    ) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
             NFTA_CHAIN_UNSPEC => Self::Unspecified,
@@ -120,17 +126,20 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfChainAttribute {
                     .context("invalid NFTA_CHAIN_NAME value")?,
             ),
             NFTA_CHAIN_HOOK => {
+                let has_devices = NlasIterator::new(payload)?.any(|nla| {
+                    matches!(nla.kind_bare(), NFTA_HOOK_DEV | NFTA_HOOK_DEVS)
+                });
+                let effective_hook_type = match hook_type {
+                    HookType::Infer if has_devices => HookType::InetOrDev,
+                    HookType::Infer => HookType::Inet,
+                    hook_type => hook_type,
+                };
                 let mut nlas = vec![];
-                let mut hook_type = HookType::default();
                 for nla in NlasIterator::new(payload)? {
-                    let hook = NfHook::parse_with_param(&nla, hook_type)?;
-                    match hook {
-                        NfHook::NetDeviceName(_) | NfHook::NetDevices(_) => {
-                            hook_type = HookType::Dev
-                        }
-                        _ => {}
-                    }
-                    nlas.push(hook);
+                    nlas.push(NfHook::parse_with_param(
+                        &nla,
+                        effective_hook_type,
+                    )?);
                 }
                 Self::Hook(nlas)
             }
@@ -163,5 +172,11 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfChainAttribute {
             NFTA_CHAIN_USERDATA => Self::UserData(payload.to_vec()),
             _ => Self::Other(DefaultNla::parse(buf)?),
         })
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for NfChainAttribute {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        Self::parse_with_hook_type(buf, HookType::Infer)
     }
 }

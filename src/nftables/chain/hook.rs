@@ -126,9 +126,15 @@ impl From<NfDevHookNumber> for NfHookNumber {
 #[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
 pub(crate) enum HookType {
+    /// Interpret the hook number as `enum nf_inet_hooks`.
     #[default]
     Inet,
+    /// Interpret the hook number as `enum nf_dev_hooks`.
     Dev,
+    /// Use netdev hooks for numbers 0 and 1 and inet hooks otherwise.
+    InetOrDev,
+    /// Infer the hook type from the presence of device attributes.
+    Infer,
 }
 
 impl From<NfHookNumber> for u32 {
@@ -144,8 +150,8 @@ impl From<NfHookNumber> for u32 {
 const NFTA_HOOK_UNSPEC: u16 = 0;
 const NFTA_HOOK_HOOKNUM: u16 = 1;
 const NFTA_HOOK_PRIORITY: u16 = 2;
-const NFTA_HOOK_DEV: u16 = 3;
-const NFTA_HOOK_DEVS: u16 = 4;
+pub(crate) const NFTA_HOOK_DEV: u16 = 3;
+pub(crate) const NFTA_HOOK_DEVS: u16 = 4;
 
 /// Base chain hook specification attribute (`NFTA_HOOK_*`).
 #[derive(Debug, PartialEq, Eq, Clone)]
@@ -211,10 +217,17 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, HookType> for NfHook {
                     .context("invalid NFTA_HOOK_HOOKNUM value")?;
 
                 match hook_type {
-                    HookType::Inet => {
+                    HookType::Inet | HookType::Infer => {
                         Self::Number(NfHookNumber::Inet(nr.into()))
                     }
                     HookType::Dev => Self::Number(NfHookNumber::Dev(nr.into())),
+                    HookType::InetOrDev => {
+                        if nr <= NF_NETDEV_EGRESS {
+                            Self::Number(NfHookNumber::Dev(nr.into()))
+                        } else {
+                            Self::Number(NfHookNumber::Inet(nr.into()))
+                        }
+                    }
                 }
             }
             NFTA_HOOK_PRIORITY => Self::Priority(

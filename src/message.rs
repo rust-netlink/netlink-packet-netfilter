@@ -352,9 +352,10 @@ impl ParseableParametrized<[u8], u16> for NfMessage {
                 .context("failed to parse conntrack payload")?,
             ),
             NfSubsystem::Nftables => NfMessageInner::Nftables(
-                NftablesMessage::parse_with_param(
+                NftablesMessage::parse_with_family(
                     &buf[NETFILTER_HEADER_LEN..],
                     message_type,
+                    header.family,
                 )
                 .context("failed to parse nftables payload")?,
             ),

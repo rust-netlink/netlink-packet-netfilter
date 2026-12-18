@@ -2,8 +2,9 @@
 
 use netlink_packet_core::{DecodeError, ErrorContext as _, Parseable};
 
-use crate::nftables::chain::NfChainAttribute;
+use crate::nftables::chain::{hook::HookType, NfChainAttribute};
 use crate::nlas::parse_all_nlas;
+use crate::NfProtoFamily;
 
 /// Chain message attributes for `NFT_MSG_NEWCHAIN`, `NFT_MSG_GETCHAIN`, and
 /// `NFT_MSG_DELCHAIN`.
@@ -14,11 +15,26 @@ pub struct NfChainMessage {
     pub attributes: Vec<NfChainAttribute>,
 }
 
+impl NfChainMessage {
+    pub(crate) fn parse_with_family(
+        buf: &[u8],
+        family: NfProtoFamily,
+    ) -> Result<Self, DecodeError> {
+        let hook_type = match family {
+            NfProtoFamily::NetDev => HookType::Dev,
+            NfProtoFamily::Unspec => HookType::Infer,
+            _ => HookType::Inet,
+        };
+        let attributes = parse_all_nlas(buf, |buf| {
+            NfChainAttribute::parse_with_hook_type(&buf, hook_type)
+        })
+        .context("failed to parse chain message nla")?;
+        Ok(Self { attributes })
+    }
+}
+
 impl Parseable<[u8]> for NfChainMessage {
     fn parse(buf: &[u8]) -> Result<Self, DecodeError> {
-        let attributes =
-            parse_all_nlas(buf, |buf| NfChainAttribute::parse(&buf))
-                .context("failed to parse chain message nla")?;
-        Ok(Self { attributes })
+        Self::parse_with_family(buf, NfProtoFamily::Unspec)
     }
 }

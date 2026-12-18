@@ -6,7 +6,7 @@ use crate::nftables::{
     chain::NfChainMessage, r#gen::NfGenMessage, rule::NfRuleMessage,
     set::NfSetMessage, set_element::NfSetElementMessage, table::NfTableMessage,
 };
-use crate::NfDefaultMessage;
+use crate::{NfDefaultMessage, NfProtoFamily};
 
 use netlink_packet_core::EncodeError;
 use netlink_packet_core::{
@@ -306,10 +306,11 @@ impl Emitable for NftablesMessage {
     }
 }
 
-impl ParseableParametrized<[u8], u8> for NftablesMessage {
-    fn parse_with_param(
+impl NftablesMessage {
+    pub(crate) fn parse_with_family(
         buf: &[u8],
         message_type: u8,
+        family: NfProtoFamily,
     ) -> Result<Self, DecodeError> {
         Ok(match NftablesMessageType::from(message_type) {
             NftablesMessageType::NewTable => {
@@ -323,14 +324,14 @@ impl ParseableParametrized<[u8], u8> for NftablesMessage {
             }
 
             NftablesMessageType::NewChain => {
-                Self::NewChain(NfChainMessage::parse(buf)?)
+                Self::NewChain(NfChainMessage::parse_with_family(buf, family)?)
             }
             NftablesMessageType::GetChain => {
-                Self::GetChain(NfChainMessage::parse(buf)?)
+                Self::GetChain(NfChainMessage::parse_with_family(buf, family)?)
             }
-            NftablesMessageType::DeleteChain => {
-                Self::DeleteChain(NfChainMessage::parse(buf)?)
-            }
+            NftablesMessageType::DeleteChain => Self::DeleteChain(
+                NfChainMessage::parse_with_family(buf, family)?,
+            ),
 
             NftablesMessageType::NewRule => {
                 Self::NewRule(NfRuleMessage::parse(buf)?)
@@ -382,5 +383,14 @@ impl ParseableParametrized<[u8], u8> for NftablesMessage {
                 NfDefaultMessage::new(message_type, buf.to_vec()),
             ),
         })
+    }
+}
+
+impl ParseableParametrized<[u8], u8> for NftablesMessage {
+    fn parse_with_param(
+        buf: &[u8],
+        message_type: u8,
+    ) -> Result<Self, DecodeError> {
+        Self::parse_with_family(buf, message_type, NfProtoFamily::Unspec)
     }
 }
