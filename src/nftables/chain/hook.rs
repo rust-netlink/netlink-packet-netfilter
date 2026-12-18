@@ -16,15 +16,23 @@ const NF_INET_LOCAL_OUT: u32 = 3;
 const NF_INET_POST_ROUTING: u32 = 4;
 const NF_INET_INGRESS: u32 = 5;
 
+/// Netfilter IPv4/IPv6 hook number (`NF_INET_*`).
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
 pub enum NfInetHookNumber {
+    /// Prerouting hook (`NF_INET_PRE_ROUTING`).
     PreRouting,
+    /// Local input hook (`NF_INET_LOCAL_IN`).
     LocalIn,
+    /// Forward hook (`NF_INET_FORWARD`).
     Forward,
+    /// Local output hook (`NF_INET_LOCAL_OUT`).
     LocalOut,
+    /// Postrouting hook (`NF_INET_POST_ROUTING`).
     PostRouting,
+    /// Ingress hook (`NF_INET_INGRESS`).
     Ingress,
+    /// Unknown or unsupported hook number.
     Other(u32),
 }
 
@@ -59,11 +67,15 @@ impl From<u32> for NfInetHookNumber {
 const NF_NETDEV_INGRESS: u32 = 0;
 const NF_NETDEV_EGRESS: u32 = 1;
 
+/// Netdevice hook number (`NF_NETDEV_*`).
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
 pub enum NfDevHookNumber {
+    /// Ingress hook (`NF_NETDEV_INGRESS`).
     Ingress,
+    /// Egress hook (`NF_NETDEV_EGRESS`).
     Egress,
+    /// Unknown or unsupported hook number.
     Other(u32),
 }
 
@@ -87,11 +99,15 @@ impl From<u32> for NfDevHookNumber {
     }
 }
 
+/// Chain hook number, interpreted for the chain family.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
 pub enum NfHookNumber {
+    /// Inet-family hook number.
     Inet(NfInetHookNumber),
+    /// Netdevice-family hook number.
     Dev(NfDevHookNumber),
+    /// Unknown or unsupported hook number.
     Other(u32),
 }
 
@@ -131,14 +147,22 @@ const NFTA_HOOK_PRIORITY: u16 = 2;
 const NFTA_HOOK_DEV: u16 = 3;
 const NFTA_HOOK_DEVS: u16 = 4;
 
+/// Base chain hook specification attribute (`NFTA_HOOK_*`).
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum NfHook {
+    /// Unspecified attribute (`NFTA_HOOK_UNSPEC`).
     Unspecified,
+    /// Hook number (`NFTA_HOOK_HOOKNUM`).
     Number(NfHookNumber),
+    /// Hook priority (`NFTA_HOOK_PRIORITY`).
     Priority(u32),
+    /// Single netdevice name (`NFTA_HOOK_DEV`).
     NetDeviceName(String),
+    /// List of netdevice names (`NFTA_HOOK_DEVS`), preserved as raw
+    /// attributes.
     NetDevices(Vec<DefaultNla>),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

@@ -9,16 +9,19 @@ use netlink_packet_core::{append_u32_be, Nla};
 
 const NFULA_CFG_TIMEOUT: u16 = libc::NFULA_CFG_TIMEOUT as u16;
 
+/// NFLOG timeout value in hundredths of a second (`NFULA_CFG_TIMEOUT`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct NfTimeout {
     hundredth: u32,
 }
 
 impl NfTimeout {
+    /// Create a timeout from a number of hundredths of a second.
     pub fn new(hundredth: u32) -> Self {
         Self { hundredth }
     }
 
+    /// Return the timeout in hundredths of a second.
     pub const fn hundredths(&self) -> u32 {
         self.hundredth
     }

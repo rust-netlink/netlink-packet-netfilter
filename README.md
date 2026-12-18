@@ -1,1 +1,61 @@
-# Rust netlink packet types for the netfilter subprotocol
+# Rust crate for Netlink Netfilter Protocol
+
+The `netlink-packet-netfilter` crate abstracts the Linux netfilter netlink
+(`nfnetlink`) protocol into Rust data types. It saves callers from reading
+kernel netlink headers while integrating with
+[`netlink-packet-core`][core] and `netlink-proto`.
+
+The crate is split into one module per netfilter subsystem:
+
+* `conntrack`: connection tracking messages and attributes, similar to the
+  `conntrack` tool.
+* `nflog`: NFLOG configuration and logged packet messages.
+* `nftables`: tables, chains, rules, sets, set elements, generations, and
+  expressions used by `nft`.
+* `none`: nfnetlink control and batch framing messages.
+
+## Protocol encoding
+
+Every netfilter netlink message starts with a 4-byte `nfgenmsg` header
+(`NfHeader`) containing the protocol family, version, and 16-bit resource ID.
+The netlink message type is encoded as
+`(subsystem << 8) | subsystem_message_type`; `NfMessage::message_type()`
+returns the combined value and `NfMessage::sub_system()` returns the
+`NfSubsystem`.
+
+Unknown messages are preserved as opaque payloads rather than rejected:
+unknown subsystems are stored as `NfMessageInner::Other(DefaultMessage)` and
+unknown message types inside a known subsystem are stored as
+`Other(NfDefaultMessage)`. Unknown attributes are stored as
+`Other(DefaultNla)`. See the crate documentation for details and examples.
+
+## Development
+
+* Please use `git commit --signoff` to append a `Signed-off-by` trailer to the
+  commit message.
+* For new source files, append `// SPDX-License-Identifier: MIT` at the
+  beginning.
+* No panic is allowed; use `Result` instead of `unwrap()` or `expect()` in
+  library code.
+* Please run `cargo fmt` and `cargo clippy` before creating a pull request.
+* All public structs/enums should be decorated with `#[non_exhaustive]` to
+  preserve API backwards compatibility unless explicitly approved by a
+  maintainer.
+* Unknown netlink attributes should be stored in `Other(DefaultNla)` instead
+  of breaking decoding.
+* Please add unit tests covering serialization and deserialization of changed
+  netlink messages and attributes. To capture raw netlink bytes, use `nlmon`
+  and `tcpdump` (or Wireshark):
+
+```bash
+sudo modprobe nlmon
+sudo ip link add nlmon0 type nlmon
+sudo ip link set nlmon0 up
+sudo tcpdump -i nlmon0 -w netlink_capture.pcap
+# Run the netfilter operation to capture, for example:
+#   sudo nft list ruleset
+#   sudo nft monitor trace
+# Then inspect the NETLINK_NETFILTER packets with Wireshark or tcpdump.
+```
+
+[core]: https://docs.rs/netlink-packet-core

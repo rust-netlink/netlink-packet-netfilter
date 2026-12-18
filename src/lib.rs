@@ -3,6 +3,115 @@
 // Work around a rustc nightly false positive in zerocopy-derived structs.
 #![allow(uncommon_codepoints)]
 
+//! Netfilter netlink packet types.
+//!
+//! This crate provides packet and attribute types for the Linux netfilter
+//! netlink protocol (`nfnetlink`). It implements the payload traits from
+//! [`netlink_packet_core`] so netfilter messages can be emitted and parsed
+//! with [`netlink_packet_core::NetlinkMessage`].
+//!
+//! # Module layout
+//!
+//! * [`conntrack`] — connection tracking subsystem (`NFNL_SUBSYS_CTNETLINK`)
+//!   messages and attributes.
+//! * [`nflog`] — NFLOG packet logging subsystem (`NFNL_SUBSYS_ULOG`)
+//!   configuration and logged packet messages.
+//! * [`nftables`] — nftables subsystem (`NFNL_SUBSYS_NFTABLES`) tables, chains,
+//!   rules, sets, set elements, generations, objects, and flow tables.
+//! * [`none`] — nfnetlink control messages (`NFNL_SUBSYS_NONE`), including
+//!   batch begin and batch end.
+//!
+//! # Netfilter header
+//!
+//! Every netfilter netlink payload starts with an `nfgenmsg` header
+//! represented by [`NfHeader`]. It contains the protocol family
+//! ([`NfProtoFamily`]), a version byte, and a 16-bit `res_id`. The `res_id`
+//! field is stored in host byte order in Rust and encoded in network byte
+//! order on the wire. For control and NFLOG messages it carries the subsystem
+//! or NFLOG group number.
+//!
+//! # Subsystem and message type encoding
+//!
+//! The 16-bit netlink message type is split into an 8-bit subsystem ID and an
+//! 8-bit subsystem-specific message type:
+//!
+//! ```text
+//! (subsystem << 8) | subsystem_message_type
+//! ```
+//!
+//! [`NfMessage::message_type`] returns this combined value and
+//! [`NfMessage::sub_system`] returns the corresponding [`NfSubsystem`].
+//! [`NfSubsystem::None`] (0) carries control and batch messages;
+//! [`NfSubsystem::Conntrack`] (1), [`NfSubsystem::ULog`] (4), and
+//! [`NfSubsystem::NfTables`] (10) map to the kernel subsystem IDs;
+//! [`NfSubsystem::Other`] preserves unknown subsystem IDs.
+//!
+//! # Unknown messages and attributes
+//!
+//! Unknown netfilter messages are preserved without interpreting their
+//! payload:
+//!
+//! * A message from an unknown subsystem is stored as [`NfMessageInner::Other`]
+//!   with the core [`DefaultMessage`] type. Its message type is the combined
+//!   16-bit value and its payload is the raw bytes after the 4-byte netfilter
+//!   header.
+//! * A message with an unknown type inside a known subsystem is stored in that
+//!   subsystem's `Other` variant as [`NfDefaultMessage`], which holds the 8-bit
+//!   message type and the raw payload.
+//! * Unknown attributes are stored as `Other(DefaultNla)` and preserve their
+//!   attribute kind, flag bits (including `NLA_F_NESTED`), and payload.
+//!
+//! Opaque message payloads are emitted unchanged, so arbitrary bytes and
+//! non-canonical NLA padding survive parse/emit round trips.
+//!
+//! # Example
+//!
+//! Build, emit, and parse an nftables `NFT_MSG_GETGEN` request:
+//!
+//! ```rust
+//! use netlink_packet_core::{
+//!     Emitable, NetlinkHeader, NetlinkMessage, NetlinkPayload,
+//!     NLM_F_REQUEST,
+//! };
+//! use netlink_packet_netfilter::{
+//!     nftables::{NfGenMessage, NfTablesMessage},
+//!     NfHeader, NfMessage, NfProtoFamily,
+//! };
+//!
+//! let nf = NfMessage::new(
+//!     NfHeader::new(NfProtoFamily::Unspec, 0, 0),
+//!     NfTablesMessage::GetGen(NfGenMessage::default()),
+//! );
+//! let message = NetlinkMessage::new(
+//!     NetlinkHeader::new(NLM_F_REQUEST, 1, 0),
+//!     NetlinkPayload::from(nf.clone()),
+//! );
+//!
+//! let mut buffer = Vec::new();
+//! message.emit(&mut buffer).unwrap();
+//! let parsed = NetlinkMessage::<NfMessage>::deserialize(&buffer).unwrap();
+//! assert_eq!(parsed.header.message_type, 0x0a10);
+//! assert_eq!(parsed.payload, NetlinkPayload::from(nf));
+//! ```
+//!
+//! An unknown subsystem message keeps its raw payload bytes:
+//!
+//! ```rust
+//! use netlink_packet_core::ParseableParametrized;
+//! use netlink_packet_netfilter::{NfMessage, NfMessageInner, NfSubsystem};
+//!
+//! let payload = [0xde, 0xad, 0xbe, 0xef];
+//! let message_type =
+//!     (u8::from(NfSubsystem::Other(0x42)) as u16) << 8 | 0xfe;
+//! let mut raw = vec![2, 0, 0, 0]; // nfgenmsg: IPv4, version 0, res_id 0
+//! raw.extend_from_slice(&payload);
+//! let message = NfMessage::parse_with_param(&raw, message_type).unwrap();
+//! assert!(matches!(
+//!     message.inner,
+//!     NfMessageInner::Other(ref inner) if inner.payload() == &payload[..]
+//! ));
+//! ```
+
 mod default;
 mod message;
 pub(crate) mod nlas;

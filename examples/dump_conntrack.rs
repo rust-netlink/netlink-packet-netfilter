@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+//! Dump connection tracking entries from the kernel.
 use libc::NETLINK_NETFILTER;
 use netlink_packet_core::{
     Emitable, NetlinkHeader, NetlinkMessage, NetlinkPayload, NLM_F_DUMP,

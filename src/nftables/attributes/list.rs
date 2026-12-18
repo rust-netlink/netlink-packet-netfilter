@@ -14,12 +14,15 @@ use netlink_packet_core::EncodeError;
 const NFTA_LIST_UNSPEC: u16 = 0;
 const NFTA_LIST_ELEM: u16 = 1;
 
+/// nftables list attribute (`NFTA_LIST_*`).
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NfListAttribute<T = DefaultNla> {
+    /// Unspecified attribute (`NFTA_LIST_UNSPEC`).
     Unspec,
     /// Element of the list.
     Element(Vec<T>),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

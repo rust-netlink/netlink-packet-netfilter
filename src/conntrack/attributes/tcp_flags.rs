@@ -25,18 +25,23 @@ pub(crate) struct TCPFlagsBuffer {
     mask: u8,
 }
 
+/// TCP flags and mask pair (`CTA_PROTOINFO_TCP_FLAGS_*`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct NfTcpFlags {
+    /// TCP flags byte.
     pub flags: u8,
+    /// Mask selecting which flag bits are reported.
     pub mask: u8,
 }
 
 impl NfTcpFlags {
+    /// Create a new TCP flags value.
     pub const fn new(flags: u8, mask: u8) -> Self {
         Self { flags, mask }
     }
 
+    /// Parse a two-byte TCP flags value.
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
         let (raw, _) =
             TCPFlagsBuffer::ref_from_prefix(payload).map_err(|_| {

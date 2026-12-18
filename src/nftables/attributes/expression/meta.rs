@@ -51,12 +51,17 @@ const NFT_META_BRI_BROUTE: u32 = 35;
 //const __NFT_META_IIFTYPE: u32 = 36;
 const NFT_META_BRI_IIFHWADDR: u32 = 37;
 
+/// Packet metadata key (`NFT_META_*`).
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NfMetaKey {
+    /// Packet length (`NFT_META_LEN`).
     Length,
+    /// EtherType protocol (`NFT_META_PROTOCOL`).
     EtherTypeProtocol,
+    /// Packet priority (`NFT_META_PRIORITY`).
     Priority,
+    /// Packet mark (`NFT_META_MARK`).
     Mark,
     /// Packet input interface index
     Iif,
@@ -70,12 +75,17 @@ pub enum NfMetaKey {
     Iftype,
     /// Packet output interface type
     Oiftype,
+    /// Socket user ID (`NFT_META_SKUID`).
     SocketUserId,
+    /// Socket group ID (`NFT_META_SKGID`).
     SocketGroupId,
+    /// nftrace bit (`NFT_META_NFTRACE`).
     NftraceBit,
     /// Realm value of packet's route (skb->dst->tclassid)
     Rtclassid,
+    /// Security mark (`NFT_META_SECMARK`).
     Secmark,
+    /// Netfilter protocol family (`NFT_META_NFPROTO`).
     Nfproto,
     /// Layer 4 protocol number
     L4Proto,
@@ -83,29 +93,43 @@ pub enum NfMetaKey {
     BriIifname,
     /// Packet output bridge interface name
     BriOifname,
+    /// Packet type (`NFT_META_PKTTYPE`).
     PacketType,
+    /// CPU number (`NFT_META_CPU`).
     Cpu,
+    /// Input interface group (`NFT_META_IIFGROUP`).
     Iifgroup,
+    /// Output interface group (`NFT_META_OIFGROUP`).
     Oifgroup,
     /// Socket control group
     Cgroup,
     /// A 32bit pseudo-random number
     PseudoRandom,
+    /// Security path (`NFT_META_SECPATH`).
     Secpath,
+    /// Input interface kind (`NFT_META_IIFKIND`).
     Iifkind,
+    /// Output interface kind (`NFT_META_OIFKIND`).
     Oifkind,
+    /// Bridge input interface PVID (`NFT_META_BRI_IIFPVID`).
     BriIifpvid,
+    /// Bridge input interface VLAN protocol (`NFT_META_BRI_IIFVPROTO`).
     BriIifvproto,
+    /// Packet timestamp in nanoseconds (`NFT_META_TIME_NS`).
     TimeNs,
+    /// Packet timestamp day (`NFT_META_TIME_DAY`).
     TimeDay,
+    /// Packet timestamp hour (`NFT_META_TIME_HOUR`).
     TimeHour,
     /// Slave device interface index
     Sdif,
     /// Slave device interface name
     Sdifname,
+    /// Bridge route flag (`NFT_META_BRI_BROUTE`).
     BriBroute,
     /// Packet input bridge interface ethernet address
     BriIifhwaddr,
+    /// Unknown or unsupported metadata key.
     Other(u32),
 }
 
@@ -204,13 +228,19 @@ const NFTA_META_DREG: u16 = 1;
 const NFTA_META_KEY: u16 = 2;
 const NFTA_META_SREG: u16 = 3;
 
+/// Attribute of an nftables `meta` expression (`NFTA_META_*`).
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NfMeta {
+    /// Unspecified attribute (`NFTA_META_UNSPEC`).
     Unspecified,
+    /// Destination register (`NFTA_META_DREG`).
     DestinationRegister(NfRegister),
+    /// Metadata key (`NFTA_META_KEY`).
     Key(NfMetaKey),
+    /// Source register (`NFTA_META_SREG`).
     SourceRegister(NfRegister),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

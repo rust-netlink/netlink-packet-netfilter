@@ -14,13 +14,18 @@ const NFTA_IMMEDIATE_UNSPEC: u16 = 0;
 const NFTA_IMMEDIATE_DREG: u16 = 1;
 const NFTA_IMMEDIATE_DATA: u16 = 2;
 
+/// Attribute of an nftables `immediate` expression
+/// (`NFTA_IMMEDIATE_*`).
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NfImmediate {
+    /// Unspecified attribute (`NFTA_IMMEDIATE_UNSPEC`).
     Unspecified,
+    /// Destination register (`NFTA_IMMEDIATE_DREG`).
     DestinationRegister(NfRegister),
     /// Data to load.
     Data(NfDataAttribute),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

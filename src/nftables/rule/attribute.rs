@@ -26,9 +26,11 @@ const NFTA_RULE_ID: u16 = 9;
 const NFTA_RULE_POSITION_ID: u16 = 10;
 const NFTA_RULE_CHAIN_ID: u16 = 11;
 
+/// nftables rule attribute (`NFTA_RULE_*`).
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum NfRuleAttribute {
+    /// Unspecified attribute (`NFTA_RULE_UNSPEC`).
     Unspecified,
     /// Name of the table containing the rule.
     Table(String),
@@ -52,6 +54,7 @@ pub enum NfRuleAttribute {
     ///
     /// Alternative to [NfRuleAttribute::Chain].
     ChainId(u32),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

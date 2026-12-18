@@ -39,14 +39,17 @@ const NFTA_SET_EXPRESSIONS: u16 = 18;
 const NFTA_SET_TYPE: u16 = 19;
 const NFTA_SET_COUNT: u16 = 20;
 
+/// nftables set attribute (`NFTA_SET_*`).
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum NfSetAttribute {
+    /// Unspecified attribute (`NFTA_SET_UNSPEC`).
     Unspecified,
     /// Table Name.
     Table(String),
     /// Name of this set.
     Name(String),
+    /// Set flags (`NFTA_SET_FLAGS`).
     Flags(NfSetFlags),
     /// Key data type.
     ///
@@ -64,19 +67,25 @@ pub enum NfSetAttribute {
     Description(Vec<NfSetDescription>),
     /// Uniquely identifies a set in a transaction.
     Id(u32),
-    /// Default timeout value.
+    /// Default timeout value in milliseconds (`NFTA_SET_TIMEOUT`).
     Timeout(u64),
+    /// Garbage collection interval (`NFTA_SET_GC_INTERVAL`).
     GarbageCollectionInterval(u32),
+    /// User data attached to the set (`NFTA_SET_USERDATA`).
     UserData(Vec<u8>),
     /// Stateful object type.
     ObjectType(u32),
+    /// Numeric handle of the set (`NFTA_SET_HANDLE`).
     Handle(u64),
+    /// Set expression (`NFTA_SET_EXPR`).
     Expression(NfExpressionAttribute),
+    /// List of set expressions (`NFTA_SET_EXPRESSIONS`).
     ListExpressions(Vec<NfListAttribute<NfExpressionAttribute>>),
     /// Backend type.
     Type(String),
     /// Number of set elements.
     Count(u32),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

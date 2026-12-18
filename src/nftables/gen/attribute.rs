@@ -14,14 +14,19 @@ const NFTA_GEN_ID: u16 = 1;
 const NFTA_GEN_PROC_PID: u16 = 2;
 const NFTA_GEN_PROC_NAME: u16 = 3;
 
+/// nftables generation attribute (`NFTA_GEN_*`).
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum NfGenAttribute {
+    /// Unspecified attribute (`NFTA_GEN_UNSPEC`).
     Unspecified,
     /// Ruleset generation id.
     Id(u32),
+    /// Process ID that issued the transaction (`NFTA_GEN_PROC_PID`).
     ProcPid(u32),
+    /// Process name that issued the transaction (`NFTA_GEN_PROC_NAME`).
     ProcName(String),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

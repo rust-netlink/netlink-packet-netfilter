@@ -16,14 +16,25 @@ const CTA_PROTOINFO_TCP_WSCALE_REPLY: u16 = 3;
 const CTA_PROTOINFO_TCP_FLAGS_ORIGINAL: u16 = 4;
 const CTA_PROTOINFO_TCP_FLAGS_REPLY: u16 = 5;
 
+/// TCP connection tracking information (`CTA_PROTOINFO_TCP_*`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NfProtoInfoTcp {
+    /// TCP connection state (`CTA_PROTOINFO_TCP_STATE`).
     State(u8),
+    /// Window scale for the original direction
+    /// (`CTA_PROTOINFO_TCP_WSCALE_ORIGINAL`).
     OriginalWindowScale(u8),
+    /// Window scale for the reply direction
+    /// (`CTA_PROTOINFO_TCP_WSCALE_REPLY`).
     ReplyWindowScale(u8),
+    /// TCP flags and mask for the original direction
+    /// (`CTA_PROTOINFO_TCP_FLAGS_ORIGINAL`).
     OriginalFlags(NfTcpFlags),
+    /// TCP flags and mask for the reply direction
+    /// (`CTA_PROTOINFO_TCP_FLAGS_REPLY`).
     ReplyFlags(NfTcpFlags),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 impl Nla for NfProtoInfoTcp {

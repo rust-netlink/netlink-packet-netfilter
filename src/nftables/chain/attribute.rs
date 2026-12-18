@@ -25,9 +25,11 @@ const NFTA_CHAIN_FLAGS: u16 = 10;
 const NFTA_CHAIN_ID: u16 = 11;
 const NFTA_CHAIN_USERDATA: u16 = 12;
 
+/// nftables chain attribute (`NFTA_CHAIN_*`).
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum NfChainAttribute {
+    /// Unspecified attribute (`NFTA_CHAIN_UNSPEC`).
     Unspecified,
     /// Name of the table containing the chain.
     Table(String),
@@ -43,13 +45,15 @@ pub enum NfChainAttribute {
     Use(u32),
     /// Type name of the string.
     Type(String),
-    /// Conter specification of the chain.
+    /// Counter specification of the chain (`NFTA_CHAIN_COUNTERS`).
     Counter(Vec<DefaultNla>),
+    /// Chain flags (`NFTA_CHAIN_FLAGS`).
     Flags(NfChainFlags),
     /// Uniquely identifies a chain in a transaction.
     Id(u32),
     /// Custom user data attached to the rule.
     UserData(Vec<u8>),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

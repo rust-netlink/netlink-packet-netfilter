@@ -11,10 +11,13 @@ use crate::nlas::parse_all_nlas;
 use crate::NfDefaultMessage;
 use netlink_packet_core::EncodeError;
 
+/// NFLOG (`NFNL_SUBSYS_ULOG`) message payload.
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum NfULogMessage {
+    /// NFLOG configuration message (`NFULNL_MSG_CONFIG`).
     Config(Vec<NfConfigNla>),
+    /// Logged packet message (`NFULNL_MSG_PACKET`).
     Packet(Vec<NfPacketNla>),
     /// A ULog message whose type is unknown to this crate.
     Other(NfDefaultMessage),
@@ -23,11 +26,15 @@ pub enum NfULogMessage {
 const NFULNL_MSG_CONFIG: u8 = libc::NFULNL_MSG_CONFIG as u8;
 const NFULNL_MSG_PACKET: u8 = libc::NFULNL_MSG_PACKET as u8;
 
+/// NFLOG message type (`NFULNL_MSG_*`).
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
 pub enum NfULogMessageType {
+    /// Configuration message (`NFULNL_MSG_CONFIG`).
     Config,
+    /// Logged packet message (`NFULNL_MSG_PACKET`).
     Packet,
+    /// Unknown or unsupported message type.
     Other(u8),
 }
 
@@ -52,6 +59,7 @@ impl From<NfULogMessageType> for u8 {
 }
 
 impl NfULogMessage {
+    /// Return the NFLOG message type.
     pub fn message_type(&self) -> NfULogMessageType {
         match self {
             NfULogMessage::Config(_) => NfULogMessageType::Config,

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+//! Configure NFLOG and print logged packet addresses.
 // To run this example:
 //   1) create a iptables/nft rules that send packet with group 1, for example:
 //      sudo iptables -A INPUT -j NFLOG --nflog-group 1

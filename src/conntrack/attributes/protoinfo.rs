@@ -12,10 +12,13 @@ use netlink_packet_core::EncodeError;
 
 const CTA_PROTOINFO_TCP: u16 = 1;
 
+/// Protocol-specific connection tracking information (`CTA_PROTOINFO_*`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NfProtoInfo {
+    /// TCP connection tracking information (`CTA_PROTOINFO_TCP`).
     TCP(Vec<NfProtoInfoTcp>),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 impl Nla for NfProtoInfo {

@@ -20,20 +20,33 @@ const IPPROTO_L2TP: u8 = 115;
 const IPPROTO_SCTP: u8 = 132;
 const IPPROTO_UDPLITE: u8 = 136;
 
+/// IP protocol number in a connection tracking tuple (`CTA_PROTO_NUM`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NfProtocol {
+    /// ICMP (`IPPROTO_ICMP`).
     Icmp,
+    /// IGMP (`IPPROTO_IGMP`).
     Igmp,
+    /// TCP (`IPPROTO_TCP`).
     Tcp,
+    /// UDP (`IPPROTO_UDP`).
     Udp,
+    /// DCCP (`IPPROTO_DCCP`).
     Dccp,
+    /// GRE (`IPPROTO_GRE`).
     Gre,
+    /// ICMPv6 (`IPPROTO_IPV6_ICMP`).
     Ipv6Icmp,
+    /// IPv4-in-IP (`IPPROTO_IPIP`).
     IpIp,
+    /// L2TP (`IPPROTO_L2TP`).
     L2tp,
+    /// SCTP (`IPPROTO_SCTP`).
     Sctp,
+    /// UDP-Lite (`IPPROTO_UDPLITE`).
     UdpLite,
+    /// Unknown or unsupported protocol number.
     Other(u8),
 }
 
@@ -79,12 +92,17 @@ const CTA_PROTO_NUM: u16 = 1;
 const CTA_PROTO_SRC_PORT: u16 = 2;
 const CTA_PROTO_DST_PORT: u16 = 3;
 
+/// Protocol attribute in a connection tracking tuple (`CTA_PROTO_*`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NfProtoTuple {
+    /// IP protocol number (`CTA_PROTO_NUM`).
     Protocol(NfProtocol),
+    /// Source port (`CTA_PROTO_SRC_PORT`).
     SourcePort(u16),
+    /// Destination port (`CTA_PROTO_DST_PORT`).
     DestinationPort(u16),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

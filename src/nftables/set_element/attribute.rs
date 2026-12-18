@@ -31,27 +31,37 @@ const NFTA_SET_ELEM_OBJREF: u16 = 9;
 const NFTA_SET_ELEM_KEY_END: u16 = 10;
 const NFTA_SET_ELEM_EXPRESSIONS: u16 = 11;
 
+/// nftables set element attribute (`NFTA_SET_ELEM_*`).
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum NfSetElementAttribute {
+    /// Unspecified attribute (`NFTA_SET_ELEM_UNSPEC`).
     Unspecified,
     /// Key value.
     Key(NfDataAttribute),
     /// Data value of mapping.
     Data(NfDataAttribute),
+    /// Set element flags (`NFTA_SET_ELEM_FLAGS`).
     Flags(NfSetElementFlags),
-    /// Timeout value.
+    /// Timeout value in milliseconds.
     ///
     /// Zero means never times out.
     Timeout(u64),
+    /// Remaining time until expiration in milliseconds
+    /// (`NFTA_SET_ELEM_EXPIRATION`).
     Expiration(u64),
+    /// User data attached to the element (`NFTA_SET_ELEM_USERDATA`).
     UserData(Vec<u8>),
+    /// Element expression (`NFTA_SET_ELEM_EXPR`).
     Expression(NfExpressionAttribute),
     /// Stateful object reference.
     ObjectReference(String),
-    // Closing key value
+    /// Closing key value for the element (`NFTA_SET_ELEM_KEY_END`),
+    /// preserved as raw attributes.
     KeyEnd(Vec<DefaultNla>),
+    /// List of element expressions (`NFTA_SET_ELEM_EXPRESSIONS`).
     ListExpressions(Vec<NfListAttribute<NfExpressionAttribute>>),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

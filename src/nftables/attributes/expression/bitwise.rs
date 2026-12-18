@@ -20,19 +20,29 @@ const NFTA_BITWISE_OP: u16 = 6;
 const NFTA_BITWISE_DATA: u16 = 7;
 const NFTA_BITWISE_SREG2: u16 = 8;
 
+/// Attribute of an nftables `bitwise` expression (`NFTA_BITWISE_*`).
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NfBitwise {
+    /// Unspecified attribute (`NFTA_BITWISE_UNSPEC`).
     Unspecified,
+    /// Source register (`NFTA_BITWISE_SREG`).
     SourceRegister(NfRegister),
+    /// Destination register (`NFTA_BITWISE_DREG`).
     DestinationRegister(NfRegister),
+    /// Data length in bytes (`NFTA_BITWISE_LEN`).
     Length(u32),
+    /// Bitmask (`NFTA_BITWISE_MASK`).
     Mask(NfDataAttribute),
+    /// XOR value (`NFTA_BITWISE_XOR`).
     Xor(NfDataAttribute),
+    /// Non-boolean operation (`NFTA_BITWISE_OP`).
     Op(u32),
     /// Argument for non-boolean operations
     Data(NfDataAttribute),
+    /// Second source register (`NFTA_BITWISE_SREG2`).
     SourceRegister2(NfRegister),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

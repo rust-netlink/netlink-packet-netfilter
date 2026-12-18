@@ -28,6 +28,7 @@ pub(crate) struct PacketHdrBuffer {
     pad: u8,
 }
 
+/// NFLOG packet header (`NFULA_PACKET_HDR`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NfPacketHdr {
     hw_protocol: u16,
@@ -35,18 +36,22 @@ pub struct NfPacketHdr {
 }
 
 impl NfPacketHdr {
+    /// Create a packet header from the hardware protocol and hook number.
     pub const fn new(hw_protocol: u16, hook: u8) -> Self {
         Self { hw_protocol, hook }
     }
 
+    /// Return the hardware protocol in host byte order.
     pub const fn hw_protocol(&self) -> u16 {
         self.hw_protocol
     }
 
+    /// Return the netfilter hook number.
     pub const fn hook(&self) -> u8 {
         self.hook
     }
 
+    /// Parse a packet header from its 4-byte payload.
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
         let (raw, _) =
             PacketHdrBuffer::ref_from_prefix(payload).map_err(|_| {

@@ -30,30 +30,44 @@ const NFTA_EXPR_UNSPEC: u16 = 0;
 const NFTA_EXPR_NAME: u16 = 1;
 const NFTA_EXPR_DATA: u16 = 2;
 
+/// nftables expression payload.
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NfExpressions {
+    /// `bitwise` expression attributes.
     Bitwise(Vec<NfBitwise>),
+    /// `cmp` expression attributes.
     Cmp(Vec<NfCmp>),
+    /// `immediate` expression attributes.
     Immediate(Vec<NfImmediate>),
+    /// `lookup` expression attributes.
     Lookup(Vec<NfLookup>),
+    /// `meta` expression attributes.
     Meta(Vec<NfMeta>),
+    /// `payload` expression attributes.
     Payload(Vec<NfPayload>),
+    /// Expression attributes without a known expression name.
     Unknown(Vec<DefaultNla>),
+    /// Unknown expression type with its raw attributes.
     Other {
+        /// Expression type name.
         expression_type: String,
+        /// Raw expression attributes.
         attributes: Vec<DefaultNla>,
     },
 }
 
+/// Attribute inside an nftables expression (`NFTA_EXPR_*`).
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NfExpressionAttribute {
+    /// Unspecified attribute (`NFTA_EXPR_UNSPEC`).
     Unspec,
     /// Name of the expression type.
     Name(String),
     /// Type specific data.
     Data(NfExpressions),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

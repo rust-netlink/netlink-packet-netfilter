@@ -7,6 +7,7 @@ const NFT_TABLE_F_OWNER: u32 = 0x2;
 const NFT_TABLE_F_PERSIST: u32 = 0x4;
 
 bitflags! {
+    /// nftables table flags (`NFT_TABLE_F_*`).
     #[derive(Clone, Eq, PartialEq, Debug, Copy, Default)]
     #[non_exhaustive]
     pub struct NfTableFlags: u32 {

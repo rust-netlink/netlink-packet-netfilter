@@ -31,12 +31,18 @@ pub(crate) struct ConfigModeBuffer {
     _pad: [u8; 1],
 }
 
+/// NFLOG copy mode (`NFULNL_COPY_*`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NfCopyMode {
+    /// Copy nothing (`NFULNL_COPY_NONE`).
     None,
+    /// Copy packet metadata only (`NFULNL_COPY_META`).
     Meta,
+    /// Copy packet payload up to the configured copy range
+    /// (`NFULNL_COPY_PACKET`).
     Packet,
+    /// Unknown or unsupported copy mode.
     Other(u8),
 }
 
@@ -62,6 +68,9 @@ impl From<u8> for NfCopyMode {
     }
 }
 
+/// NFLOG configuration mode (`NFULA_CFG_MODE`).
+///
+/// Selects how much of each logged packet is copied to userspace.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct NfConfigMode {
     copy_range: u32,
@@ -69,21 +78,25 @@ pub struct NfConfigMode {
 }
 
 impl NfConfigMode {
+    /// Copy no packet data (`NFULNL_COPY_NONE`).
     pub const NONE: Self = Self {
         copy_range: 0,
         copy_mode: NfCopyMode::None,
     };
 
+    /// Copy packet metadata only (`NFULNL_COPY_META`).
     pub const META: Self = Self {
         copy_range: 0,
         copy_mode: NfCopyMode::Meta,
     };
 
+    /// Copy packet payload mode with a zero copy range.
     pub const PACKET_MAX: Self = Self {
         copy_range: 0,
         copy_mode: NfCopyMode::Packet,
     };
 
+    /// Create a configuration mode from a copy range and copy mode.
     pub fn new(copy_range: u32, copy_mode: NfCopyMode) -> Self {
         Self {
             copy_range,
@@ -91,18 +104,22 @@ impl NfConfigMode {
         }
     }
 
+    /// Create a packet copy configuration with the given copy range.
     pub fn new_packet(copy_range: u32) -> Self {
         Self::new(copy_range, NfCopyMode::Packet)
     }
 
+    /// Return the number of bytes to copy from each packet.
     pub const fn copy_range(&self) -> u32 {
         self.copy_range
     }
 
+    /// Return the copy mode.
     pub const fn copy_mode(&self) -> NfCopyMode {
         self.copy_mode
     }
 
+    /// Parse an NFLOG configuration mode from its 6-byte payload.
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
         let (raw, _) =
             ConfigModeBuffer::ref_from_prefix(payload).map_err(|_| {

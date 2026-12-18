@@ -13,11 +13,15 @@ const CTA_IP_V6_SRC: u16 = 3;
 const CTA_IP_V4_DST: u16 = 2;
 const CTA_IP_V6_DST: u16 = 4;
 
+/// IP address attribute in a connection tracking tuple (`CTA_IP_*`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NfIpTuple {
+    /// Source IP address.
     SourceAddress(IpAddr),
+    /// Destination IP address.
     DestinationAddress(IpAddr),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

@@ -15,6 +15,8 @@ const NFT_PAYLOAD_CSUM_NONE: u32 = 0;
 const NFT_PAYLOAD_CSUM_INET: u32 = 1;
 const NFT_PAYLOAD_CSUM_SCTP: u32 = 2;
 
+/// Checksum type for nftables `payload` expressions
+/// (`NFT_PAYLOAD_CSUM_*`).
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NfChecksumType {
@@ -24,6 +26,7 @@ pub enum NfChecksumType {
     Inet,
     /// CRC-32c, for use in SCTP header (RFC 3309)
     Sctp,
+    /// Unknown or unsupported checksum type.
     Other(u32),
 }
 impl From<NfChecksumType> for u32 {
@@ -51,6 +54,7 @@ impl From<u32> for NfChecksumType {
 const NFT_PAYLOAD_L4CSUM_PSEUDOHDR: u32 = 1;
 
 bitflags! {
+    /// Checksum flags for nftables `payload` expressions.
     #[derive(Clone, Eq, PartialEq, Debug, Copy, Default)]
     #[non_exhaustive]
     pub struct NfChecksumFlags: u32 {
@@ -70,10 +74,13 @@ const NFTA_PAYLOAD_CSUM_TYPE: u16 = 6;
 const NFTA_PAYLOAD_CSUM_OFFSET: u16 = 7;
 const NFTA_PAYLOAD_CSUM_FLAGS: u16 = 8;
 
+/// Attribute of an nftables `payload` expression (`NFTA_PAYLOAD_*`).
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NfPayload {
+    /// Unspecified attribute (`NFTA_PAYLOAD_UNSPEC`).
     Unspecified,
+    /// Destination register (`NFTA_PAYLOAD_DREG`).
     DestinationRegister(NfRegister),
     /// Payload base.
     Base(u32),
@@ -81,11 +88,15 @@ pub enum NfPayload {
     Offset(u32),
     /// Payload length.
     Len(u32),
+    /// Source register (`NFTA_PAYLOAD_SREG`).
     SourceRegister(NfRegister),
+    /// Checksum type (`NFTA_PAYLOAD_CSUM_TYPE`).
     CsumType(NfChecksumType),
     /// Checksum offset relative to base.
     CsumOffset(u32),
+    /// Checksum flags (`NFTA_PAYLOAD_CSUM_FLAGS`).
     CsumFlags(NfChecksumFlags),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

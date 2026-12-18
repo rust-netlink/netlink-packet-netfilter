@@ -25,31 +25,54 @@ const NFT_REG32_13: u32 = 21;
 const NFT_REG32_14: u32 = 22;
 const NFT_REG32_15: u32 = 23;
 
+/// nftables register (`NFT_REG_*`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 #[repr(u32)]
 pub enum NfRegister {
+    /// Verdict register (`NFT_REG_VERDICT`).
     Verdict = NFT_REG_VERDICT,
+    /// Legacy 128-bit register 1 (`NFT_REG_1`).
     Reg1 = NFT_REG_1,
+    /// Legacy 128-bit register 2 (`NFT_REG_2`).
     Reg2 = NFT_REG_2,
+    /// Legacy 128-bit register 3 (`NFT_REG_3`).
     Reg3 = NFT_REG_3,
+    /// Legacy 128-bit register 4 (`NFT_REG_4`).
     Reg4 = NFT_REG_4,
+    /// 32-bit register 0 (`NFT_REG32_00`).
     Reg32_00 = NFT_REG32_00,
+    /// 32-bit register 1 (`NFT_REG32_01`).
     Reg32_01 = NFT_REG32_01,
+    /// 32-bit register 2 (`NFT_REG32_02`).
     Reg32_02 = NFT_REG32_02,
+    /// 32-bit register 3 (`NFT_REG32_03`).
     Reg32_03 = NFT_REG32_03,
+    /// 32-bit register 4 (`NFT_REG32_04`).
     Reg32_04 = NFT_REG32_04,
+    /// 32-bit register 5 (`NFT_REG32_05`).
     Reg32_05 = NFT_REG32_05,
+    /// 32-bit register 6 (`NFT_REG32_06`).
     Reg32_06 = NFT_REG32_06,
+    /// 32-bit register 7 (`NFT_REG32_07`).
     Reg32_07 = NFT_REG32_07,
+    /// 32-bit register 8 (`NFT_REG32_08`).
     Reg32_08 = NFT_REG32_08,
+    /// 32-bit register 9 (`NFT_REG32_09`).
     Reg32_09 = NFT_REG32_09,
+    /// 32-bit register 10 (`NFT_REG32_10`).
     Reg32_10 = NFT_REG32_10,
+    /// 32-bit register 11 (`NFT_REG32_11`).
     Reg32_11 = NFT_REG32_11,
+    /// 32-bit register 12 (`NFT_REG32_12`).
     Reg32_12 = NFT_REG32_12,
+    /// 32-bit register 13 (`NFT_REG32_13`).
     Reg32_13 = NFT_REG32_13,
+    /// 32-bit register 14 (`NFT_REG32_14`).
     Reg32_14 = NFT_REG32_14,
+    /// 32-bit register 15 (`NFT_REG32_15`).
     Reg32_15 = NFT_REG32_15,
+    /// Unknown or unsupported register number.
     Other(u32),
 }
 

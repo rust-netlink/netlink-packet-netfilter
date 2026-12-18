@@ -20,19 +20,25 @@ const NFTA_TABLE_HANDLE: u16 = 4;
 const NFTA_TABLE_USERDATA: u16 = 6;
 const NFTA_TABLE_OWNER: u16 = 7;
 
+/// nftables table attribute (`NFTA_TABLE_*`).
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum NfTableAttribute {
+    /// Unspecified attribute (`NFTA_TABLE_UNSPEC`).
     Unspecified,
     /// Name of this table.
     Name(String),
+    /// Table flags (`NFTA_TABLE_FLAGS`).
     Flags(NfTableFlags),
     /// Number of chains in this table.
     Use(u32),
+    /// Numeric handle of the table (`NFTA_TABLE_HANDLE`).
     Handle(u64),
+    /// User data attached to the table (`NFTA_TABLE_USERDATA`).
     UserData(Vec<u8>),
     /// Owner of this table through netlink portID.
     Owner(u32),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

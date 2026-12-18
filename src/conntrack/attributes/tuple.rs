@@ -15,11 +15,15 @@ use netlink_packet_core::EncodeError;
 const CTA_TUPLE_IP: u16 = 1;
 const CTA_TUPLE_PROTO: u16 = 2;
 
+/// Connection tracking tuple attribute (`CTA_TUPLE_*`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NfTuple {
+    /// IP address tuple (`CTA_TUPLE_IP`).
     Ip(Vec<NfIpTuple>),
+    /// Protocol tuple (`CTA_TUPLE_PROTO`).
     Proto(Vec<NfProtoTuple>),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

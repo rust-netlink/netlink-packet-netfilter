@@ -19,17 +19,21 @@ const NFTA_SET_ELEM_LIST_SET: u16 = 2;
 const NFTA_SET_ELEM_LIST_ELEMENTS: u16 = 3;
 const NFTA_SET_ELEM_LIST_SET_ID: u16 = 4;
 
+/// Top-level attribute of a set element message (`NFTA_SET_ELEM_LIST_*`).
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum NfSetElementList {
+    /// Unspecified attribute (`NFTA_SET_ELEM_LIST_UNSPEC`).
     Unspecified,
     /// Table of the set to be changed.
     Table(String),
     /// Name of the set to be changed.
     Set(String),
+    /// Set elements (`NFTA_SET_ELEM_LIST_ELEMENTS`).
     Elements(Vec<NfListAttribute<NfSetElementAttribute>>),
     /// Uniquely identifies a set in a transaction.
     SetId(u32),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

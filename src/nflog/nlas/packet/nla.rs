@@ -4,7 +4,7 @@ use netlink_packet_core::EmitWriter;
 
 use std::ffi::{CStr, CString};
 
-use derive_more::{From, IsVariant};
+use derive_more::From;
 use netlink_packet_core::{
     append_u16_be, append_u32_be, parse_u16_be, parse_u32_be, DecodeError,
     DefaultNla, ErrorContext, Nla, NlaBuffer, Parseable,
@@ -33,31 +33,143 @@ const NFULA_SEQ_GLOBAL: u16 = libc::NFULA_SEQ_GLOBAL as u16;
 const NFULA_TIMESTAMP: u16 = libc::NFULA_TIMESTAMP as u16;
 const NFULA_UID: u16 = libc::NFULA_UID as u16;
 
-#[derive(Clone, Debug, PartialEq, Eq, From, IsVariant)]
+/// NFLOG packet attribute (`NFULA_*`).
+#[derive(Clone, Debug, PartialEq, Eq, From)]
 #[non_exhaustive]
 pub enum NfPacketNla {
+    /// Packet header (`NFULA_PACKET_HDR`).
     #[from]
     PacketHdr(NfPacketHdr),
+    /// Packet mark (`NFULA_MARK`).
     Mark(u32),
+    /// Packet timestamp (`NFULA_TIMESTAMP`).
     #[from]
     Timestamp(NfTimeStamp),
+    /// Input interface index (`NFULA_IFINDEX_INDEV`).
     IfIndexInDev(u32),
+    /// Output interface index (`NFULA_IFINDEX_OUTDEV`).
     IfIndexOutDev(u32),
+    /// Physical input interface index (`NFULA_IFINDEX_PHYSINDEV`).
     IfIndexPhysInDev(u32),
+    /// Physical output interface index (`NFULA_IFINDEX_PHYSOUTDEV`).
     IfIndexPhysOutDev(u32),
+    /// Hardware address (`NFULA_HWADDR`).
     #[from]
     HwAddr(NfHwAddr),
+    /// Packet payload (`NFULA_PAYLOAD`).
     Payload(Vec<u8>),
+    /// Log prefix (`NFULA_PREFIX`).
     Prefix(CString),
+    /// User ID of the socket that generated the packet (`NFULA_UID`).
     Uid(u32),
+    /// Instance-local sequence number (`NFULA_SEQ`).
     Seq(u32),
+    /// Global sequence number (`NFULA_SEQ_GLOBAL`).
     SeqGlobal(u32),
+    /// Group ID of the socket that generated the packet (`NFULA_GID`).
     Gid(u32),
+    /// Hardware type (`NFULA_HWTYPE`).
     HwType(u16),
+    /// Hardware header (`NFULA_HWHEADER`).
     HwHeader(Vec<u8>),
+    /// Hardware header length (`NFULA_HWLEN`).
     HwHeaderLen(u16),
+    /// Unknown or unsupported attribute.
     #[from]
     Other(DefaultNla),
+}
+
+impl NfPacketNla {
+    /// Return whether this is a [`NfPacketNla::PacketHdr`] attribute.
+    pub fn is_packet_hdr(&self) -> bool {
+        matches!(self, Self::PacketHdr(_))
+    }
+
+    /// Return whether this is a [`NfPacketNla::Mark`] attribute.
+    pub fn is_mark(&self) -> bool {
+        matches!(self, Self::Mark(_))
+    }
+
+    /// Return whether this is a [`NfPacketNla::Timestamp`] attribute.
+    pub fn is_timestamp(&self) -> bool {
+        matches!(self, Self::Timestamp(_))
+    }
+
+    /// Return whether this is a [`NfPacketNla::IfIndexInDev`] attribute.
+    pub fn is_if_index_in_dev(&self) -> bool {
+        matches!(self, Self::IfIndexInDev(_))
+    }
+
+    /// Return whether this is a [`NfPacketNla::IfIndexOutDev`] attribute.
+    pub fn is_if_index_out_dev(&self) -> bool {
+        matches!(self, Self::IfIndexOutDev(_))
+    }
+
+    /// Return whether this is a [`NfPacketNla::IfIndexPhysInDev`] attribute.
+    pub fn is_if_index_phys_in_dev(&self) -> bool {
+        matches!(self, Self::IfIndexPhysInDev(_))
+    }
+
+    /// Return whether this is a [`NfPacketNla::IfIndexPhysOutDev`]
+    /// attribute.
+    pub fn is_if_index_phys_out_dev(&self) -> bool {
+        matches!(self, Self::IfIndexPhysOutDev(_))
+    }
+
+    /// Return whether this is a [`NfPacketNla::HwAddr`] attribute.
+    pub fn is_hw_addr(&self) -> bool {
+        matches!(self, Self::HwAddr(_))
+    }
+
+    /// Return whether this is a [`NfPacketNla::Payload`] attribute.
+    pub fn is_payload(&self) -> bool {
+        matches!(self, Self::Payload(_))
+    }
+
+    /// Return whether this is a [`NfPacketNla::Prefix`] attribute.
+    pub fn is_prefix(&self) -> bool {
+        matches!(self, Self::Prefix(_))
+    }
+
+    /// Return whether this is a [`NfPacketNla::Uid`] attribute.
+    pub fn is_uid(&self) -> bool {
+        matches!(self, Self::Uid(_))
+    }
+
+    /// Return whether this is a [`NfPacketNla::Seq`] attribute.
+    pub fn is_seq(&self) -> bool {
+        matches!(self, Self::Seq(_))
+    }
+
+    /// Return whether this is a [`NfPacketNla::SeqGlobal`] attribute.
+    pub fn is_seq_global(&self) -> bool {
+        matches!(self, Self::SeqGlobal(_))
+    }
+
+    /// Return whether this is a [`NfPacketNla::Gid`] attribute.
+    pub fn is_gid(&self) -> bool {
+        matches!(self, Self::Gid(_))
+    }
+
+    /// Return whether this is a [`NfPacketNla::HwType`] attribute.
+    pub fn is_hw_type(&self) -> bool {
+        matches!(self, Self::HwType(_))
+    }
+
+    /// Return whether this is a [`NfPacketNla::HwHeader`] attribute.
+    pub fn is_hw_header(&self) -> bool {
+        matches!(self, Self::HwHeader(_))
+    }
+
+    /// Return whether this is a [`NfPacketNla::HwHeaderLen`] attribute.
+    pub fn is_hw_header_len(&self) -> bool {
+        matches!(self, Self::HwHeaderLen(_))
+    }
+
+    /// Return whether this is an unknown [`NfPacketNla::Other`] attribute.
+    pub fn is_other(&self) -> bool {
+        matches!(self, Self::Other(_))
+    }
 }
 
 impl Nla for NfPacketNla {

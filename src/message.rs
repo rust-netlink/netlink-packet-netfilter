@@ -14,19 +14,27 @@ use crate::{
     nftables::NfTablesMessage, none::NfControlMessage,
 };
 
-// NfProtoFamily represents a protocol family in the netfilter header
-// (nfgenmsg).
+/// Protocol family in the netfilter header (`nfgenmsg.nfgen_family`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NfProtoFamily {
+    /// Unspecified protocol family (`NFPROTO_UNSPEC`).
     Unspec,
+    /// IPv4 and IPv6 (`NFPROTO_INET`).
     Inet,
+    /// IPv4 (`NFPROTO_IPV4`).
     Ipv4,
+    /// ARP (`NFPROTO_ARP`).
     ARP,
+    /// Ingress and egress netdevice hooks (`NFPROTO_NETDEV`).
     NetDev,
+    /// Bridge family (`NFPROTO_BRIDGE`).
     Bridge,
+    /// IPv6 (`NFPROTO_IPV6`).
     Ipv6,
+    /// DECnet (`NFPROTO_DECNET`).
     Decnet,
+    /// Unknown or unsupported protocol family value.
     Other(u8),
 }
 
@@ -91,15 +99,24 @@ pub(crate) struct NetfilterHeaderBuffer {
     res_id: u16,
 }
 
+/// Netfilter message header (`struct nfgenmsg`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct NfHeader {
+    /// Protocol family.
     pub family: NfProtoFamily,
+    /// Netfilter protocol version; currently `0`.
     pub version: u8,
+    /// 16-bit resource ID stored in host byte order.
+    ///
+    /// It is encoded in network byte order on the wire. It carries the
+    /// subsystem ID for control batch messages and the group number for
+    /// NFLOG messages.
     pub res_id: u16,
 }
 
 impl NfHeader {
+    /// Create a new netfilter header.
     pub fn new(family: NfProtoFamily, version: u8, res_id: u16) -> Self {
         Self {
             family,
@@ -108,6 +125,7 @@ impl NfHeader {
         }
     }
 
+    /// Parse a 4-byte netfilter header from `payload`.
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
         let (raw, _) = NetfilterHeaderBuffer::ref_from_prefix(payload)
             .map_err(|_| {
@@ -148,13 +166,20 @@ const NFNL_SUBSYS_CTNETLINK: u8 = 1;
 const NFNL_SUBSYS_ULOG: u8 = 4;
 const NFNL_SUBSYS_NFTABLES: u8 = 10;
 
+/// Netfilter subsystem identifier encoded in the high byte of the netlink
+/// message type.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
 pub enum NfSubsystem {
+    /// nfnetlink control and batch messages (`NFNL_SUBSYS_NONE`).
     None,
+    /// NFLOG packet logging (`NFNL_SUBSYS_ULOG`).
     ULog,
+    /// Connection tracking (`NFNL_SUBSYS_CTNETLINK`).
     Conntrack,
+    /// nftables (`NFNL_SUBSYS_NFTABLES`).
     NfTables,
+    /// Unknown subsystem ID.
     Other(u8),
 }
 
@@ -182,12 +207,17 @@ impl From<NfSubsystem> for u8 {
     }
 }
 
+/// Subsystem-specific netfilter message payload.
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum NfMessageInner {
+    /// nfnetlink control message.
     None(NfControlMessage),
+    /// NFLOG message.
     ULog(NfULogMessage),
+    /// Connection tracking message.
     Conntrack(NfConntrackMessage),
+    /// nftables message.
     NfTables(NfTablesMessage),
     /// A message from a subsystem unknown to this crate.
     ///
@@ -234,14 +264,22 @@ impl Emitable for NfMessageInner {
     }
 }
 
+/// A netfilter netlink message.
+///
+/// The message consists of the netfilter header followed by a
+/// subsystem-specific payload.
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub struct NfMessage {
+    /// Netfilter header.
     pub header: NfHeader,
+    /// Subsystem-specific message payload.
     pub inner: NfMessageInner,
 }
 
 impl NfMessage {
+    /// Create a new netfilter message from a header and a payload that is
+    /// convertible into [`NfMessageInner`].
     pub fn new<T: Into<NfMessageInner>>(header: NfHeader, inner: T) -> Self {
         Self {
             header,
@@ -249,6 +287,8 @@ impl NfMessage {
         }
     }
 
+    /// Return the netfilter subsystem inferred from the message payload or
+    /// opaque message type.
     pub fn sub_system(&self) -> NfSubsystem {
         match &self.inner {
             NfMessageInner::None(_) => NfSubsystem::None,
@@ -261,6 +301,8 @@ impl NfMessage {
         }
     }
 
+    /// Return the combined 16-bit netlink message type:
+    /// `(subsystem << 8) | subsystem_message_type`.
     pub fn message_type(&self) -> u16 {
         ((u8::from(self.sub_system()) as u16) << 8)
             | self.inner_message_type() as u16

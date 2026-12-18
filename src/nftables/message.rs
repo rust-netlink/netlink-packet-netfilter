@@ -15,32 +15,63 @@ use netlink_packet_core::{
     ParseableParametrized,
 };
 
+/// nftables (`NFNL_SUBSYS_NFTABLES`) message payload.
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum NfTablesMessage {
+    /// Create a new table (`NFT_MSG_NEWTABLE`).
     NewTable(NfTableMessage),
+    /// Query a table (`NFT_MSG_GETTABLE`).
     GetTable(NfTableMessage),
+    /// Delete a table (`NFT_MSG_DELTABLE`).
     DeleteTable(NfTableMessage),
+    /// Create a new chain (`NFT_MSG_NEWCHAIN`).
     NewChain(NfChainMessage),
+    /// Query a chain (`NFT_MSG_GETCHAIN`).
     GetChain(NfChainMessage),
+    /// Delete a chain (`NFT_MSG_DELCHAIN`).
     DeleteChain(NfChainMessage),
+    /// Create a new rule (`NFT_MSG_NEWRULE`).
     NewRule(NfRuleMessage),
+    /// Query a rule (`NFT_MSG_GETRULE`).
     GetRule(NfRuleMessage),
+    /// Delete a rule (`NFT_MSG_DELRULE`).
     DeleteRule(NfRuleMessage),
+    /// Create a new set (`NFT_MSG_NEWSET`).
     NewSet(NfSetMessage),
+    /// Query a set (`NFT_MSG_GETSET`).
     GetSet(NfSetMessage),
+    /// Delete a set (`NFT_MSG_DELSET`).
     DeleteSet(NfSetMessage),
+    /// Create or update set elements (`NFT_MSG_NEWSETELEM`).
     NewSetElement(NfSetElementMessage),
+    /// Query set elements (`NFT_MSG_GETSETELEM`).
     GetSetElement(NfSetElementMessage),
+    /// Delete set elements (`NFT_MSG_DELSETELEM`).
     DeleteSetElement(NfSetElementMessage),
+    /// Announce a ruleset generation (`NFT_MSG_NEWGEN`).
     NewGen(NfGenMessage),
+    /// Query the current ruleset generation (`NFT_MSG_GETGEN`).
     GetGen(NfGenMessage),
+    /// Trace event message (`NFT_MSG_TRACE`), preserved as raw attributes.
     Trace(Vec<DefaultNla>),
+    /// Create a stateful object (`NFT_MSG_NEWOBJ`), preserved as raw
+    /// attributes.
     NewObject(Vec<DefaultNla>),
+    /// Query a stateful object (`NFT_MSG_GETOBJ`), preserved as raw
+    /// attributes.
     GetObject(Vec<DefaultNla>),
+    /// Delete a stateful object (`NFT_MSG_DELOBJ`), preserved as raw
+    /// attributes.
     DeleteObject(Vec<DefaultNla>),
+    /// Create a flow table (`NFT_MSG_NEWFLOWTABLE`), preserved as raw
+    /// attributes.
     NewFlowTable(Vec<DefaultNla>),
+    /// Query a flow table (`NFT_MSG_GETFLOWTABLE`), preserved as raw
+    /// attributes.
     GetFlowTable(Vec<DefaultNla>),
+    /// Delete a flow table (`NFT_MSG_DELFLOWTABLE`), preserved as raw
+    /// attributes.
     DeleteFlowTable(Vec<DefaultNla>),
     /// An nftables message whose type is unknown to this crate.
     Other(NfDefaultMessage),
@@ -83,33 +114,59 @@ const NFT_MSG_DELFLOWTABLE: u8 = 24;
 //const NFT_MSG_GETSETELEM_RESET: u8 = 33;
 //const NFT_MSG_MAX: u8 = 34;
 
+/// nftables message type (`NFT_MSG_*`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NfTablesMessageType {
+    /// Create a new table (`NFT_MSG_NEWTABLE`).
     NewTable,
+    /// Query a table (`NFT_MSG_GETTABLE`).
     GetTable,
+    /// Delete a table (`NFT_MSG_DELTABLE`).
     DeleteTable,
+    /// Create a new chain (`NFT_MSG_NEWCHAIN`).
     NewChain,
+    /// Query a chain (`NFT_MSG_GETCHAIN`).
     GetChain,
+    /// Delete a chain (`NFT_MSG_DELCHAIN`).
     DeleteChain,
+    /// Create a new rule (`NFT_MSG_NEWRULE`).
     NewRule,
+    /// Query a rule (`NFT_MSG_GETRULE`).
     GetRule,
+    /// Delete a rule (`NFT_MSG_DELRULE`).
     DeleteRule,
+    /// Create a new set (`NFT_MSG_NEWSET`).
     NewSet,
+    /// Query a set (`NFT_MSG_GETSET`).
     GetSet,
+    /// Delete a set (`NFT_MSG_DELSET`).
     DeleteSet,
+    /// Create or update set elements (`NFT_MSG_NEWSETELEM`).
     NewSetElement,
+    /// Query set elements (`NFT_MSG_GETSETELEM`).
     GetSetElement,
+    /// Delete set elements (`NFT_MSG_DELSETELEM`).
     DeleteSetElement,
+    /// Announce a ruleset generation (`NFT_MSG_NEWGEN`).
     NewGen,
+    /// Query the current ruleset generation (`NFT_MSG_GETGEN`).
     GetGen,
+    /// Trace event message (`NFT_MSG_TRACE`).
     Trace,
+    /// Create a stateful object (`NFT_MSG_NEWOBJ`).
     NewObject,
+    /// Query a stateful object (`NFT_MSG_GETOBJ`).
     GetObject,
+    /// Delete a stateful object (`NFT_MSG_DELOBJ`).
     DeleteObject,
+    /// Create a flow table (`NFT_MSG_NEWFLOWTABLE`).
     NewFlowTable,
+    /// Query a flow table (`NFT_MSG_GETFLOWTABLE`).
     GetFlowTable,
+    /// Delete a flow table (`NFT_MSG_DELFLOWTABLE`).
     DeleteFlowTable,
+    /// Unknown or unsupported message type.
     Other(u8),
 }
 
@@ -178,6 +235,7 @@ impl From<NfTablesMessageType> for u8 {
 }
 
 impl NfTablesMessage {
+    /// Return the nftables message type.
     pub fn message_type(&self) -> NfTablesMessageType {
         match self {
             Self::NewTable(_) => NfTablesMessageType::NewTable,

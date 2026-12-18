@@ -2,7 +2,7 @@
 
 use netlink_packet_core::EmitWriter;
 
-use derive_more::{From, IsVariant};
+use derive_more::From;
 use netlink_packet_core::{
     append_u32_be, parse_u16_be, parse_u32_be, parse_u8, DecodeError,
     DefaultNla, ErrorContext, Nla, NlaBuffer, Parseable,
@@ -20,18 +20,63 @@ const NFULA_CFG_NLBUFSIZ: u16 = libc::NFULA_CFG_NLBUFSIZ as u16;
 const NFULA_CFG_QTHRESH: u16 = libc::NFULA_CFG_QTHRESH as u16;
 const NFULA_CFG_TIMEOUT: u16 = libc::NFULA_CFG_TIMEOUT as u16;
 
-#[derive(Clone, Debug, PartialEq, Eq, From, IsVariant)]
+/// NFLOG configuration attribute (`NFULA_CFG_*`).
+#[derive(Clone, Debug, PartialEq, Eq, From)]
 #[non_exhaustive]
 pub enum NfConfigNla {
+    /// Configuration command (`NFULA_CFG_CMD`).
     Cmd(NfConfigCmd),
+    /// Copy mode configuration (`NFULA_CFG_MODE`).
     Mode(NfConfigMode),
+    /// Netlink receive buffer size in bytes (`NFULA_CFG_NLBUFSIZ`).
     #[from(ignore)]
     NlBufSize(u32),
+    /// Timeout for queued packets (`NFULA_CFG_TIMEOUT`).
     Timeout(NfTimeout),
+    /// Queue threshold before flushing (`NFULA_CFG_QTHRESH`).
     #[from(ignore)]
     QThresh(u32),
+    /// Configuration flags (`NFULA_CFG_FLAGS`).
     Flags(NfConfigFlags),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
+}
+
+impl NfConfigNla {
+    /// Return whether this is a [`NfConfigNla::Cmd`] attribute.
+    pub fn is_cmd(&self) -> bool {
+        matches!(self, Self::Cmd(_))
+    }
+
+    /// Return whether this is a [`NfConfigNla::Mode`] attribute.
+    pub fn is_mode(&self) -> bool {
+        matches!(self, Self::Mode(_))
+    }
+
+    /// Return whether this is a [`NfConfigNla::NlBufSize`] attribute.
+    pub fn is_nl_buf_size(&self) -> bool {
+        matches!(self, Self::NlBufSize(_))
+    }
+
+    /// Return whether this is a [`NfConfigNla::Timeout`] attribute.
+    pub fn is_timeout(&self) -> bool {
+        matches!(self, Self::Timeout(_))
+    }
+
+    /// Return whether this is a [`NfConfigNla::QThresh`] attribute.
+    pub fn is_q_thresh(&self) -> bool {
+        matches!(self, Self::QThresh(_))
+    }
+
+    /// Return whether this is a [`NfConfigNla::Flags`] attribute.
+    pub fn is_flags(&self) -> bool {
+        matches!(self, Self::Flags(_))
+    }
+
+    /// Return whether this is an unknown [`NfConfigNla::Other`] attribute.
+    pub fn is_other(&self) -> bool {
+        matches!(self, Self::Other(_))
+    }
 }
 
 impl Nla for NfConfigNla {

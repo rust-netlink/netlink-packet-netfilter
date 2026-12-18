@@ -10,11 +10,15 @@ use netlink_packet_core::{
     DecodeError, Emitable, Parseable, ParseableParametrized,
 };
 
+/// Connection tracking (`NFNL_SUBSYS_CTNETLINK`) message payload.
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum NfConntrackMessage {
+    /// Create or update a connection tracking entry.
     New(Vec<NfConntrackAttribute>),
+    /// Query connection tracking entries.
     Get(Vec<NfConntrackAttribute>),
+    /// Delete a connection tracking entry.
     Delete(Vec<NfConntrackAttribute>),
     /// A conntrack message whose type is unknown to this crate.
     Other(NfDefaultMessage),
@@ -24,12 +28,17 @@ const IPCTNL_MSG_CT_NEW: u8 = 0;
 const IPCTNL_MSG_CT_GET: u8 = 1;
 const IPCTNL_MSG_CT_DELETE: u8 = 2;
 
+/// Connection tracking message type (`IPCTNL_MSG_CT_*`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NfConntrackMessageType {
+    /// Create or update a connection tracking entry.
     New,
+    /// Query connection tracking entries.
     Get,
+    /// Delete a connection tracking entry.
     Delete,
+    /// Unknown or unsupported message type.
     Other(u8),
 }
 
@@ -56,6 +65,7 @@ impl From<NfConntrackMessageType> for u8 {
 }
 
 impl NfConntrackMessage {
+    /// Return the connection tracking message type.
     pub fn message_type(&self) -> NfConntrackMessageType {
         match self {
             NfConntrackMessage::New(_) => NfConntrackMessageType::New,

@@ -17,19 +17,23 @@ const NFTA_LOOKUP_DREG: u16 = 3;
 const NFTA_LOOKUP_SET_ID: u16 = 4;
 const NFTA_LOOKUP_FLAGS: u16 = 5;
 
+/// Attribute of an nftables `lookup` expression (`NFTA_LOOKUP_*`).
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NfLookup {
+    /// Unspecified attribute (`NFTA_LOOKUP_UNSPEC`).
     Unspecified,
     /// Name of the set to look in.
     Set(String),
     /// Source register containing data to look up.
     SourceRegister(NfRegister),
+    /// Destination register (`NFTA_LOOKUP_DREG`).
     DestinationRegister(NfRegister),
     /// Uniquely identifies a set in a transaction.
     SetId(u32),
     /// Lookup flags.
     Flags(u32),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

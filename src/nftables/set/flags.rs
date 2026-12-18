@@ -13,6 +13,7 @@ const NFT_SET_CONCAT: u32 = 0x80;
 const NFT_SET_EXPR: u32 = 0x100;
 
 bitflags! {
+    /// nftables set flags (`NFT_SET_*`).
     #[derive(Clone, Eq, PartialEq, Debug, Copy, Default)]
     #[non_exhaustive]
     pub struct NfSetFlags: u32 {

@@ -27,6 +27,7 @@ pub(crate) struct TimeStampBuffer {
     usec: u64,
 }
 
+/// NFLOG packet timestamp (`NFULA_TIMESTAMP`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NfTimeStamp {
     sec: u64,
@@ -34,18 +35,22 @@ pub struct NfTimeStamp {
 }
 
 impl NfTimeStamp {
+    /// Create a timestamp from seconds and microseconds since the Unix epoch.
     pub const fn new(sec: u64, usec: u64) -> Self {
         Self { sec, usec }
     }
 
+    /// Return the seconds component.
     pub const fn sec(&self) -> u64 {
         self.sec
     }
 
+    /// Return the microseconds component.
     pub const fn usec(&self) -> u64 {
         self.usec
     }
 
+    /// Parse a timestamp from its 16-byte payload.
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
         let (raw, _) =
             TimeStampBuffer::ref_from_prefix(payload).map_err(|_| {

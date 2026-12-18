@@ -10,6 +10,8 @@ use super::{NfConfigNla, NfULogMessage};
 
 const NFNETLINK_V0: u8 = libc::NFNETLINK_V0 as u8;
 
+/// Build an NFLOG configuration request (`NFULNL_MSG_CONFIG`) for the given
+/// protocol family, group number, and attributes.
 pub fn config_request(
     family: NfProtoFamily,
     group_num: u16,

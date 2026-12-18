@@ -14,14 +14,17 @@ const NFTA_SET_DESC_UNSPEC: u16 = 0;
 const NFTA_SET_DESC_SIZE: u16 = 1;
 const NFTA_SET_DESC_CONCAT: u16 = 2;
 
+/// Set description attribute (`NFTA_SET_DESC_*`).
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NfSetDescription {
+    /// Unspecified attribute (`NFTA_SET_DESC_UNSPEC`).
     Unspec,
     /// Number of elements in the set
     Size(u32),
     /// Concatenation description
     Concat(Vec<DefaultNla>),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

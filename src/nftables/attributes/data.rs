@@ -16,13 +16,17 @@ const NFTA_DATA_UNSPEC: u16 = 0;
 const NFTA_DATA_VALUE: u16 = 1;
 const NFTA_DATA_VERDICT: u16 = 2;
 
+/// nftables expression data attribute (`NFTA_DATA_*`).
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NfDataAttribute {
+    /// Unspecified data (`NFTA_DATA_UNSPEC`).
     Unspec,
     /// Generic data.
     Value(Vec<u8>),
+    /// Verdict data (`NFTA_DATA_VERDICT`).
     Verdict(Vec<NfVerdictAttribute>),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

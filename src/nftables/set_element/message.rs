@@ -5,6 +5,8 @@ use netlink_packet_core::{DecodeError, ErrorContext as _, Parseable};
 use crate::nftables::set_element::list::NfSetElementList;
 use crate::nlas::parse_all_nlas;
 
+/// Set element list message attributes for `NFT_MSG_NEWSETELEM`,
+/// `NFT_MSG_GETSETELEM`, and `NFT_MSG_DELSETELEM`.
 #[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct NfSetElementMessage {
@@ -12,6 +14,7 @@ pub struct NfSetElementMessage {
     // `nft_set_elem_list_attributes` instead of `nft_set_elem_attributes`
     //
     // [kernel doc]: include/uapi/linux/netfilter/nf_tables.h
+    /// Set element list attributes.
     pub attributes: Vec<NfSetElementList>,
 }
 

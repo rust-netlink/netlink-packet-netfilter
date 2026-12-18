@@ -14,6 +14,7 @@ const NFT_JUMP: u32 = -3 as _;
 const NFT_GOTO: u32 = -4 as _;
 const NFT_RETURN: u32 = -5 as _;
 
+/// nftables verdict code.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NfVerdict {
@@ -27,6 +28,7 @@ pub enum NfVerdict {
     Goto,
     /// Return to the topmost chain on the jump stack
     Return,
+    /// Unknown or unsupported verdict code.
     Other(u32),
 }
 
@@ -61,13 +63,19 @@ const NFTA_VERDICT_CODE: u16 = 1;
 const NFTA_VERDICT_CHAIN: u16 = 2;
 const NFTA_VERDICT_CHAIN_ID: u16 = 3;
 
+/// Verdict data attribute (`NFTA_VERDICT_*`).
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NfVerdictAttribute {
+    /// Unspecified attribute (`NFTA_VERDICT_UNSPEC`).
     Unspecified,
+    /// Verdict code (`NFTA_VERDICT_CODE`).
     Code(NfVerdict),
+    /// Target chain name (`NFTA_VERDICT_CHAIN`).
     Chain(String),
+    /// Target chain ID (`NFTA_VERDICT_CHAIN_ID`).
     ChainId(u32),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

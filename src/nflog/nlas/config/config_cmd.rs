@@ -12,14 +12,21 @@ const NFULNL_CFG_CMD_UNBIND: u8 = libc::NFULNL_CFG_CMD_UNBIND as u8;
 const NFULNL_CFG_CMD_PF_BIND: u8 = libc::NFULNL_CFG_CMD_PF_BIND as u8;
 const NFULNL_CFG_CMD_PF_UNBIND: u8 = libc::NFULNL_CFG_CMD_PF_UNBIND as u8;
 
+/// NFLOG configuration command (`NFULNL_CFG_CMD_*`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NfConfigCmd {
+    /// No command (`NFULNL_CFG_CMD_NONE`).
     None,
+    /// Bind to an NFLOG group (`NFULNL_CFG_CMD_BIND`).
     Bind,
+    /// Unbind from an NFLOG group (`NFULNL_CFG_CMD_UNBIND`).
     Unbind,
+    /// Bind a protocol family to the NFLOG logger (`NFULNL_CFG_CMD_PF_BIND`).
     PfBind,
+    /// Unbind a protocol family (`NFULNL_CFG_CMD_PF_UNBIND`).
     PfUnbind,
+    /// Unknown or unsupported command.
     Other(u8),
 }
 

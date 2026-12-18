@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: MIT
 
+//! nftables (`nf_tables`) netlink messages, attributes, and expressions.
+//!
+//! This module covers the `NFNL_SUBSYS_NFTABLES` subsystem: tables, chains,
+//! rules, sets, set elements, generations, objects, and flow tables, along
+//! with the nftables expression and verdict types.
+
 // test data are using hard coded little endian byte order, not for big-endian
 #[cfg(all(test, not(target_endian = "big")))]
 mod tests;

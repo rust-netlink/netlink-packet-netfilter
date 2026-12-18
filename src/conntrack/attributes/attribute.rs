@@ -19,15 +19,23 @@ const CTA_STATUS: u16 = 3;
 const CTA_TIMEOUT: u16 = 7;
 const CTA_MARK: u16 = 8;
 
+/// Connection tracking message attribute (`CTA_*`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NfConntrackAttribute {
+    /// Tuple for the original direction (`CTA_TUPLE_ORIG`).
     TupleOrig(Vec<NfTuple>),
+    /// Tuple for the reply direction (`CTA_TUPLE_REPLY`).
     TupleReply(Vec<NfTuple>),
+    /// Protocol-specific connection tracking information (`CTA_PROTOINFO`).
     ProtoInfo(Vec<NfProtoInfo>),
+    /// Connection tracking status flags (`CTA_STATUS`).
     Status(NfStatus),
+    /// Timeout in seconds (`CTA_TIMEOUT`).
     Timeout(u32),
+    /// Connection tracking mark (`CTA_MARK`).
     Mark(u32),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 

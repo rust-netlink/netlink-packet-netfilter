@@ -28,6 +28,7 @@ pub(crate) struct HwAddrBuffer {
     hw_addr: [u8; 8],
 }
 
+/// Hardware address in an NFLOG packet message (`NFULA_HWADDR`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NfHwAddr {
     len: u16,
@@ -35,6 +36,9 @@ pub struct NfHwAddr {
 }
 
 impl NfHwAddr {
+    /// Create a hardware address from up to eight bytes.
+    ///
+    /// Longer slices are truncated to the eight-byte wire capacity.
     pub fn new(address: &[u8]) -> Self {
         let mut hw_addr = [0; 8];
         let len = address.len().min(hw_addr.len());
@@ -45,18 +49,22 @@ impl NfHwAddr {
         }
     }
 
+    /// Return the encoded hardware address length.
     pub const fn len(&self) -> u16 {
         self.len
     }
 
+    /// Return whether the hardware address is empty.
     pub const fn is_empty(&self) -> bool {
         self.len == 0
     }
 
+    /// Return the hardware address bytes.
     pub fn address(&self) -> &[u8] {
         &self.address[..usize::from(self.len).min(self.address.len())]
     }
 
+    /// Parse a hardware address from its 12-byte payload.
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
         let (raw, _) =
             HwAddrBuffer::ref_from_prefix(payload).map_err(|_| {

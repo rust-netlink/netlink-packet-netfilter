@@ -27,16 +27,23 @@ const NFT_CMP_LTE: u32 = 3;
 const NFT_CMP_GT: u32 = 4;
 const NFT_CMP_GTE: u32 = 5;
 
+/// Relational operator for an nftables `cmp` expression (`NFT_CMP_*`).
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
 #[non_exhaustive]
-/// Relational Operator
 pub enum NfOperator {
+    /// Equal (`NFT_CMP_EQ`).
     Equal,
+    /// Not equal (`NFT_CMP_NEQ`).
     NotEqual,
+    /// Less than (`NFT_CMP_LT`).
     LessThan,
+    /// Less than or equal (`NFT_CMP_LTE`).
     LessThanEqual,
+    /// Greater than (`NFT_CMP_GT`).
     GreaterThan,
+    /// Greater than or equal (`NFT_CMP_GTE`).
     GreaterThanEqual,
+    /// Unknown or unsupported operator.
     Other(u32),
 }
 
@@ -73,15 +80,19 @@ const NFTA_CMP_SREG: u16 = 1;
 const NFTA_CMP_OP: u16 = 2;
 const NFTA_CMP_DATA: u16 = 3;
 
+/// Attribute of an nftables `cmp` expression (`NFTA_CMP_*`).
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NfCmp {
+    /// Unspecified attribute (`NFTA_CMP_UNSPEC`).
     Unspecified,
+    /// Source register (`NFTA_CMP_SREG`).
     SourceRegister(NfRegister),
     /// Comparison operation.
     Op(NfOperator),
     /// Data to compare against.
     Data(NfDataAttribute),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 
