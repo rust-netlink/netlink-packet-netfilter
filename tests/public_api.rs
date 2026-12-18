@@ -184,9 +184,13 @@ fn public_values_are_constructible() {
         | NfStatus::Untracked
         | NfStatus::Helper
         | NfStatus::Offload
+        | NfStatus::HwOffload
         | NfStatus::NatMask
-        | NfStatus::NatDoneMask;
+        | NfStatus::NatDoneMask
+        | NfStatus::UnchangeableMask;
     assert!(status.contains(NfStatus::Helper));
+    assert!(status.contains(NfStatus::HwOffload));
+    assert!(status.contains(NfStatus::UnchangeableMask));
 
     let other_nla = DefaultNla::new(0x1234, vec![0xaa]);
     let conntrack_attrs = vec![

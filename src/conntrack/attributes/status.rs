@@ -18,9 +18,20 @@ const IPS_TEMPLATE: u32 = 1 << 11;
 const IPS_UNTRACKED: u32 = 1 << 12;
 const IPS_HELPER: u32 = 1 << 13;
 const IPS_OFFLOAD: u32 = 1 << 14;
+const IPS_HW_OFFLOAD: u32 = 1 << 15;
 
 const IPS_NAT_MASK: u32 = IPS_SRC_NAT | IPS_DST_NAT;
 const IPS_NAT_DONE_MASK: u32 = IPS_SRC_NAT_DONE | IPS_DST_NAT_DONE;
+const IPS_UNCHANGEABLE_MASK: u32 = IPS_NAT_DONE_MASK
+    | IPS_NAT_MASK
+    | IPS_EXPECTED
+    | IPS_CONFIRMED
+    | IPS_DYING
+    | IPS_SEQ_ADJUST
+    | IPS_TEMPLATE
+    | IPS_UNTRACKED
+    | IPS_OFFLOAD
+    | IPS_HW_OFFLOAD;
 
 bitflags! {
     /// Connection tracking status flags (`IPS_*`).
@@ -57,10 +68,29 @@ bitflags! {
         const Helper        = IPS_HELPER;
         /// Connection is offloaded to a flow table (`IPS_OFFLOAD`).
         const Offload       = IPS_OFFLOAD;
+        /// Connection is offloaded to hardware (`IPS_HW_OFFLOAD`).
+        const HwOffload     = IPS_HW_OFFLOAD;
         /// Mask of source and destination NAT flags.
         const NatMask       = IPS_NAT_MASK;
         /// Mask of source and destination NAT done flags.
         const NatDoneMask   = IPS_NAT_DONE_MASK;
+        /// Mask of flags that userspace may not change
+        /// (`IPS_UNCHANGEABLE_MASK`).
+        const UnchangeableMask = IPS_UNCHANGEABLE_MASK;
         const _ = !0;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::NfStatus;
+
+    #[test]
+    fn kernel_status_bits_match() {
+        assert_eq!(NfStatus::HwOffload.bits(), 1 << 15);
+        assert!(NfStatus::UnchangeableMask.contains(NfStatus::HwOffload));
+        assert!(
+            NfStatus::from_bits_retain(1 << 15).contains(NfStatus::HwOffload)
+        );
     }
 }
