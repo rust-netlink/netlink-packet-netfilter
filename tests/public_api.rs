@@ -776,14 +776,14 @@ fn public_values_are_constructible() {
     let _ = vec![
         NfSetElementAttribute::Unspecified,
         NfSetElementAttribute::Key(data.clone()),
-        NfSetElementAttribute::Data(data),
+        NfSetElementAttribute::Data(data.clone()),
         NfSetElementAttribute::Flags(NfSetElementFlags::CatchAll),
         NfSetElementAttribute::Timeout(10),
         NfSetElementAttribute::Expiration(5),
         NfSetElementAttribute::UserData(vec![0xaa]),
         NfSetElementAttribute::Expression(expr_attr),
         NfSetElementAttribute::ObjectReference("counter".to_string()),
-        NfSetElementAttribute::KeyEnd(vec![other_nla.clone()]),
+        NfSetElementAttribute::KeyEnd(data),
         NfSetElementAttribute::ListExpressions(expr_list_attrs),
         NfSetElementAttribute::Other(other_nla.clone()),
     ];

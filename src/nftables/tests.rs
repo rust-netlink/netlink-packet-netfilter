@@ -809,3 +809,55 @@ fn test_nft_set_policy() {
     };
     assert!(attributes.contains(&NfSetAttribute::Policy(NfSetPolicy::Memory)));
 }
+
+// nlmon capture on dev of the `nft -f` batch request for:
+//   set concat_set {
+//       type ipv4_addr . inet_service
+//       flags interval
+//       elements = { 192.0.2.1 . 80-443 }
+//   }
+#[test]
+fn test_nft_set_element_key_end() {
+    let raw: Vec<u8> = vec![
+        0x64, 0x00, 0x00, 0x00, 0x0c, 0x0a, 0x01, 0x04, 0x06, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x0d, 0x00, 0x01, 0x00,
+        0x6e, 0x66, 0x63, 0x68, 0x65, 0x63, 0x6b, 0x32, 0x00, 0x00, 0x00, 0x00,
+        0x0f, 0x00, 0x02, 0x00, 0x63, 0x6f, 0x6e, 0x63, 0x61, 0x74, 0x5f, 0x73,
+        0x65, 0x74, 0x00, 0x00, 0x08, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x02,
+        0x28, 0x00, 0x03, 0x80, 0x24, 0x00, 0x01, 0x80, 0x10, 0x00, 0x01, 0x80,
+        0x0c, 0x00, 0x01, 0x00, 0xc0, 0x00, 0x02, 0x01, 0x00, 0x50, 0x00, 0x00,
+        0x10, 0x00, 0x0a, 0x80, 0x0c, 0x00, 0x01, 0x00, 0xc0, 0x00, 0x02, 0x01,
+        0x01, 0xbb, 0x00, 0x00,
+    ];
+
+    let message = __parse_nlmon(&raw);
+    assert_eq!(message.header, NfHeader::new(NfProtoFamily::Inet, 0, 0));
+    let attributes = match message.inner {
+        NfMessageInner::Nftables(NftablesMessage::NewSetElement(
+            NfSetElementMessage { attributes },
+        )) => attributes,
+        inner => panic!("unexpected nftables message: {inner:?}"),
+    };
+    let elements = attributes
+        .iter()
+        .find_map(|attr| match attr {
+            NfSetElementList::Elements(elements) => Some(elements),
+            _ => None,
+        })
+        .expect("missing NFTA_SET_ELEM_LIST_ELEMENTS");
+    let key_end = elements.iter().find_map(|list| match list {
+        NfListAttribute::Element(attrs) => {
+            attrs.iter().find_map(|attr| match attr {
+                NfSetElementAttribute::KeyEnd(data) => Some(data),
+                _ => None,
+            })
+        }
+        _ => None,
+    });
+    assert_eq!(
+        key_end,
+        Some(&NfDataAttribute::Value(vec![
+            0xc0, 0x00, 0x02, 0x01, 0x01, 0xbb, 0x00, 0x00,
+        ]))
+    );
+}

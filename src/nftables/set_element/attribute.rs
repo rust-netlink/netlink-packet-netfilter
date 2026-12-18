@@ -5,7 +5,7 @@ use netlink_packet_core::EmitWriter;
 use netlink_packet_core::{
     append_u32_be, append_u64_be, parse_string, parse_u32_be, parse_u64_be,
     DecodeError, DefaultNla, Emitable, ErrorContext as _, Nla, NlaBuffer,
-    NlasIterator, Parseable, ParseableParametrized as _, NLA_F_NESTED,
+    Parseable, ParseableParametrized as _, NLA_F_NESTED,
 };
 
 use crate::nftables::{
@@ -56,9 +56,8 @@ pub enum NfSetElementAttribute {
     Expression(NfExpressionAttribute),
     /// Stateful object reference.
     ObjectReference(String),
-    /// Closing key value for the element (`NFTA_SET_ELEM_KEY_END`),
-    /// preserved as raw attributes.
-    KeyEnd(Vec<DefaultNla>),
+    /// Closing key value for the element (`NFTA_SET_ELEM_KEY_END`).
+    KeyEnd(NfDataAttribute),
     /// List of element expressions (`NFTA_SET_ELEM_EXPRESSIONS`).
     ListExpressions(Vec<NfListAttribute<NfExpressionAttribute>>),
     /// Unknown or unsupported attribute.
@@ -88,14 +87,15 @@ impl Nla for NfSetElementAttribute {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspecified => {}
-            Self::Key(data) | Self::Data(data) => data.emit_nested(out)?,
+            Self::Key(data) | Self::Data(data) | Self::KeyEnd(data) => {
+                data.emit_nested(out)?
+            }
             Self::Flags(bits) => append_u32_be(out, bits.bits()),
             Self::Timeout(value) | Self::Expiration(value) => {
                 append_u64_be(out, *value)
             }
             Self::UserData(bytes) => append_bytes(out, bytes.as_slice()),
             Self::Expression(ex) => ex.emit_nested(out)?,
-            Self::KeyEnd(attr) => attr.as_slice().emit_nested(out)?,
             Self::ListExpressions(exs) => exs.as_slice().emit_nested(out)?,
             Self::ObjectReference(string) => {
                 append_bytes(out, string.as_bytes());
@@ -158,13 +158,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfSetElementAttribute {
                 parse_string(payload)
                     .context("invalid NFTA_SET_ELEM_OBJREF value")?,
             ),
-            NFTA_SET_ELEM_KEY_END => {
-                let mut nlas = vec![];
-                for nla in NlasIterator::new(payload)? {
-                    nlas.push(DefaultNla::parse(&nla)?);
-                }
-                Self::KeyEnd(nlas)
-            }
+            NFTA_SET_ELEM_KEY_END => Self::KeyEnd(
+                NfDataAttribute::parse(&NlaBuffer::new(payload)?)
+                    .context("invalid NFTA_SET_ELEM_KEY_END value")?,
+            ),
             NFTA_SET_ELEM_EXPRESSIONS => Self::ListExpressions(
                 VecListAttribute::parse(payload)
                     .context("invalid NFTA_SET_ELEM_EXPRESSIONS value")?
