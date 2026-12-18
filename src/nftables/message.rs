@@ -53,10 +53,10 @@ pub enum NftablesMessage {
     GetGen(NfGenMessage),
     /// An nftables message that is preserved as an opaque payload.
     ///
-    /// Trace, stateful object, and flow table messages are kept here until
-    /// typed representations are added, together with message types unknown
-    /// to this crate. The subsystem-specific message type is available from
-    /// [`NfDefaultMessage::message_type`].
+    /// Trace, stateful object, flow table, reset, and destroy messages are
+    /// kept here until typed representations are added, together with message
+    /// types unknown to this crate. The subsystem-specific message type is
+    /// available from [`NfDefaultMessage::message_type`].
     Other(NfDefaultMessage),
 }
 
@@ -82,25 +82,25 @@ const NFT_MSG_TRACE: u8 = 17;
 const NFT_MSG_NEWOBJ: u8 = 18;
 const NFT_MSG_GETOBJ: u8 = 19;
 const NFT_MSG_DELOBJ: u8 = 20;
-//const NFT_MSG_GETOBJ_RESET: u8 = 21;
+const NFT_MSG_GETOBJ_RESET: u8 = 21;
 const NFT_MSG_NEWFLOWTABLE: u8 = 22;
 const NFT_MSG_GETFLOWTABLE: u8 = 23;
 const NFT_MSG_DELFLOWTABLE: u8 = 24;
-//const NFT_MSG_GETRULE_RESET: u8 = 25;
-//const NFT_MSG_DESTROYTABLE: u8 = 26;
-//const NFT_MSG_DESTROYCHAIN: u8 = 27;
-//const NFT_MSG_DESTROYRULE: u8 = 28;
-//const NFT_MSG_DESTROYSET: u8 = 29;
-//const NFT_MSG_DESTROYSETELEM: u8 = 30;
-//const NFT_MSG_DESTROYOBJ: u8 = 31;
-//const NFT_MSG_DESTROYFLOWTABLE: u8 = 32;
-//const NFT_MSG_GETSETELEM_RESET: u8 = 33;
+const NFT_MSG_GETRULE_RESET: u8 = 25;
+const NFT_MSG_DESTROYTABLE: u8 = 26;
+const NFT_MSG_DESTROYCHAIN: u8 = 27;
+const NFT_MSG_DESTROYRULE: u8 = 28;
+const NFT_MSG_DESTROYSET: u8 = 29;
+const NFT_MSG_DESTROYSETELEM: u8 = 30;
+const NFT_MSG_DESTROYOBJ: u8 = 31;
+const NFT_MSG_DESTROYFLOWTABLE: u8 = 32;
+const NFT_MSG_GETSETELEM_RESET: u8 = 33;
 //const NFT_MSG_MAX: u8 = 34;
 
 /// nftables message type (`NFT_MSG_*`).
 ///
-/// Trace, stateful object, and flow table message types are currently
-/// represented by [`NftablesMessage::Other`].
+/// Trace, stateful object, flow table, reset, and destroy message types are
+/// currently represented by [`NftablesMessage::Other`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NftablesMessageType {
@@ -146,12 +146,33 @@ pub enum NftablesMessageType {
     GetObject,
     /// Delete a stateful object (`NFT_MSG_DELOBJ`).
     DeleteObject,
+    /// Query and reset a stateful object (`NFT_MSG_GETOBJ_RESET`).
+    GetObjectReset,
     /// Create a flow table (`NFT_MSG_NEWFLOWTABLE`).
     NewFlowTable,
     /// Query a flow table (`NFT_MSG_GETFLOWTABLE`).
     GetFlowTable,
     /// Delete a flow table (`NFT_MSG_DELFLOWTABLE`).
     DeleteFlowTable,
+    /// Query rules and reset stateful expressions (`NFT_MSG_GETRULE_RESET`).
+    GetRuleReset,
+    /// Destroy a table (`NFT_MSG_DESTROYTABLE`).
+    DestroyTable,
+    /// Destroy a chain (`NFT_MSG_DESTROYCHAIN`).
+    DestroyChain,
+    /// Destroy a rule (`NFT_MSG_DESTROYRULE`).
+    DestroyRule,
+    /// Destroy a set (`NFT_MSG_DESTROYSET`).
+    DestroySet,
+    /// Destroy set elements (`NFT_MSG_DESTROYSETELEM`).
+    DestroySetElement,
+    /// Destroy a stateful object (`NFT_MSG_DESTROYOBJ`).
+    DestroyObject,
+    /// Destroy a flow table (`NFT_MSG_DESTROYFLOWTABLE`).
+    DestroyFlowTable,
+    /// Query set elements and reset attached expressions
+    /// (`NFT_MSG_GETSETELEM_RESET`).
+    GetSetElementReset,
     /// Unknown or unsupported message type.
     Other(u8),
 }
@@ -180,9 +201,19 @@ impl From<u8> for NftablesMessageType {
             NFT_MSG_NEWOBJ => Self::NewObject,
             NFT_MSG_GETOBJ => Self::GetObject,
             NFT_MSG_DELOBJ => Self::DeleteObject,
+            NFT_MSG_GETOBJ_RESET => Self::GetObjectReset,
             NFT_MSG_NEWFLOWTABLE => Self::NewFlowTable,
             NFT_MSG_GETFLOWTABLE => Self::GetFlowTable,
             NFT_MSG_DELFLOWTABLE => Self::DeleteFlowTable,
+            NFT_MSG_GETRULE_RESET => Self::GetRuleReset,
+            NFT_MSG_DESTROYTABLE => Self::DestroyTable,
+            NFT_MSG_DESTROYCHAIN => Self::DestroyChain,
+            NFT_MSG_DESTROYRULE => Self::DestroyRule,
+            NFT_MSG_DESTROYSET => Self::DestroySet,
+            NFT_MSG_DESTROYSETELEM => Self::DestroySetElement,
+            NFT_MSG_DESTROYOBJ => Self::DestroyObject,
+            NFT_MSG_DESTROYFLOWTABLE => Self::DestroyFlowTable,
+            NFT_MSG_GETSETELEM_RESET => Self::GetSetElementReset,
             v => Self::Other(v),
         }
     }
@@ -212,9 +243,19 @@ impl From<NftablesMessageType> for u8 {
             NftablesMessageType::NewObject => NFT_MSG_NEWOBJ,
             NftablesMessageType::GetObject => NFT_MSG_GETOBJ,
             NftablesMessageType::DeleteObject => NFT_MSG_DELOBJ,
+            NftablesMessageType::GetObjectReset => NFT_MSG_GETOBJ_RESET,
             NftablesMessageType::NewFlowTable => NFT_MSG_NEWFLOWTABLE,
             NftablesMessageType::GetFlowTable => NFT_MSG_GETFLOWTABLE,
             NftablesMessageType::DeleteFlowTable => NFT_MSG_DELFLOWTABLE,
+            NftablesMessageType::GetRuleReset => NFT_MSG_GETRULE_RESET,
+            NftablesMessageType::DestroyTable => NFT_MSG_DESTROYTABLE,
+            NftablesMessageType::DestroyChain => NFT_MSG_DESTROYCHAIN,
+            NftablesMessageType::DestroyRule => NFT_MSG_DESTROYRULE,
+            NftablesMessageType::DestroySet => NFT_MSG_DESTROYSET,
+            NftablesMessageType::DestroySetElement => NFT_MSG_DESTROYSETELEM,
+            NftablesMessageType::DestroyObject => NFT_MSG_DESTROYOBJ,
+            NftablesMessageType::DestroyFlowTable => NFT_MSG_DESTROYFLOWTABLE,
+            NftablesMessageType::GetSetElementReset => NFT_MSG_GETSETELEM_RESET,
             NftablesMessageType::Other(v) => v,
         }
     }
@@ -370,15 +411,26 @@ impl NftablesMessage {
                 Self::GetGen(NfGenMessage::parse(buf)?)
             }
 
-            // Trace, stateful object, and flow table messages are kept as
-            // opaque payloads until typed representations are added.
+            // Trace, stateful object, flow table, reset, and destroy messages
+            // are kept as opaque payloads until typed representations are
+            // added.
             NftablesMessageType::Trace
             | NftablesMessageType::NewObject
             | NftablesMessageType::GetObject
             | NftablesMessageType::DeleteObject
+            | NftablesMessageType::GetObjectReset
             | NftablesMessageType::NewFlowTable
             | NftablesMessageType::GetFlowTable
             | NftablesMessageType::DeleteFlowTable
+            | NftablesMessageType::GetRuleReset
+            | NftablesMessageType::DestroyTable
+            | NftablesMessageType::DestroyChain
+            | NftablesMessageType::DestroyRule
+            | NftablesMessageType::DestroySet
+            | NftablesMessageType::DestroySetElement
+            | NftablesMessageType::DestroyObject
+            | NftablesMessageType::DestroyFlowTable
+            | NftablesMessageType::GetSetElementReset
             | NftablesMessageType::Other(_) => NftablesMessage::Other(
                 NfDefaultMessage::new(message_type, buf.to_vec()),
             ),
