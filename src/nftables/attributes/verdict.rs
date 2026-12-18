@@ -8,6 +8,8 @@ use netlink_packet_core::{
     ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
+const NF_DROP: u32 = 0;
+const NF_ACCEPT: u32 = 1;
 const NFT_CONTINUE: u32 = -1 as _;
 const NFT_BREAK: u32 = -2 as _;
 const NFT_JUMP: u32 = -3 as _;
@@ -18,6 +20,10 @@ const NFT_RETURN: u32 = -5 as _;
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NfVerdict {
+    /// Drop the packet (`NF_DROP`).
+    Drop,
+    /// Accept the packet (`NF_ACCEPT`).
+    Accept,
     /// Continue evaluation of the current rule
     Continue,
     /// Terminate evaluation of the current rule
@@ -35,6 +41,8 @@ pub enum NfVerdict {
 impl From<NfVerdict> for u32 {
     fn from(v: NfVerdict) -> Self {
         match v {
+            NfVerdict::Drop => NF_DROP,
+            NfVerdict::Accept => NF_ACCEPT,
             NfVerdict::Continue => NFT_CONTINUE,
             NfVerdict::Break => NFT_BREAK,
             NfVerdict::Jump => NFT_JUMP,
@@ -48,6 +56,8 @@ impl From<NfVerdict> for u32 {
 impl From<u32> for NfVerdict {
     fn from(code: u32) -> Self {
         match code {
+            NF_DROP => NfVerdict::Drop,
+            NF_ACCEPT => NfVerdict::Accept,
             NFT_CONTINUE => NfVerdict::Continue,
             NFT_BREAK => NfVerdict::Break,
             NFT_JUMP => NfVerdict::Jump,

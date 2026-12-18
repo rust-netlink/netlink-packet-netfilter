@@ -861,3 +861,67 @@ fn test_nft_set_element_key_end() {
         ]))
     );
 }
+
+// nlmon capture on dev of the kernel reply for `nft list ruleset` with:
+//   map mymap {
+//       type ipv4_addr : verdict
+//       elements = { 192.0.2.1 : accept, 192.0.2.2 : drop }
+//   }
+#[test]
+fn test_nft_verdict_accept_drop() {
+    let raw: Vec<u8> = vec![
+        0x74, 0x00, 0x00, 0x00, 0x0c, 0x0a, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x27, 0x47, 0x01, 0x00, 0x01, 0x00, 0x00, 0x4f, 0x0d, 0x00, 0x01, 0x00,
+        0x6e, 0x66, 0x63, 0x68, 0x65, 0x63, 0x6b, 0x32, 0x00, 0x00, 0x00, 0x00,
+        0x0a, 0x00, 0x02, 0x00, 0x6d, 0x79, 0x6d, 0x61, 0x70, 0x00, 0x00, 0x00,
+        0x44, 0x00, 0x03, 0x00, 0x20, 0x00, 0x01, 0x00, 0x0c, 0x00, 0x01, 0x00,
+        0x08, 0x00, 0x01, 0x00, 0xc0, 0x00, 0x02, 0x02, 0x10, 0x00, 0x02, 0x00,
+        0x0c, 0x00, 0x02, 0x00, 0x08, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x20, 0x00, 0x01, 0x00, 0x0c, 0x00, 0x01, 0x00, 0x08, 0x00, 0x01, 0x00,
+        0xc0, 0x00, 0x02, 0x01, 0x10, 0x00, 0x02, 0x00, 0x0c, 0x00, 0x02, 0x00,
+        0x08, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x01,
+    ];
+
+    let parsed = NetlinkMessage::<NfMessage>::deserialize(&raw).unwrap();
+    let message = match &parsed.payload {
+        NetlinkPayload::InnerMessage(message) => message,
+        payload => panic!("unexpected payload: {payload:?}"),
+    };
+    assert_eq!(message.header, NfHeader::new(NfProtoFamily::Inet, 0, 0x4f));
+    let attributes = match &message.inner {
+        NfMessageInner::Nftables(NftablesMessage::NewSetElement(
+            NfSetElementMessage { attributes },
+        )) => attributes,
+        inner => panic!("unexpected nftables message: {inner:?}"),
+    };
+    let mut codes = Vec::new();
+    for attr in attributes {
+        if let NfSetElementList::Elements(elements) = attr {
+            for list in elements {
+                if let NfListAttribute::Element(elem_attrs) = list {
+                    for elem_attr in elem_attrs {
+                        if let NfSetElementAttribute::Data(
+                            NfDataAttribute::Verdict(verdict_attrs),
+                        ) = elem_attr
+                        {
+                            for verdict_attr in verdict_attrs {
+                                if let NfVerdictAttribute::Code(code) =
+                                    verdict_attr
+                                {
+                                    codes.push(*code);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(codes.contains(&NfVerdict::Drop));
+    assert!(codes.contains(&NfVerdict::Accept));
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    let reparsed = NetlinkMessage::<NfMessage>::deserialize(&emitted).unwrap();
+    assert_eq!(reparsed, parsed);
+}

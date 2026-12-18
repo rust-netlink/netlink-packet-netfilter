@@ -469,6 +469,8 @@ fn public_values_are_constructible() {
     }
 
     let verdicts = [
+        (NfVerdict::Drop, 0u32),
+        (NfVerdict::Accept, 1),
         (NfVerdict::Continue, u32::MAX),
         (NfVerdict::Break, u32::MAX - 1),
         (NfVerdict::Jump, u32::MAX - 2),
