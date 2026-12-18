@@ -29,7 +29,7 @@ payload type:
 - `NfTablesMessage::GetFlowTable`
 - `NfTablesMessage::DeleteFlowTable`
 
-See [`src/nftables/message.rs`](src/nftables/message.rs#L35).
+See [`src/nftables/message.rs`](src/nftables/message.rs#L57).
 
 Changing one of these variants later to a typed object or flow-table message
 would break downstream code even though the enum is non-exhaustive. Either:
@@ -51,7 +51,7 @@ still exposes these remaining names:
 - `NfTables*` instead of `Nftables*`
 - `ULog*` instead of `Ulog*`
 
-The public `none` module and `NetfilterSubsystem::None` are also misleading.
+The public `none` module and `NfSubsystem::None` are also misleading.
 Subsystem zero carries nfnetlink control and batch messages, so `control`
 would describe the behavior more accurately.
 
@@ -59,34 +59,18 @@ These naming choices are partly stylistic and need an explicit maintainer
 decision. If they are desired, rc1 is the last low-cost release for making
 them.
 
-## Release and documentation readiness
-
-The package metadata and published documentation are not ready for a 1.0
-release candidate:
-
-- [`Cargo.toml`](Cargo.toml#L4) still declares version `0.4.0`.
-- [`Cargo.toml`](Cargo.toml#L5) still uses Rust edition 2018. Route and core
-  use edition 2021.
-- The [`README.md`](README.md#L1) contains only a title.
-- There are no crate-level docs in [`src/lib.rs`](src/lib.rs#L1).
-- The [`CHANGELOG`](CHANGELOG#L1) has no `1.0.0-rc1` entry or migration notes.
-- Most public modules, types, functions, and new accessors remain
-  undocumented.
-
-Before publishing, add crate-level documentation that explains the netfilter
-header, subsystem/message-type encoding, module layout, unknown-message
-handling, and basic emit/parse examples. Add a complete rc1 changelog covering
-the core 1.0 migration and the API changes listed in this report.
+## Deferred work
 
 Route-style message-family Cargo features would be useful for reducing binary
-size, but they can be added later without a default-build source break. They
-should not delay rc1.
+size, but they can be added later without a default-build source break.
 
 ## Validation performed
 
-- `cargo test --all-targets`: passed, 25 tests.
+- `cargo test --all-targets`: passed, 28 tests.
+- `cargo test --doc`: passed, 2 tests.
 - `cargo fmt --all -- --check`: passed.
 - `cargo clippy --all-targets -- -D warnings`: passed.
+- `RUSTFLAGS="-D missing_docs" cargo check --all-targets`: passed.
 - `cargo doc --no-deps`: passed.
 
 The current nightly toolchain emits `uncommon_codepoints` warnings from
@@ -94,10 +78,7 @@ zerocopy-derived structs. The same warnings occur in the route crate, so they
 do not appear to be caused by netfilter source identifiers. The crate
 temporarily allows this lint until the rustc false positive is fixed.
 
-## Recommended implementation order
+## Remaining implementation order
 
 1. Decide whether partially parsed nftables message variants remain opaque.
 2. Apply any remaining naming decisions.
-3. Add documentation, package metadata, and the rc1 changelog.
-4. Add a downstream-style API test that constructs every public value and
-   message type.
