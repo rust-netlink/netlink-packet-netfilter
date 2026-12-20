@@ -20,6 +20,11 @@ use crate::{
         NfProtoInfo, NfProtoInfoTcp, NfProtoTuple, NfProtocol, NfStatus,
         NfTcpFlag, NfTcpFlags, NfTcpState, NfTuple,
     },
+    conntrack_expectation::{
+        NfConntrackExpectationAttribute, NfConntrackExpectationMessage,
+        NfConntrackExpectationNatAttribute,
+        NfConntrackExpectationStatsAttribute,
+    },
     conntrack_helper::{
         NfConntrackHelperAttribute, NfConntrackHelperMessage,
         NfCtHelperPolicyAttribute, NfCtHelperPolicySetAttribute,
@@ -1142,6 +1147,15 @@ fn test_unknown_subsystem_messages_preserve_raw_payload() {
             ))),
         ),
         (
+            0x02fe,
+            NfMessageInner::ConntrackExpectation(
+                NfConntrackExpectationMessage::Other(NfDefaultMessage::new(
+                    0xfe,
+                    payload.clone(),
+                )),
+            ),
+        ),
+        (
             0x01fe,
             NfMessageInner::Conntrack(NfConntrackMessage::Other(
                 NfDefaultMessage::new(0xfe, payload.clone()),
@@ -1208,7 +1222,6 @@ fn test_unimplemented_subsystem_messages_preserve_raw_payload() {
     raw.extend_from_slice(&payload);
 
     let subsystems = [
-        (NfSubsystem::ConntrackExpectation, 2),
         (NfSubsystem::Queue, 3),
         (NfSubsystem::Osf, 5),
         (NfSubsystem::IpSet, 6),
@@ -1358,6 +1371,10 @@ fn test_empty_wire_attributes_preserve_exact_length() {
     assert_wire_attribute_empty_policy::<NfAcctFilterAttribute>();
     assert_wire_attribute_empty_policy::<NfNftCompatAttribute>();
     assert_wire_attribute_empty_policy::<NfConntrackTimeoutAttribute>();
+    assert_wire_attribute_empty_policy::<NfConntrackExpectationAttribute>();
+    assert_wire_attribute_empty_policy::<NfConntrackExpectationNatAttribute>();
+    assert_wire_attribute_empty_policy::<NfConntrackExpectationStatsAttribute>(
+    );
     assert_wire_attribute_empty_policy::<NfConntrackHelperAttribute>();
     assert_wire_attribute_empty_policy::<NfHookMessageAttribute>();
     assert_wire_attribute_empty_policy::<NfHookChainInfoAttribute>();

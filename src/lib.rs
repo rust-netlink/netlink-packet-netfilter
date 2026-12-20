@@ -16,9 +16,12 @@
 //!   attributes.
 //! - `conntrack`: connection tracking subsystem (`NFNL_SUBSYS_CTNETLINK`)
 //!   messages and attributes.
+//! - `conntrack_expectation`: connection tracking expectations
+//!   (`NFNL_SUBSYS_CTNETLINK_EXP`).
 //! - `conntrack_helper`: connection tracking helpers (`NFNL_SUBSYS_CTHELPER`).
 //! - `conntrack_timeout`: connection tracking timeout policies
 //!   (`NFNL_SUBSYS_CTNETLINK_TIMEOUT`).
+//! - `hook`: netfilter hook inspection (`NFNL_SUBSYS_HOOK`).
 //! - `nflog`: NFLOG packet logging subsystem (`NFNL_SUBSYS_ULOG`) configuration
 //!   and logged packet messages.
 //! - `nftables`: nftables subsystem (`NFNL_SUBSYS_NFTABLES`) tables, chains,
@@ -36,6 +39,7 @@
 //! - `acct`: netfilter accounting messages.
 //! - `control`: nfnetlink control and batch framing messages.
 //! - `conntrack`: connection tracking messages.
+//! - `conntrack-expectation`: connection tracking expectation messages.
 //! - `conntrack-helper`: connection tracking helper messages.
 //! - `conntrack-timeout`: connection tracking timeout policy messages.
 //! - `hook`: netfilter hook inspection messages.
@@ -45,9 +49,10 @@
 //!
 //! Disabling a subsystem removes its module, [`NfMessageInner`] variants, and
 //! parsing code. Messages from that subsystem are preserved as opaque
-//! [`NfMessageInner::Other`] payloads. The `nflog` feature enables `conntrack`
-//! and `nftables` because NFLOG packet attributes reuse conntrack attributes
-//! and nftables hook-number types.
+//! [`NfMessageInner::Other`] payloads. The `conntrack-expectation` feature
+//! enables `conntrack` for tuple types, and `nflog` enables `conntrack` and
+//! `nftables` because NFLOG packet attributes reuse conntrack attributes and
+//! nftables hook-number types.
 //!
 //! # Netfilter header
 //!
@@ -76,10 +81,11 @@
 //! - `ConntrackTimeout` (8), `ConntrackHelper` (9), `Nftables` (10)
 //! - `NftCompat` (11), and `Hook` (12)
 //!
-//! `Acct`, `Control`, `Conntrack`, `ConntrackHelper`, `ConntrackTimeout`,
-//! `Hook`, `NftCompat`, `Ulog`, and `Nftables` have typed message modules. The
-//! other four subsystem IDs are named for dispatch, while their payloads
-//! remain opaque. [`NfSubsystem::Other`] preserves IDs unknown to this crate.
+//! `Acct`, `Control`, `Conntrack`, `ConntrackExpectation`,
+//! `ConntrackHelper`, `ConntrackTimeout`, `Hook`, `NftCompat`, `Ulog`, and
+//! `Nftables` have typed message modules. The other three subsystem IDs are
+//! named for dispatch, while their payloads remain opaque.
+//! [`NfSubsystem::Other`] preserves IDs unknown to this crate.
 //!
 //! # Unknown messages and attributes
 //!
@@ -182,6 +188,8 @@ mod tests;
 pub mod acct;
 #[cfg(feature = "conntrack")]
 pub mod conntrack;
+#[cfg(feature = "conntrack-expectation")]
+pub mod conntrack_expectation;
 #[cfg(feature = "conntrack-helper")]
 pub mod conntrack_helper;
 #[cfg(feature = "conntrack-timeout")]

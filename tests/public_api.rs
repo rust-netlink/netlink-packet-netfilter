@@ -30,6 +30,12 @@ use netlink_packet_netfilter::{
         NfProtoInfoSctp, NfProtoInfoTcp, NfProtoTuple, NfProtocol, NfSctpState,
         NfStatus, NfTcpFlag, NfTcpFlags, NfTcpState, NfTuple,
     },
+    conntrack_expectation::{
+        NfConntrackExpectationAttribute, NfConntrackExpectationFlags,
+        NfConntrackExpectationMessage, NfConntrackExpectationMessageType,
+        NfConntrackExpectationNatAttribute, NfConntrackExpectationNatDirection,
+        NfConntrackExpectationStatsAttribute,
+    },
     conntrack_helper::{
         NfConntrackHelperAttribute, NfConntrackHelperMessage,
         NfConntrackHelperMessageType, NfCtHelperPolicyAttribute,
@@ -1170,6 +1176,43 @@ fn public_values_are_constructible() {
     ];
 
     let _ = vec![
+        NfConntrackExpectationAttribute::Unspecified,
+        NfConntrackExpectationAttribute::Master(vec![].into()),
+        NfConntrackExpectationAttribute::Tuple(vec![].into()),
+        NfConntrackExpectationAttribute::Mask(vec![].into()),
+        NfConntrackExpectationAttribute::Timeout(300),
+        NfConntrackExpectationAttribute::Id(1),
+        NfConntrackExpectationAttribute::HelperName("ftp".to_string()),
+        NfConntrackExpectationAttribute::Zone(2),
+        NfConntrackExpectationAttribute::Flags(
+            NfConntrackExpectationFlags::Permanent
+                | NfConntrackExpectationFlags::Userspace,
+        ),
+        NfConntrackExpectationAttribute::Class(1),
+        NfConntrackExpectationAttribute::Nat(
+            vec![
+                NfConntrackExpectationNatAttribute::Unspecified,
+                NfConntrackExpectationNatAttribute::Direction(
+                    NfConntrackExpectationNatDirection::Reply,
+                ),
+                NfConntrackExpectationNatAttribute::Tuple(vec![].into()),
+                NfConntrackExpectationNatAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfConntrackExpectationAttribute::FunctionName("expectfn".to_string()),
+        NfConntrackExpectationAttribute::Other(other_nla.clone()),
+    ];
+
+    let _ = vec![
+        NfConntrackExpectationStatsAttribute::Unspecified,
+        NfConntrackExpectationStatsAttribute::New(1),
+        NfConntrackExpectationStatsAttribute::Create(2),
+        NfConntrackExpectationStatsAttribute::Delete(3),
+        NfConntrackExpectationStatsAttribute::Other(other_nla.clone()),
+    ];
+
+    let _ = vec![
         NfHookMessageAttribute::Unspecified,
         NfHookMessageAttribute::HookNumber(1),
         NfHookMessageAttribute::Priority(-100),
@@ -2230,6 +2273,43 @@ fn message_variants_encode_expected_type() {
         let nf = NfMessage::new(nf_header(), message);
         assert_eq!(nf.message_type(), raw);
         assert_eq!(nf.subsystem(), NfSubsystem::Acct);
+    }
+
+    let conntrack_expectation_msgs = [
+        (
+            NfConntrackExpectationMessage::New(vec![].into()),
+            0x0200u16,
+            NfConntrackExpectationMessageType::New,
+        ),
+        (
+            NfConntrackExpectationMessage::Get(vec![].into()),
+            0x0201,
+            NfConntrackExpectationMessageType::Get,
+        ),
+        (
+            NfConntrackExpectationMessage::Delete(vec![].into()),
+            0x0202,
+            NfConntrackExpectationMessageType::Delete,
+        ),
+        (
+            NfConntrackExpectationMessage::GetStatsCpu(vec![].into()),
+            0x0203,
+            NfConntrackExpectationMessageType::GetStatsCpu,
+        ),
+        (
+            NfConntrackExpectationMessage::Other(NfDefaultMessage::new(
+                0xfe,
+                vec![],
+            )),
+            0x02fe,
+            NfConntrackExpectationMessageType::Other(0xfe),
+        ),
+    ];
+    for (message, raw, expected_type) in conntrack_expectation_msgs {
+        assert_eq!(message.message_type(), expected_type);
+        let nf = NfMessage::new(nf_header(), message);
+        assert_eq!(nf.message_type(), raw);
+        assert_eq!(nf.subsystem(), NfSubsystem::ConntrackExpectation);
     }
 
     let hook_msgs = [

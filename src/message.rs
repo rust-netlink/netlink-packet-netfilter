@@ -13,6 +13,8 @@ use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 use crate::acct::NfAcctMessage;
 #[cfg(feature = "conntrack")]
 use crate::conntrack::NfConntrackMessage;
+#[cfg(feature = "conntrack-expectation")]
+use crate::conntrack_expectation::NfConntrackExpectationMessage;
 #[cfg(feature = "conntrack-helper")]
 use crate::conntrack_helper::NfConntrackHelperMessage;
 #[cfg(feature = "conntrack-timeout")]
@@ -282,6 +284,9 @@ pub enum NfMessageInner {
     /// NFLOG message.
     #[cfg(feature = "nflog")]
     Ulog(NfUlogMessage),
+    /// Connection tracking expectation message.
+    #[cfg(feature = "conntrack-expectation")]
+    ConntrackExpectation(NfConntrackExpectationMessage),
     /// Connection tracking helper message.
     #[cfg(feature = "conntrack-helper")]
     ConntrackHelper(NfConntrackHelperMessage),
@@ -334,6 +339,13 @@ impl From<NfConntrackMessage> for NfMessageInner {
     }
 }
 
+#[cfg(feature = "conntrack-expectation")]
+impl From<NfConntrackExpectationMessage> for NfMessageInner {
+    fn from(message: NfConntrackExpectationMessage) -> Self {
+        Self::ConntrackExpectation(message)
+    }
+}
+
 #[cfg(feature = "conntrack-helper")]
 impl From<NfConntrackHelperMessage> for NfMessageInner {
     fn from(message: NfConntrackHelperMessage) -> Self {
@@ -380,6 +392,10 @@ impl Emitable for NfMessageInner {
             NfMessageInner::Hook(message) => message.emit_nested(out)?,
             #[cfg(feature = "nflog")]
             NfMessageInner::Ulog(message) => message.emit_nested(out)?,
+            #[cfg(feature = "conntrack-expectation")]
+            NfMessageInner::ConntrackExpectation(message) => {
+                message.emit_nested(out)?
+            }
             #[cfg(feature = "conntrack-helper")]
             NfMessageInner::ConntrackHelper(message) => {
                 message.emit_nested(out)?
@@ -435,6 +451,10 @@ impl NfMessage {
             NfMessageInner::Hook(_) => NfSubsystem::Hook,
             #[cfg(feature = "nflog")]
             NfMessageInner::Ulog(_) => NfSubsystem::Ulog,
+            #[cfg(feature = "conntrack-expectation")]
+            NfMessageInner::ConntrackExpectation(_) => {
+                NfSubsystem::ConntrackExpectation
+            }
             #[cfg(feature = "conntrack-helper")]
             NfMessageInner::ConntrackHelper(_) => NfSubsystem::ConntrackHelper,
             #[cfg(feature = "conntrack")]
@@ -470,6 +490,10 @@ impl NfMessage {
             NfMessageInner::Hook(message) => message.message_type().into(),
             #[cfg(feature = "nflog")]
             NfMessageInner::Ulog(message) => message.message_type().into(),
+            #[cfg(feature = "conntrack-expectation")]
+            NfMessageInner::ConntrackExpectation(message) => {
+                message.message_type().into()
+            }
             #[cfg(feature = "conntrack-helper")]
             NfMessageInner::ConntrackHelper(message) => {
                 message.message_type().into()
@@ -542,6 +566,16 @@ impl ParseableParametrized<[u8], u16> for NfMessage {
                 )
                 .context("failed to parse conntrack payload")?,
             ),
+            #[cfg(feature = "conntrack-expectation")]
+            NfSubsystem::ConntrackExpectation => {
+                NfMessageInner::ConntrackExpectation(
+                    NfConntrackExpectationMessage::parse_with_param(
+                        &buf[NETFILTER_HEADER_LEN..],
+                        message_type,
+                    )
+                    .context("failed to parse conntrack expectation payload")?,
+                )
+            }
             #[cfg(feature = "conntrack-helper")]
             NfSubsystem::ConntrackHelper => NfMessageInner::ConntrackHelper(
                 NfConntrackHelperMessage::parse_with_param(

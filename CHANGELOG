@@ -38,6 +38,9 @@
 - Add typed netfilter accounting messages and attributes for
   `NFNL_MSG_ACCT_NEW`, `GET`, `GET_CTRZERO`, `DEL`, and `OVERQUOTA`,
   including quotas, counters, flags, and dump filters.
+- Add typed connection tracking expectation messages, tuples, masks,
+  NAT descriptions, flags, zones, helper/function names, and per-CPU
+  statistics for `NFNL_SUBSYS_CTNETLINK_EXP`.
 - Add typed netfilter hook inspection messages for `NFNL_SUBSYS_HOOK`,
   including hook numbers, priorities, devices, functions, modules, and nested
   chain information.
@@ -47,11 +50,12 @@
   `NFNL_SUBSYS_CTNETLINK_TIMEOUT`, including named and default policies.
 - Add typed nftables compatibility requests for `NFNL_SUBSYS_NFT_COMPAT`,
   including xtables match/target names, revisions, and types.
-- Add `acct`, `control`, `conntrack`, `conntrack-helper`,
-  `conntrack-timeout`, `hook`, `nflog`, `nft-compat`, and `nftables` Cargo
-  features for subsystem-level opt-in compilation, with all modules enabled by
-  default through `all`. The `nflog` feature enables `conntrack` and
-  `nftables` for shared packet attribute types.
+- Add `acct`, `control`, `conntrack`, `conntrack-expectation`,
+  `conntrack-helper`, `conntrack-timeout`, `hook`, `nflog`, `nft-compat`, and
+  `nftables` Cargo features for subsystem-level opt-in compilation, with all
+  modules enabled by default through `all`. The `conntrack-expectation` and
+  `nflog` features enable `conntrack`; `nflog` also enables `nftables` for
+  shared packet attribute types.
 - Add typed nftables flow table messages and attributes for
   `NFT_MSG_NEWFLOWTABLE`, `NFT_MSG_GETFLOWTABLE`,
   `NFT_MSG_DELFLOWTABLE`, and `NFT_MSG_DESTROYFLOWTABLE`, including hook
