@@ -238,7 +238,7 @@ fn test_nft_load_examle_file() {
             attributes: vec![
                 NfChainAttribute::Table("foo_table".to_string()),
                 NfChainAttribute::Name("hookin".to_string()),
-                NfChainAttribute::Policy(1), // accept
+                NfChainAttribute::Policy(NfVerdict::Accept),
                 NfChainAttribute::Type("filter".to_string()),
                 NfChainAttribute::Hook(vec![
                     NfHook::Number(NfInetHookNumber::PreRouting.into()),
@@ -1243,6 +1243,45 @@ fn test_nft_chain_hook_numbers() {
         });
         assert_eq!(hook_number, Some(expected));
     }
+}
+
+// nlmon capture on dev of the kernel reply for `nft list ruleset` with:
+//   chain hookin {
+//       type filter hook input priority filter; policy drop;
+//   }
+#[test]
+fn test_nft_chain_policy() {
+    let raw: Vec<u8> = vec![
+        0x74, 0x00, 0x00, 0x00, 0x03, 0x0a, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0xc7, 0x8e, 0x00, 0x00, 0x02, 0x00, 0x00, 0x02, 0x0f, 0x00, 0x01, 0x00,
+        0x6e, 0x66, 0x6d, 0x6f, 0x6e, 0x5f, 0x74, 0x6f, 0x64, 0x6f, 0x00, 0x00,
+        0x0b, 0x00, 0x03, 0x00, 0x68, 0x6f, 0x6f, 0x6b, 0x69, 0x6e, 0x00, 0x00,
+        0x0c, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
+        0x14, 0x00, 0x04, 0x00, 0x08, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x01,
+        0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x05, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x0b, 0x00, 0x07, 0x00, 0x66, 0x69, 0x6c, 0x74,
+        0x65, 0x72, 0x00, 0x00, 0x08, 0x00, 0x0a, 0x00, 0x00, 0x00, 0x00, 0x01,
+        0x08, 0x00, 0x06, 0x00, 0x00, 0x00, 0x00, 0x01,
+    ];
+
+    let parsed = NetlinkMessage::<NfMessage>::deserialize(&raw).unwrap();
+    let message = match &parsed.payload {
+        NetlinkPayload::InnerMessage(message) => message,
+        payload => panic!("unexpected payload: {payload:?}"),
+    };
+    assert_eq!(message.header, NfHeader::new(NfProtoFamily::Ipv4, 0, 2));
+    let attributes = match &message.inner {
+        NfMessageInner::Nftables(NftablesMessage::NewChain(
+            NfChainMessage { attributes },
+        )) => attributes,
+        inner => panic!("unexpected nftables message: {inner:?}"),
+    };
+    assert!(attributes.contains(&NfChainAttribute::Policy(NfVerdict::Drop)));
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    let reparsed = NetlinkMessage::<NfMessage>::deserialize(&emitted).unwrap();
+    assert_eq!(reparsed, parsed);
 }
 
 // nlmon capture on dev of the kernel reply for `nft list chain` after

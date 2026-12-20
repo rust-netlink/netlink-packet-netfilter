@@ -797,7 +797,7 @@ fn public_values_are_constructible() {
             ]),
             NfHook::Other(other_nla.clone()),
         ]),
-        NfChainAttribute::Policy(0),
+        NfChainAttribute::Policy(NfVerdict::Drop),
         NfChainAttribute::Use(0),
         NfChainAttribute::Type("filter".to_string()),
         NfChainAttribute::Counter(vec![

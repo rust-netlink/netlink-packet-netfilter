@@ -9,7 +9,7 @@ use netlink_packet_core::{
 };
 
 use crate::nftables::{
-    attributes::NfCounterAttribute,
+    attributes::{NfCounterAttribute, NfVerdict},
     chain::{
         hook::{HookType, NFTA_HOOK_DEV, NFTA_HOOK_DEVS},
         NfChainFlags, NfHook,
@@ -45,8 +45,8 @@ pub enum NfChainAttribute {
     Name(String),
     /// Hook specification for basechains.
     Hook(Vec<NfHook>),
-    /// Numeric policy of the chain.
-    Policy(u32),
+    /// Policy verdict of the chain.
+    Policy(NfVerdict),
     /// Number of references to this chain.
     Use(u32),
     /// Type name of the string.
@@ -91,9 +91,8 @@ impl Nla for NfChainAttribute {
             }
             Self::Handle(value) => append_u64_be(out, *value),
             Self::Hook(attrs) => attrs.as_slice().emit_nested(out)?,
-            Self::Policy(value) | Self::Use(value) | Self::Id(value) => {
-                append_u32_be(out, *value)
-            }
+            Self::Policy(value) => append_u32_be(out, (*value).into()),
+            Self::Use(value) | Self::Id(value) => append_u32_be(out, *value),
             Self::Flags(flags) => append_u32_be(out, flags.bits()),
             Self::Counter(attrs) => attrs.as_slice().emit_nested(out)?,
             Self::UserData(bytes) => append_bytes(out, bytes.as_slice()),
@@ -148,7 +147,8 @@ impl NfChainAttribute {
             }
             NFTA_CHAIN_POLICY => Self::Policy(
                 parse_u32_be(payload)
-                    .context("invalid NFTA_CHAIN_POLICY value")?,
+                    .context("invalid NFTA_CHAIN_POLICY value")?
+                    .into(),
             ),
             NFTA_CHAIN_USE => Self::Use(
                 parse_u32_be(payload)
