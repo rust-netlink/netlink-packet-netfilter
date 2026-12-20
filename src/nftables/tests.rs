@@ -1420,30 +1420,50 @@ fn test_nft_chain_counters() {
         0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00,
     ];
 
-    let parsed = NetlinkMessage::<NfMessage>::deserialize(&raw).unwrap();
-    let message = match &parsed.payload {
-        NetlinkPayload::InnerMessage(message) => message,
-        payload => panic!("unexpected payload: {payload:?}"),
-    };
-    assert_eq!(message.header, NfHeader::new(NfProtoFamily::Ipv4, 0, 7));
-    let attributes = match &message.inner {
-        NfMessageInner::Nftables(NftablesMessage::NewChain(
-            NfChainMessage { attributes },
-        )) => attributes,
-        inner => panic!("unexpected nftables message: {inner:?}"),
-    };
-    assert!(attributes.contains(&NfChainAttribute::Counter(
-        vec![
-            NfCounterAttribute::Packets(7),
-            NfCounterAttribute::Bytes(1234),
-        ]
-        .into()
-    )));
+    let mut expected = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv4, 0, 7),
+        NftablesMessage::NewChain(NfChainMessage {
+            attributes: NfNlaList::with_raw_kinds(
+                vec![
+                    NfChainAttribute::Table("nfmon_counter".to_string()),
+                    NfChainAttribute::Name("counter_chain".to_string()),
+                    NfChainAttribute::Handle(1),
+                    NfChainAttribute::Hook(
+                        NfNlaList::with_raw_kinds(
+                            vec![
+                                NfHook::Number(
+                                    NfInetHookNumber::LocalIn.into(),
+                                ),
+                                NfHook::Priority(0),
+                            ],
+                            vec![1, 2],
+                        )
+                        .unwrap(),
+                    ),
+                    NfChainAttribute::Policy(NfVerdict::Accept),
+                    NfChainAttribute::Type("filter".to_string()),
+                    NfChainAttribute::Counter(
+                        NfNlaList::with_raw_kinds(
+                            vec![
+                                NfCounterAttribute::Packets(7),
+                                NfCounterAttribute::Bytes(1234),
+                            ],
+                            vec![2, 1],
+                        )
+                        .unwrap(),
+                    ),
+                    NfChainAttribute::Flags(NfChainFlags::Base),
+                    NfChainAttribute::Use(0),
+                ],
+                vec![1, 3, 2, 4, 5, 7, 8, 10, 6],
+            )
+            .unwrap(),
+        }),
+    ));
+    expected.header.flags = 0;
+    expected.header.port_number = 36654;
 
-    let mut emitted = Vec::new();
-    parsed.emit(&mut emitted).unwrap();
-    let reparsed = NetlinkMessage::<NfMessage>::deserialize(&emitted).unwrap();
-    assert_eq!(reparsed, parsed);
+    __test(expected, raw);
 }
 
 // nlmon captures on dev of the `nft -f` batch requests creating netdev
