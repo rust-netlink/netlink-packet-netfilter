@@ -34,7 +34,7 @@ impl NfPacketHook {
             }
             NfProtoFamily::NetDev => Self::Dev((value as u32).into()),
             NfProtoFamily::Bridge => Self::Bridge((value as u32).into()),
-            NfProtoFamily::ARP => Self::Arp((value as u32).into()),
+            NfProtoFamily::Arp => Self::Arp((value as u32).into()),
             NfProtoFamily::Unspec
             | NfProtoFamily::Decnet
             | NfProtoFamily::Other(_) => Self::Other(value),

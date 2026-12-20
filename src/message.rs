@@ -25,7 +25,7 @@ pub enum NfProtoFamily {
     /// IPv4 (`NFPROTO_IPV4`).
     Ipv4,
     /// ARP (`NFPROTO_ARP`).
-    ARP,
+    Arp,
     /// Ingress and egress netdevice hooks (`NFPROTO_NETDEV`).
     NetDev,
     /// Bridge family (`NFPROTO_BRIDGE`).
@@ -53,7 +53,7 @@ impl From<NfProtoFamily> for u8 {
             NfProtoFamily::Unspec => NFPROTO_UNSPEC,
             NfProtoFamily::Inet => NFPROTO_INET,
             NfProtoFamily::Ipv4 => NFPROTO_IPV4,
-            NfProtoFamily::ARP => NFPROTO_ARP,
+            NfProtoFamily::Arp => NFPROTO_ARP,
             NfProtoFamily::NetDev => NFPROTO_NETDEV,
             NfProtoFamily::Bridge => NFPROTO_BRIDGE,
             NfProtoFamily::Ipv6 => NFPROTO_IPV6,
@@ -69,7 +69,7 @@ impl From<u8> for NfProtoFamily {
             NFPROTO_UNSPEC => NfProtoFamily::Unspec,
             NFPROTO_INET => NfProtoFamily::Inet,
             NFPROTO_IPV4 => NfProtoFamily::Ipv4,
-            NFPROTO_ARP => NfProtoFamily::ARP,
+            NFPROTO_ARP => NfProtoFamily::Arp,
             NFPROTO_NETDEV => NfProtoFamily::NetDev,
             NFPROTO_BRIDGE => NfProtoFamily::Bridge,
             NFPROTO_IPV6 => NfProtoFamily::Ipv6,

@@ -94,7 +94,7 @@ fn public_values_are_constructible() {
     let _ = NfProtoFamily::Unspec;
     let _ = NfProtoFamily::Inet;
     let _ = NfProtoFamily::Ipv4;
-    let _ = NfProtoFamily::ARP;
+    let _ = NfProtoFamily::Arp;
     let _ = NfProtoFamily::NetDev;
     let _ = NfProtoFamily::Bridge;
     let _ = NfProtoFamily::Ipv6;
@@ -103,7 +103,7 @@ fn public_values_are_constructible() {
     assert_u8_roundtrip(NfProtoFamily::Unspec, 0);
     assert_u8_roundtrip(NfProtoFamily::Inet, 1);
     assert_u8_roundtrip(NfProtoFamily::Ipv4, 2);
-    assert_u8_roundtrip(NfProtoFamily::ARP, 3);
+    assert_u8_roundtrip(NfProtoFamily::Arp, 3);
     assert_u8_roundtrip(NfProtoFamily::NetDev, 5);
     assert_u8_roundtrip(NfProtoFamily::Bridge, 7);
     assert_u8_roundtrip(NfProtoFamily::Ipv6, 10);
@@ -573,7 +573,7 @@ fn public_values_are_constructible() {
         NfPacketHook::Bridge(NfBridgeHookNumber::PreRouting)
     );
     assert_eq!(
-        NfPacketHook::from_family(1, NfProtoFamily::ARP),
+        NfPacketHook::from_family(1, NfProtoFamily::Arp),
         NfPacketHook::Arp(NfArpHookNumber::Out)
     );
     assert_eq!(
