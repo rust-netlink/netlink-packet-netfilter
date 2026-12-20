@@ -1627,7 +1627,7 @@ fn test_nft_chain_hook_devices() {
 // ARP family chains with every supported hook number.
 #[test]
 fn test_nft_chain_hook_numbers_bridge_arp() {
-    let cases: Vec<(Vec<u8>, NfHookNumber)> = vec![
+    let cases: Vec<(Vec<u8>, NfHookNumber, NfProtoFamily, &str, &str, u32)> = vec![
         (
             vec![
                 0x50, 0x00, 0x00, 0x00, 0x03, 0x0a, 0x01, 0x04, 0x02, 0x00,
@@ -1640,6 +1640,10 @@ fn test_nft_chain_hook_numbers_bridge_arp() {
                 0x00, 0x00, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
             ],
             NfHookNumber::Bridge(NfBridgeHookNumber::PreRouting),
+            NfProtoFamily::Bridge,
+            "nfmon_br",
+            "brpre",
+            2,
         ),
         (
             vec![
@@ -1653,6 +1657,10 @@ fn test_nft_chain_hook_numbers_bridge_arp() {
                 0x00, 0x01, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
             ],
             NfHookNumber::Bridge(NfBridgeHookNumber::LocalIn),
+            NfProtoFamily::Bridge,
+            "nfmon_br",
+            "brin",
+            3,
         ),
         (
             vec![
@@ -1666,6 +1674,10 @@ fn test_nft_chain_hook_numbers_bridge_arp() {
                 0x00, 0x02, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
             ],
             NfHookNumber::Bridge(NfBridgeHookNumber::Forward),
+            NfProtoFamily::Bridge,
+            "nfmon_br",
+            "brfwd",
+            4,
         ),
         (
             vec![
@@ -1679,6 +1691,10 @@ fn test_nft_chain_hook_numbers_bridge_arp() {
                 0x00, 0x03, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
             ],
             NfHookNumber::Bridge(NfBridgeHookNumber::LocalOut),
+            NfProtoFamily::Bridge,
+            "nfmon_br",
+            "brout",
+            5,
         ),
         (
             vec![
@@ -1692,6 +1708,10 @@ fn test_nft_chain_hook_numbers_bridge_arp() {
                 0x00, 0x04, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
             ],
             NfHookNumber::Bridge(NfBridgeHookNumber::PostRouting),
+            NfProtoFamily::Bridge,
+            "nfmon_br",
+            "brpost",
+            6,
         ),
         (
             vec![
@@ -1705,6 +1725,10 @@ fn test_nft_chain_hook_numbers_bridge_arp() {
                 0x00, 0x00, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
             ],
             NfHookNumber::Arp(NfArpHookNumber::In),
+            NfProtoFamily::Arp,
+            "nfmon_arp",
+            "arpin",
+            8,
         ),
         (
             vec![
@@ -1718,27 +1742,42 @@ fn test_nft_chain_hook_numbers_bridge_arp() {
                 0x00, 0x01, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
             ],
             NfHookNumber::Arp(NfArpHookNumber::Out),
+            NfProtoFamily::Arp,
+            "nfmon_arp",
+            "arpout",
+            9,
         ),
     ];
 
-    for (raw, expected) in cases {
-        let message = __parse_nlmon(&raw);
-        let attributes = match message.inner {
-            NfMessageInner::Nftables(NftablesMessage::NewChain(
-                NfChainMessage { attributes },
-            )) => attributes,
-            inner => panic!("unexpected nftables message: {inner:?}"),
-        };
-        let hook_number = attributes.iter().find_map(|attr| match attr {
-            NfChainAttribute::Hook(hooks) => {
-                hooks.iter().find_map(|hook| match hook {
-                    NfHook::Number(number) => Some(*number),
-                    _ => None,
-                })
-            }
-            _ => None,
-        });
-        assert_eq!(hook_number, Some(expected));
+    for (raw, expected, family, table, name, sequence_number) in cases {
+        let mut expected_message = NetlinkMessage::from(NfMessage::new(
+            NfHeader::new(family, 0, 0),
+            NftablesMessage::NewChain(NfChainMessage {
+                attributes: NfNlaList::with_raw_kinds(
+                    vec![
+                        NfChainAttribute::Table(table.to_string()),
+                        NfChainAttribute::Name(name.to_string()),
+                        NfChainAttribute::Type("filter".to_string()),
+                        NfChainAttribute::Hook(
+                            NfNlaList::with_raw_kinds(
+                                vec![
+                                    NfHook::Number(expected),
+                                    NfHook::Priority(0),
+                                ],
+                                vec![1, 2],
+                            )
+                            .unwrap(),
+                        ),
+                    ],
+                    vec![1, 3, 7, 0x8004],
+                )
+                .unwrap(),
+            }),
+        ));
+        expected_message.header.flags = 0x0401;
+        expected_message.header.sequence_number = sequence_number;
+
+        __test(expected_message, raw);
     }
 }
 
