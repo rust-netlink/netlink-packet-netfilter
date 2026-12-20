@@ -18,6 +18,7 @@ use netlink_packet_netfilter::{
         NfConntrackHelpAttribute, NfConntrackMessage, NfConntrackMessageType,
         NfConntrackNatAttribute, NfConntrackProtoNatAttribute,
         NfConntrackSecCtxAttribute, NfConntrackSequenceAdjustAttribute,
+        NfConntrackStatsCpuAttribute, NfConntrackStatsGlobalAttribute,
         NfConntrackSynProxyAttribute, NfConntrackTimestampAttribute,
         NfDccpRole, NfDccpState, NfIpTuple, NfProtoInfo, NfProtoInfoDccp,
         NfProtoInfoSctp, NfProtoInfoTcp, NfProtoTuple, NfProtocol, NfSctpState,
@@ -431,9 +432,39 @@ fn public_values_are_constructible() {
         NfConntrackAttribute::TimestampEvent(123),
         NfConntrackAttribute::Other(other_nla.clone()),
     ];
+    let cpu_stats = vec![
+        NfConntrackStatsCpuAttribute::Unspecified,
+        NfConntrackStatsCpuAttribute::Searched(0),
+        NfConntrackStatsCpuAttribute::Found(1),
+        NfConntrackStatsCpuAttribute::New(2),
+        NfConntrackStatsCpuAttribute::Invalid(3),
+        NfConntrackStatsCpuAttribute::Ignore(4),
+        NfConntrackStatsCpuAttribute::Delete(5),
+        NfConntrackStatsCpuAttribute::DeleteList(6),
+        NfConntrackStatsCpuAttribute::Insert(7),
+        NfConntrackStatsCpuAttribute::InsertFailed(8),
+        NfConntrackStatsCpuAttribute::Drop(9),
+        NfConntrackStatsCpuAttribute::EarlyDrop(10),
+        NfConntrackStatsCpuAttribute::Error(11),
+        NfConntrackStatsCpuAttribute::SearchRestart(12),
+        NfConntrackStatsCpuAttribute::ClashResolve(13),
+        NfConntrackStatsCpuAttribute::ChainTooLong(14),
+        NfConntrackStatsCpuAttribute::Other(other_nla.clone()),
+    ];
+    let global_stats = vec![
+        NfConntrackStatsGlobalAttribute::Unspecified,
+        NfConntrackStatsGlobalAttribute::Entries(1),
+        NfConntrackStatsGlobalAttribute::MaxEntries(1024),
+        NfConntrackStatsGlobalAttribute::Other(other_nla.clone()),
+    ];
     let _ = NfConntrackMessage::New(conntrack_attrs.clone());
     let _ = NfConntrackMessage::Get(conntrack_attrs.clone());
-    let _ = NfConntrackMessage::Delete(conntrack_attrs);
+    let _ = NfConntrackMessage::Delete(conntrack_attrs.clone());
+    let _ = NfConntrackMessage::GetCtrZero(conntrack_attrs);
+    let _ = NfConntrackMessage::GetStatsCpu(cpu_stats);
+    let _ = NfConntrackMessage::GetStats(global_stats);
+    let _ = NfConntrackMessage::GetDying;
+    let _ = NfConntrackMessage::GetUnconfirmed;
     let _ = NfConntrackMessage::Other(NfDefaultMessage::new(0xfe, vec![]));
     let _ = NfTuple::Other(other_nla.clone());
     let _ = NfProtoInfo::Other(other_nla.clone());
@@ -1298,42 +1329,27 @@ fn message_variants_encode_expected_type() {
             NfConntrackMessageType::Delete,
         ),
         (
-            NfConntrackMessage::Other(NfDefaultMessage::new(
-                u8::from(NfConntrackMessageType::GetCtrZero),
-                vec![],
-            )),
+            NfConntrackMessage::GetCtrZero(vec![]),
             0x0103,
             NfConntrackMessageType::GetCtrZero,
         ),
         (
-            NfConntrackMessage::Other(NfDefaultMessage::new(
-                u8::from(NfConntrackMessageType::GetStatsCpu),
-                vec![],
-            )),
+            NfConntrackMessage::GetStatsCpu(vec![]),
             0x0104,
             NfConntrackMessageType::GetStatsCpu,
         ),
         (
-            NfConntrackMessage::Other(NfDefaultMessage::new(
-                u8::from(NfConntrackMessageType::GetStats),
-                vec![],
-            )),
+            NfConntrackMessage::GetStats(vec![]),
             0x0105,
             NfConntrackMessageType::GetStats,
         ),
         (
-            NfConntrackMessage::Other(NfDefaultMessage::new(
-                u8::from(NfConntrackMessageType::GetDying),
-                vec![],
-            )),
+            NfConntrackMessage::GetDying,
             0x0106,
             NfConntrackMessageType::GetDying,
         ),
         (
-            NfConntrackMessage::Other(NfDefaultMessage::new(
-                u8::from(NfConntrackMessageType::GetUnconfirmed),
-                vec![],
-            )),
+            NfConntrackMessage::GetUnconfirmed,
             0x0107,
             NfConntrackMessageType::GetUnconfirmed,
         ),
@@ -1537,13 +1553,29 @@ fn nlmon_captured_messages_round_trip() {
     // Captured on `dev` with `nlmon0` from `conntrack -L -z`,
     // `conntrack -S`, `conntrack -C`, `conntrack -L dying`, and
     // `conntrack -L unconfirmed`.
-    let conntrack_messages: [(&[u8], NfConntrackMessageType); 5] = [
+    let cpu_stats = vec![
+        NfConntrackStatsCpuAttribute::Found(0),
+        NfConntrackStatsCpuAttribute::Invalid(0),
+        NfConntrackStatsCpuAttribute::Insert(2),
+        NfConntrackStatsCpuAttribute::InsertFailed(0),
+        NfConntrackStatsCpuAttribute::Drop(0),
+        NfConntrackStatsCpuAttribute::EarlyDrop(0),
+        NfConntrackStatsCpuAttribute::Error(0),
+        NfConntrackStatsCpuAttribute::SearchRestart(0),
+        NfConntrackStatsCpuAttribute::ClashResolve(0),
+        NfConntrackStatsCpuAttribute::ChainTooLong(0),
+    ];
+    let global_stats = vec![
+        NfConntrackStatsGlobalAttribute::Entries(0),
+        NfConntrackStatsGlobalAttribute::MaxEntries(262_144),
+    ];
+    let conntrack_messages: [(&[u8], NfConntrackMessage); 5] = [
         (
             &[
                 0x14, 0x00, 0x00, 0x00, 0x03, 0x01, 0x01, 0x03, 0x9c, 0x36,
                 0x25, 0x6b, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
             ],
-            NfConntrackMessageType::GetCtrZero,
+            NfConntrackMessage::GetCtrZero(vec![]),
         ),
         (
             &[
@@ -1558,7 +1590,7 @@ fn nlmon_captured_messages_round_trip() {
                 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x0e, 0x00, 0x00, 0x00,
                 0x00, 0x00, 0x08, 0x00, 0x0f, 0x00, 0x00, 0x00, 0x00, 0x00,
             ],
-            NfConntrackMessageType::GetStatsCpu,
+            NfConntrackMessage::GetStatsCpu(cpu_stats),
         ),
         (
             &[
@@ -1567,36 +1599,27 @@ fn nlmon_captured_messages_round_trip() {
                 0x08, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00,
                 0x02, 0x00, 0x00, 0x04, 0x00, 0x00,
             ],
-            NfConntrackMessageType::GetStats,
+            NfConntrackMessage::GetStats(global_stats),
         ),
         (
             &[
                 0x14, 0x00, 0x00, 0x00, 0x06, 0x01, 0x01, 0x03, 0x9c, 0x36,
                 0x25, 0x6b, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
             ],
-            NfConntrackMessageType::GetDying,
+            NfConntrackMessage::GetDying,
         ),
         (
             &[
                 0x14, 0x00, 0x00, 0x00, 0x07, 0x01, 0x01, 0x03, 0x9c, 0x36,
                 0x25, 0x6b, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
             ],
-            NfConntrackMessageType::GetUnconfirmed,
+            NfConntrackMessage::GetUnconfirmed,
         ),
     ];
-    for (raw, expected_type) in conntrack_messages {
+    for (raw, expected) in conntrack_messages {
         let parsed = assert_nlmon_round_trip(raw);
         assert_eq!(parsed.sub_system(), NfSubsystem::Conntrack);
-        match parsed.inner {
-            NfMessageInner::Conntrack(NfConntrackMessage::Other(message)) => {
-                assert_eq!(
-                    NfConntrackMessageType::from(message.message_type()),
-                    expected_type
-                );
-                assert_eq!(message.payload(), &raw[20..]);
-            }
-            inner => panic!("unexpected conntrack message: {inner:?}"),
-        }
+        assert_eq!(parsed.inner, NfMessageInner::Conntrack(expected));
     }
 
     // Captured on `dev` with nlmon from `conntrack -L` with documentation
