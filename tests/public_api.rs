@@ -18,9 +18,10 @@ use netlink_packet_netfilter::{
         NfConntrackHelpAttribute, NfConntrackMessage, NfConntrackMessageType,
         NfConntrackNatAttribute, NfConntrackProtoNatAttribute,
         NfConntrackSecCtxAttribute, NfConntrackSequenceAdjustAttribute,
-        NfConntrackSynProxyAttribute, NfConntrackTimestampAttribute, NfIpTuple,
-        NfProtoInfo, NfProtoInfoTcp, NfProtoTuple, NfProtocol, NfStatus,
-        NfTcpFlag, NfTcpFlags, NfTcpState, NfTuple,
+        NfConntrackSynProxyAttribute, NfConntrackTimestampAttribute,
+        NfDccpRole, NfDccpState, NfIpTuple, NfProtoInfo, NfProtoInfoDccp,
+        NfProtoInfoSctp, NfProtoInfoTcp, NfProtoTuple, NfProtocol, NfSctpState,
+        NfStatus, NfTcpFlag, NfTcpFlags, NfTcpState, NfTuple,
     },
     control::{NfBatchAttribute, NfControlMessage, NfControlMessageType},
     nflog::{
@@ -189,6 +190,43 @@ fn public_values_are_constructible() {
         assert_u8_roundtrip(state, raw);
     }
 
+    let dccp_states = [
+        (NfDccpState::None, 0),
+        (NfDccpState::Request, 1),
+        (NfDccpState::Respond, 2),
+        (NfDccpState::PartOpen, 3),
+        (NfDccpState::Open, 4),
+        (NfDccpState::CloseReq, 5),
+        (NfDccpState::Closing, 6),
+        (NfDccpState::TimeWait, 7),
+        (NfDccpState::Ignore, 8),
+        (NfDccpState::Invalid, 9),
+        (NfDccpState::Other(0xfe), 0xfe),
+    ];
+    for (state, raw) in dccp_states {
+        assert_u8_roundtrip(state, raw);
+    }
+    assert_u8_roundtrip(NfDccpRole::Client, 0);
+    assert_u8_roundtrip(NfDccpRole::Server, 1);
+    assert_u8_roundtrip(NfDccpRole::Other(0xfe), 0xfe);
+
+    let sctp_states = [
+        (NfSctpState::None, 0),
+        (NfSctpState::Closed, 1),
+        (NfSctpState::CookieWait, 2),
+        (NfSctpState::CookieEchoed, 3),
+        (NfSctpState::Established, 4),
+        (NfSctpState::ShutdownSent, 5),
+        (NfSctpState::ShutdownRecd, 6),
+        (NfSctpState::ShutdownAckSent, 7),
+        (NfSctpState::HeartbeatSent, 8),
+        (NfSctpState::HeartbeatAcked, 9),
+        (NfSctpState::Other(0xfe), 0xfe),
+    ];
+    for (state, raw) in sctp_states {
+        assert_u8_roundtrip(state, raw);
+    }
+
     let status = NfStatus::Expected
         | NfStatus::SeenReply
         | NfStatus::Assured
@@ -239,6 +277,21 @@ fn public_values_are_constructible() {
                 NfProtoInfoTcp::OriginalFlags(tcp_flags.clone()),
                 NfProtoInfoTcp::ReplyFlags(tcp_flags),
                 NfProtoInfoTcp::Other(other_nla.clone()),
+            ]),
+            NfProtoInfo::Dccp(vec![
+                NfProtoInfoDccp::Unspecified,
+                NfProtoInfoDccp::State(NfDccpState::Request),
+                NfProtoInfoDccp::Role(NfDccpRole::Client),
+                NfProtoInfoDccp::HandshakeSequence(0x0102_0304_0506_0708),
+                NfProtoInfoDccp::Padding(vec![0]),
+                NfProtoInfoDccp::Other(other_nla.clone()),
+            ]),
+            NfProtoInfo::Sctp(vec![
+                NfProtoInfoSctp::Unspecified,
+                NfProtoInfoSctp::State(NfSctpState::Established),
+                NfProtoInfoSctp::OriginalVerificationTag(0x1234_5678),
+                NfProtoInfoSctp::ReplyVerificationTag(0x8765_4321),
+                NfProtoInfoSctp::Other(other_nla.clone()),
             ]),
             NfProtoInfo::Other(other_nla.clone()),
         ]),
@@ -1610,6 +1663,67 @@ fn nlmon_captured_messages_round_trip() {
             )));
         }
         inner => panic!("unexpected ICMPv6 conntrack message: {inner:?}"),
+    }
+
+    // Captured on `dev` with nlmon from `conntrack -L` for documentation
+    // IPv4 DCCP and SCTP conntrack entries. DCCP protocol support is legacy
+    // and optional, but its wire attributes remain in the kernel UAPI.
+    let conntrack_dccp: [u8; 156] = [
+        0x9c, 0x00, 0x00, 0x00, 0x00, 0x01, 0x05, 0x06, 0xc4, 0x4b, 0x27, 0x6b,
+        0x00, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x34, 0x00, 0x01, 0x80,
+        0x14, 0x00, 0x01, 0x80, 0x08, 0x00, 0x01, 0x00, 0xc0, 0x00, 0x02, 0x79,
+        0x08, 0x00, 0x02, 0x00, 0xc0, 0x00, 0x02, 0x7a, 0x1c, 0x00, 0x02, 0x80,
+        0x05, 0x00, 0x01, 0x00, 0x21, 0x00, 0x00, 0x00, 0x06, 0x00, 0x02, 0x00,
+        0x30, 0x39, 0x00, 0x00, 0x06, 0x00, 0x03, 0x00, 0xd4, 0x31, 0x00, 0x00,
+        0x34, 0x00, 0x02, 0x80, 0x14, 0x00, 0x01, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0xc0, 0x00, 0x02, 0x7a, 0x08, 0x00, 0x02, 0x00, 0xc0, 0x00, 0x02, 0x79,
+        0x1c, 0x00, 0x02, 0x80, 0x05, 0x00, 0x01, 0x00, 0x21, 0x00, 0x00, 0x00,
+        0x06, 0x00, 0x02, 0x00, 0xd4, 0x31, 0x00, 0x00, 0x06, 0x00, 0x03, 0x00,
+        0x30, 0x39, 0x00, 0x00, 0x08, 0x00, 0x07, 0x00, 0x00, 0x00, 0x00, 0x1e,
+        0x18, 0x00, 0x04, 0x80, 0x14, 0x00, 0x02, 0x80, 0x05, 0x00, 0x01, 0x00,
+        0x01, 0x00, 0x00, 0x00, 0x05, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
+    ];
+    let parsed = assert_nlmon_round_trip(&conntrack_dccp);
+    match parsed.inner {
+        NfMessageInner::Conntrack(NfConntrackMessage::New(attributes)) => {
+            assert!(attributes.contains(&NfConntrackAttribute::ProtoInfo(
+                vec![NfProtoInfo::Dccp(vec![
+                    NfProtoInfoDccp::State(NfDccpState::Request),
+                    NfProtoInfoDccp::Role(NfDccpRole::Client),
+                ])]
+            )));
+        }
+        inner => panic!("unexpected DCCP conntrack message: {inner:?}"),
+    }
+
+    let conntrack_sctp: [u8; 164] = [
+        0xa4, 0x00, 0x00, 0x00, 0x00, 0x01, 0x05, 0x06, 0xb4, 0x4b, 0x27, 0x6b,
+        0x00, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x34, 0x00, 0x01, 0x80,
+        0x14, 0x00, 0x01, 0x80, 0x08, 0x00, 0x01, 0x00, 0xc0, 0x00, 0x02, 0x6f,
+        0x08, 0x00, 0x02, 0x00, 0xc0, 0x00, 0x02, 0x70, 0x1c, 0x00, 0x02, 0x80,
+        0x05, 0x00, 0x01, 0x00, 0x84, 0x00, 0x00, 0x00, 0x06, 0x00, 0x02, 0x00,
+        0x30, 0x39, 0x00, 0x00, 0x06, 0x00, 0x03, 0x00, 0xd4, 0x31, 0x00, 0x00,
+        0x34, 0x00, 0x02, 0x80, 0x14, 0x00, 0x01, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0xc0, 0x00, 0x02, 0x70, 0x08, 0x00, 0x02, 0x00, 0xc0, 0x00, 0x02, 0x6f,
+        0x1c, 0x00, 0x02, 0x80, 0x05, 0x00, 0x01, 0x00, 0x84, 0x00, 0x00, 0x00,
+        0x06, 0x00, 0x02, 0x00, 0xd4, 0x31, 0x00, 0x00, 0x06, 0x00, 0x03, 0x00,
+        0x30, 0x39, 0x00, 0x00, 0x08, 0x00, 0x07, 0x00, 0x00, 0x00, 0x00, 0x1e,
+        0x20, 0x00, 0x04, 0x80, 0x1c, 0x00, 0x03, 0x80, 0x05, 0x00, 0x01, 0x00,
+        0x04, 0x00, 0x00, 0x00, 0x08, 0x00, 0x02, 0x00, 0x78, 0x56, 0x34, 0x12,
+        0x08, 0x00, 0x03, 0x00, 0x21, 0x43, 0x65, 0x87,
+    ];
+    let parsed = assert_nlmon_round_trip(&conntrack_sctp);
+    match parsed.inner {
+        NfMessageInner::Conntrack(NfConntrackMessage::New(attributes)) => {
+            assert!(attributes.contains(&NfConntrackAttribute::ProtoInfo(
+                vec![NfProtoInfo::Sctp(vec![
+                    NfProtoInfoSctp::State(NfSctpState::Established),
+                    NfProtoInfoSctp::OriginalVerificationTag(0x7856_3412),
+                    NfProtoInfoSctp::ReplyVerificationTag(0x2143_6587),
+                ])]
+            )));
+        }
+        inner => panic!("unexpected SCTP conntrack message: {inner:?}"),
     }
 
     // Captured on `dev` with nlmon while libnetfilter_log bound NFLOG group 1

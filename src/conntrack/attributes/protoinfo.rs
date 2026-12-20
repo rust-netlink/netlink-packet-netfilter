@@ -7,10 +7,15 @@ use netlink_packet_core::{
     NLA_F_NESTED,
 };
 
-use crate::conntrack::attributes::protoinfotcp::NfProtoInfoTcp;
+use crate::conntrack::attributes::{
+    protoinfodccp::NfProtoInfoDccp, protoinfosctp::NfProtoInfoSctp,
+    protoinfotcp::NfProtoInfoTcp,
+};
 use netlink_packet_core::EncodeError;
 
 const CTA_PROTOINFO_TCP: u16 = 1;
+const CTA_PROTOINFO_DCCP: u16 = 2;
+const CTA_PROTOINFO_SCTP: u16 = 3;
 
 /// Protocol-specific connection tracking information (`CTA_PROTOINFO_*`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -18,6 +23,10 @@ const CTA_PROTOINFO_TCP: u16 = 1;
 pub enum NfProtoInfo {
     /// TCP connection tracking information (`CTA_PROTOINFO_TCP`).
     Tcp(Vec<NfProtoInfoTcp>),
+    /// DCCP connection tracking information (`CTA_PROTOINFO_DCCP`).
+    Dccp(Vec<NfProtoInfoDccp>),
+    /// SCTP connection tracking information (`CTA_PROTOINFO_SCTP`).
+    Sctp(Vec<NfProtoInfoSctp>),
     /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
@@ -25,6 +34,8 @@ impl Nla for NfProtoInfo {
     fn kind(&self) -> u16 {
         match self {
             NfProtoInfo::Tcp(_) => CTA_PROTOINFO_TCP,
+            NfProtoInfo::Dccp(_) => CTA_PROTOINFO_DCCP,
+            NfProtoInfo::Sctp(_) => CTA_PROTOINFO_SCTP,
             NfProtoInfo::Other(attr) => attr.kind(),
         }
     }
@@ -35,12 +46,25 @@ impl Nla for NfProtoInfo {
                     op.emit_nested(out)?;
                 }
             }
+            NfProtoInfo::Dccp(nlas) => {
+                for op in nlas {
+                    op.emit_nested(out)?;
+                }
+            }
+            NfProtoInfo::Sctp(nlas) => {
+                for op in nlas {
+                    op.emit_nested(out)?;
+                }
+            }
             NfProtoInfo::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
     }
     fn is_nested(&self) -> bool {
-        matches!(self, NfProtoInfo::Tcp(_)) || (self.kind() & NLA_F_NESTED) != 0
+        matches!(
+            self,
+            NfProtoInfo::Tcp(_) | NfProtoInfo::Dccp(_) | NfProtoInfo::Sctp(_)
+        ) || (self.kind() & NLA_F_NESTED) != 0
     }
 }
 
@@ -56,6 +80,20 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfProtoInfo {
                     proto_info_tcps.push(NfProtoInfoTcp::parse(nlas)?);
                 }
                 NfProtoInfo::Tcp(proto_info_tcps)
+            }
+            CTA_PROTOINFO_DCCP => {
+                let mut proto_info_dccps = Vec::new();
+                for nlas in NlasIterator::new(payload)? {
+                    proto_info_dccps.push(NfProtoInfoDccp::parse(&nlas)?);
+                }
+                NfProtoInfo::Dccp(proto_info_dccps)
+            }
+            CTA_PROTOINFO_SCTP => {
+                let mut proto_info_sctps = Vec::new();
+                for nlas in NlasIterator::new(payload)? {
+                    proto_info_sctps.push(NfProtoInfoSctp::parse(&nlas)?);
+                }
+                NfProtoInfo::Sctp(proto_info_sctps)
             }
             _ => NfProtoInfo::Other(DefaultNla::parse(buf)?),
         };

@@ -2,13 +2,18 @@
 
 mod attribute;
 mod counters;
+mod dccp_role;
+mod dccp_state;
 mod filter;
 mod help;
 mod iptuple;
 mod nat;
 mod protoinfo;
+mod protoinfodccp;
+mod protoinfosctp;
 mod protoinfotcp;
 mod prototuple;
+mod sctp_state;
 mod secctx;
 mod seqadj;
 mod status;
@@ -20,13 +25,18 @@ mod tuple;
 
 pub use attribute::NfConntrackAttribute;
 pub use counters::NfConntrackCounterAttribute;
+pub use dccp_role::NfDccpRole;
+pub use dccp_state::NfDccpState;
 pub use filter::{NfConntrackFilterAttribute, NfConntrackFilterFlags};
 pub use help::NfConntrackHelpAttribute;
 pub use iptuple::NfIpTuple;
 pub use nat::{NfConntrackNatAttribute, NfConntrackProtoNatAttribute};
 pub use protoinfo::NfProtoInfo;
+pub use protoinfodccp::NfProtoInfoDccp;
+pub use protoinfosctp::NfProtoInfoSctp;
 pub use protoinfotcp::NfProtoInfoTcp;
 pub use prototuple::{NfProtoTuple, NfProtocol};
+pub use sctp_state::NfSctpState;
 pub use secctx::NfConntrackSecCtxAttribute;
 pub use seqadj::NfConntrackSequenceAdjustAttribute;
 pub use status::NfStatus;
