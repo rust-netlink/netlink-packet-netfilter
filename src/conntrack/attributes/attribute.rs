@@ -341,3 +341,27 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfConntrackAttribute {
         Ok(nla)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use netlink_packet_core::{Emitable, Parseable};
+
+    use crate::NfNlaList;
+
+    use super::NfConntrackAttribute;
+
+    #[test]
+    fn typed_nested_attribute_preserves_raw_flag_state() {
+        for raw in [[0x04, 0x00, 0x01, 0x00], [0x04, 0x00, 0x01, 0x80]] {
+            let list = NfNlaList::<NfConntrackAttribute>::parse(&raw).unwrap();
+            assert_eq!(
+                list.raw_kind(0),
+                Some(raw[2] as u16 | ((raw[3] as u16) << 8))
+            );
+
+            let mut emitted = Vec::new();
+            list.emit(&mut emitted).unwrap();
+            assert_eq!(emitted, raw);
+        }
+    }
+}
