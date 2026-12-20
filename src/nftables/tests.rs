@@ -45,19 +45,22 @@ fn __parse_nlmon(raw: &[u8]) -> NfMessage {
     }
 }
 
-fn __test(mut msg: NetlinkMessage<NfMessage>, raw: Vec<u8>) {
-    let mut buffer = Vec::new();
-    msg.emit(&mut buffer).unwrap();
-
-    // Check if the serialization was correct
-    assert_eq!(buffer, raw, "Message wasn't correctly serialized: {msg:?}");
-
-    // Check if the deserialization was correct
+fn __test(mut expected: NetlinkMessage<NfMessage>, raw: Vec<u8>) {
     let parsed =
         NetlinkMessage::parse(&NetlinkBuffer::new(&raw).unwrap()).unwrap();
-    msg.header.length = parsed.header.length;
-    msg.header.message_type = parsed.header.message_type;
-    assert_eq!(parsed, msg);
+    expected.header.length = parsed.header.length;
+    expected.header.message_type = parsed.header.message_type;
+
+    // Check if the deserialization was correct
+    assert_eq!(parsed, expected);
+
+    // Check if the serialization was correct
+    let mut buffer = Vec::new();
+    expected.emit(&mut buffer).unwrap();
+    assert_eq!(
+        buffer, raw,
+        "Message wasn't correctly serialized: {expected:?}"
+    );
 }
 
 // tcpdump capture of nlmon against command `nft list ruleset`

@@ -42,7 +42,7 @@ fn assert_netfilter_round_trip(
     assert_eq!(&parsed, expected);
 
     let mut emitted = Vec::new();
-    parsed.emit(&mut emitted).unwrap();
+    expected.emit(&mut emitted).unwrap();
     assert_eq!(emitted, raw);
 }
 
