@@ -17,6 +17,8 @@ use crate::conntrack::NfConntrackMessage;
 use crate::control::NfControlMessage;
 #[cfg(feature = "nflog")]
 use crate::nflog::NfUlogMessage;
+#[cfg(feature = "nft-compat")]
+use crate::nft_compat::NfNftCompatMessage;
 #[cfg(feature = "nftables")]
 use crate::nftables::NftablesMessage;
 
@@ -274,6 +276,9 @@ pub enum NfMessageInner {
     /// Connection tracking message.
     #[cfg(feature = "conntrack")]
     Conntrack(NfConntrackMessage),
+    /// nftables compatibility message.
+    #[cfg(feature = "nft-compat")]
+    NftCompat(NfNftCompatMessage),
     /// nftables message.
     #[cfg(feature = "nftables")]
     Nftables(NftablesMessage),
@@ -307,6 +312,13 @@ impl From<NfConntrackMessage> for NfMessageInner {
     }
 }
 
+#[cfg(feature = "nft-compat")]
+impl From<NfNftCompatMessage> for NfMessageInner {
+    fn from(message: NfNftCompatMessage) -> Self {
+        Self::NftCompat(message)
+    }
+}
+
 #[cfg(feature = "nftables")]
 impl From<NftablesMessage> for NfMessageInner {
     fn from(message: NftablesMessage) -> Self {
@@ -332,6 +344,8 @@ impl Emitable for NfMessageInner {
             NfMessageInner::Ulog(message) => message.emit_nested(out)?,
             #[cfg(feature = "conntrack")]
             NfMessageInner::Conntrack(message) => message.emit_nested(out)?,
+            #[cfg(feature = "nft-compat")]
+            NfMessageInner::NftCompat(message) => message.emit_nested(out)?,
             #[cfg(feature = "nftables")]
             NfMessageInner::Nftables(message) => message.emit_nested(out)?,
             NfMessageInner::Other(message) => message.emit_nested(out)?,
@@ -375,6 +389,8 @@ impl NfMessage {
             NfMessageInner::Ulog(_) => NfSubsystem::Ulog,
             #[cfg(feature = "conntrack")]
             NfMessageInner::Conntrack(_) => NfSubsystem::Conntrack,
+            #[cfg(feature = "nft-compat")]
+            NfMessageInner::NftCompat(_) => NfSubsystem::NftCompat,
             #[cfg(feature = "nftables")]
             NfMessageInner::Nftables(_) => NfSubsystem::Nftables,
             NfMessageInner::Other(message) => {
@@ -400,6 +416,8 @@ impl NfMessage {
             NfMessageInner::Ulog(message) => message.message_type().into(),
             #[cfg(feature = "conntrack")]
             NfMessageInner::Conntrack(message) => message.message_type().into(),
+            #[cfg(feature = "nft-compat")]
+            NfMessageInner::NftCompat(message) => message.message_type().into(),
             #[cfg(feature = "nftables")]
             NfMessageInner::Nftables(message) => message.message_type().into(),
             NfMessageInner::Other(message) => message.message_type() as u8,
@@ -451,6 +469,14 @@ impl ParseableParametrized<[u8], u16> for NfMessage {
                     message_type,
                 )
                 .context("failed to parse conntrack payload")?,
+            ),
+            #[cfg(feature = "nft-compat")]
+            NfSubsystem::NftCompat => NfMessageInner::NftCompat(
+                NfNftCompatMessage::parse_with_param(
+                    &buf[NETFILTER_HEADER_LEN..],
+                    message_type,
+                )
+                .context("failed to parse nftables compatibility payload")?,
             ),
             #[cfg(feature = "nftables")]
             NfSubsystem::Nftables => NfMessageInner::Nftables(

@@ -19,7 +19,9 @@
 //! - `nflog`: NFLOG packet logging subsystem (`NFNL_SUBSYS_ULOG`) configuration
 //!   and logged packet messages.
 //! - `nftables`: nftables subsystem (`NFNL_SUBSYS_NFTABLES`) tables, chains,
-//!   rules, sets, set elements, generations, and selected expressions.
+//!   rules, sets, set elements, generations, and expressions.
+//! - `nft_compat`: nftables compatibility subsystem (`NFNL_SUBSYS_NFT_COMPAT`)
+//!   queries for xtables matches and targets.
 //! - `control`: nfnetlink control messages (`NFNL_SUBSYS_NONE`), including
 //!   batch begin and batch end.
 //!
@@ -33,6 +35,7 @@
 //! - `conntrack`: connection tracking messages.
 //! - `nflog`: NFLOG configuration and packet messages.
 //! - `nftables`: nftables messages.
+//! - `nft-compat`: nftables compatibility requests.
 //!
 //! Disabling a subsystem removes its module, [`NfMessageInner`] variants, and
 //! parsing code. Messages from that subsystem are preserved as opaque
@@ -67,10 +70,10 @@
 //! - `ConntrackTimeout` (8), `ConntrackHelper` (9), `Nftables` (10)
 //! - `NftCompat` (11), and `Hook` (12)
 //!
-//! `Acct`, `Control`, `Conntrack`, `Ulog`, and `Nftables` have typed message
-//! modules. The other eight subsystem IDs are named for dispatch, while their
-//! payloads remain opaque. [`NfSubsystem::Other`] preserves IDs unknown to this
-//! crate.
+//! `Acct`, `Control`, `Conntrack`, `NftCompat`, `Ulog`, and `Nftables` have
+//! typed message modules. The other seven subsystem IDs are named for dispatch,
+//! while their payloads remain opaque. [`NfSubsystem::Other`] preserves IDs
+//! unknown to this crate.
 //!
 //! # Unknown messages and attributes
 //!
@@ -177,6 +180,8 @@ pub mod conntrack;
 pub mod control;
 #[cfg(feature = "nflog")]
 pub mod nflog;
+#[cfg(feature = "nft-compat")]
+pub mod nft_compat;
 #[cfg(feature = "nftables")]
 pub mod nftables;
 pub use self::default::NfDefaultMessage;

@@ -37,6 +37,10 @@ use netlink_packet_netfilter::{
         NfPacketHook, NfPacketNla, NfTimeout, NfTimestamp, NfUlogMessage,
         NfUlogMessageType, NfVlanAttribute,
     },
+    nft_compat::{
+        NfNftCompatAttribute, NfNftCompatMessage, NfNftCompatMessageType,
+        NfNftCompatType,
+    },
     nftables::{
         NfArpHookNumber, NfBitwise, NfBitwiseOp, NfBridgeHookNumber,
         NfChainAttribute, NfChainFlags, NfChainMessage, NfChecksumFlags,
@@ -1152,6 +1156,14 @@ fn public_values_are_constructible() {
     ];
 
     let _ = vec![
+        NfNftCompatAttribute::Unspecified,
+        NfNftCompatAttribute::Name("tcp".to_string()),
+        NfNftCompatAttribute::Revision(1),
+        NfNftCompatAttribute::Type(NfNftCompatType::Target),
+        NfNftCompatAttribute::Other(other_nla.clone()),
+    ];
+
+    let _ = vec![
         NfAcctAttribute::Unspecified,
         NfAcctAttribute::Name("quota".to_string()),
         NfAcctAttribute::Packets(10),
@@ -2134,6 +2146,25 @@ fn message_variants_encode_expected_type() {
         let nf = NfMessage::new(nf_header(), message);
         assert_eq!(nf.message_type(), raw);
         assert_eq!(nf.subsystem(), NfSubsystem::Acct);
+    }
+
+    let nft_compat_msgs = [
+        (
+            NfNftCompatMessage::Get(vec![].into()),
+            0x0b00u16,
+            NfNftCompatMessageType::Get,
+        ),
+        (
+            NfNftCompatMessage::Other(NfDefaultMessage::new(0xfe, vec![])),
+            0x0bfe,
+            NfNftCompatMessageType::Other(0xfe),
+        ),
+    ];
+    for (message, raw, expected_type) in nft_compat_msgs {
+        assert_eq!(message.message_type(), expected_type);
+        let nf = NfMessage::new(nf_header(), message);
+        assert_eq!(nf.message_type(), raw);
+        assert_eq!(nf.subsystem(), NfSubsystem::NftCompat);
     }
 
     let control_msgs = [

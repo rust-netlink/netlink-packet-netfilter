@@ -23,6 +23,7 @@ use crate::{
     control::NfControlMessage,
     message::{NfProtoFamily, NfSubsystem},
     nflog::{NfPacketHook, NfPacketNla, NfUlogMessage, NfUlogMessageType},
+    nft_compat::{NfNftCompatAttribute, NfNftCompatMessage},
     nftables::{
         NfBitwise, NfChainAttribute, NfCmp, NfConnLimitAttribute,
         NfCounterAttribute, NfCtAttribute, NfCtExpectAttribute,
@@ -1144,6 +1145,12 @@ fn test_unknown_subsystem_messages_preserve_raw_payload() {
                 )),
             ),
             (
+                0x0bfe,
+                NfMessageInner::NftCompat(NfNftCompatMessage::Other(
+                    NfDefaultMessage::new(0xfe, payload.clone()),
+                )),
+            ),
+            (
                 0x0afe,
                 NfMessageInner::Nftables(NftablesMessage::Other(
                     NfDefaultMessage::new(0xfe, payload.clone()),
@@ -1178,7 +1185,6 @@ fn test_unimplemented_subsystem_messages_preserve_raw_payload() {
         (NfSubsystem::IpSet, 6),
         (NfSubsystem::ConntrackTimeout, 8),
         (NfSubsystem::ConntrackHelper, 9),
-        (NfSubsystem::NftCompat, 11),
         (NfSubsystem::Hook, 12),
     ];
     for (subsystem, id) in subsystems {
@@ -1324,6 +1330,7 @@ fn test_empty_wire_attributes_preserve_exact_length() {
 
     assert_wire_attribute_empty_policy::<NfAcctAttribute>();
     assert_wire_attribute_empty_policy::<NfAcctFilterAttribute>();
+    assert_wire_attribute_empty_policy::<NfNftCompatAttribute>();
     assert_wire_attribute_empty_policy::<NfConntrackAttribute>();
     assert_wire_attribute_empty_policy::<NfIpTuple>();
     assert_wire_attribute_empty_policy::<NfTuple>();
