@@ -147,18 +147,45 @@ fn public_values_are_constructible() {
     assert_u8_roundtrip(NfConntrackMessageType::GetUnconfirmed, 7);
     assert_u8_roundtrip(NfConntrackMessageType::Other(0xfe), 0xfe);
 
-    assert_u8_roundtrip(NfProtocol::Icmp, 1);
-    assert_u8_roundtrip(NfProtocol::Igmp, 2);
-    assert_u8_roundtrip(NfProtocol::Tcp, 6);
-    assert_u8_roundtrip(NfProtocol::Udp, 17);
-    assert_u8_roundtrip(NfProtocol::Dccp, 33);
-    assert_u8_roundtrip(NfProtocol::Gre, 47);
-    assert_u8_roundtrip(NfProtocol::Ipv6Icmp, 58);
-    assert_u8_roundtrip(NfProtocol::IpIp, 4);
-    assert_eq!(NfProtocol::from(94), NfProtocol::Other(94));
-    assert_u8_roundtrip(NfProtocol::L2tp, 115);
-    assert_u8_roundtrip(NfProtocol::Sctp, 132);
-    assert_u8_roundtrip(NfProtocol::UdpLite, 136);
+    let protocols = [
+        (NfProtocol::Hopopts, 0),
+        (NfProtocol::Icmp, 1),
+        (NfProtocol::Igmp, 2),
+        (NfProtocol::IpIp, 4),
+        (NfProtocol::Tcp, 6),
+        (NfProtocol::Egp, 8),
+        (NfProtocol::Pup, 12),
+        (NfProtocol::Udp, 17),
+        (NfProtocol::Idp, 22),
+        (NfProtocol::Tp, 29),
+        (NfProtocol::Dccp, 33),
+        (NfProtocol::Ipv6, 41),
+        (NfProtocol::Routing, 43),
+        (NfProtocol::Fragment, 44),
+        (NfProtocol::Rsvp, 46),
+        (NfProtocol::Gre, 47),
+        (NfProtocol::Esp, 50),
+        (NfProtocol::Ah, 51),
+        (NfProtocol::Ipv6Icmp, 58),
+        (NfProtocol::NoNextHeader, 59),
+        (NfProtocol::DstOpts, 60),
+        (NfProtocol::Mtp, 92),
+        (NfProtocol::Beetph, 94),
+        (NfProtocol::Encap, 98),
+        (NfProtocol::Pim, 103),
+        (NfProtocol::Comp, 108),
+        (NfProtocol::L2tp, 115),
+        (NfProtocol::Sctp, 132),
+        (NfProtocol::MobilityHeader, 135),
+        (NfProtocol::UdpLite, 136),
+        (NfProtocol::Mpls, 137),
+        (NfProtocol::Ethernet, 143),
+        (NfProtocol::AggFrag, 144),
+        (NfProtocol::Raw, 255),
+    ];
+    for (protocol, raw) in protocols {
+        assert_u8_roundtrip(protocol, raw);
+    }
     assert_u8_roundtrip(NfProtocol::Other(0xfe), 0xfe);
 
     let tcp_flags = NfTcpFlags::new(
