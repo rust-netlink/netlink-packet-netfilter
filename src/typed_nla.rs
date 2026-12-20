@@ -15,6 +15,9 @@ use netlink_packet_core::{
 /// Use [`NfNla::new`] for values constructed by this crate or by callers. It
 /// derives the canonical type word from the wrapped value. Use
 /// [`NfNla::with_raw_kind`] only when the exact wire type matters.
+///
+/// Mutating the value through [`NfNla::value_mut`] or [`core::ops::DerefMut`]
+/// does not change the stored raw type word.
 fn canonical_kind<T>(value: &T) -> u16
 where
     T: Nla + ?Sized,
@@ -254,6 +257,10 @@ mod tests {
 /// The list dereferences to `[T]`, so iteration and indexing expose the typed
 /// values. Use [`NfNlaList::raw_kinds`] or [`NfNlaList::raw_kind`] when the
 /// wire type is needed.
+///
+/// Mutating a value through [`core::ops::DerefMut`] does not change its stored
+/// raw type word. Reconstruct the list when changed values must use canonical
+/// wire types.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct NfNlaList<T> {
