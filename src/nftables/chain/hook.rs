@@ -163,7 +163,7 @@ pub enum NfHook {
     /// Hook number (`NFTA_HOOK_HOOKNUM`).
     Number(NfHookNumber),
     /// Hook priority (`NFTA_HOOK_PRIORITY`).
-    Priority(u32),
+    Priority(i32),
     /// Single netdevice name (`NFTA_HOOK_DEV`).
     NetDeviceName(String),
     /// List of netdevice selectors (`NFTA_HOOK_DEVS`).
@@ -188,7 +188,7 @@ impl Nla for NfHook {
         match self {
             Self::Unspecified => {}
             Self::Number(value) => append_u32_be(out, (*value).into()),
-            Self::Priority(value) => append_u32_be(out, *value),
+            Self::Priority(value) => append_u32_be(out, *value as u32),
             Self::NetDeviceName(string) => {
                 append_bytes(out, string.as_bytes());
                 out.push(0);
@@ -232,7 +232,8 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, HookType> for NfHook {
             }
             NFTA_HOOK_PRIORITY => Self::Priority(
                 parse_u32_be(payload)
-                    .context("invalid NFTA_HOOK_PRIORITY value")?,
+                    .context("invalid NFTA_HOOK_PRIORITY value")?
+                    as i32,
             ),
             NFTA_HOOK_DEV => Self::NetDeviceName(
                 parse_string(payload).context("invalid NFTA_HOOK_DEV value")?,

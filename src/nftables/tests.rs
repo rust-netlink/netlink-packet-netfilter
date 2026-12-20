@@ -242,7 +242,7 @@ fn test_nft_load_examle_file() {
                 NfChainAttribute::Type("filter".to_string()),
                 NfChainAttribute::Hook(vec![
                     NfHook::Number(NfInetHookNumber::PreRouting.into()),
-                    NfHook::Priority(-300 as _),
+                    NfHook::Priority(-300),
                 ]),
             ],
         }),

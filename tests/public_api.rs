@@ -787,7 +787,7 @@ fn public_values_are_constructible() {
         NfChainAttribute::Hook(vec![
             NfHook::Unspecified,
             NfHook::Number(NfHookNumber::Inet(NfInetHookNumber::LocalIn)),
-            NfHook::Priority(0),
+            NfHook::Priority(-300),
             NfHook::NetDeviceName("lo".to_string()),
             NfHook::NetDevices(vec![
                 NfDeviceAttribute::Unspecified,
