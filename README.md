@@ -5,14 +5,17 @@ The `netlink-packet-netfilter` crate abstracts the Linux netfilter netlink
 kernel netlink headers while integrating with
 [`netlink-packet-core`][core] and `netlink-proto`.
 
-The crate is split into one module per netfilter subsystem:
+The crate provides typed modules for the implemented netfilter subsystems:
 
-* `conntrack`: connection tracking messages and attributes, similar to the
+- `conntrack`: connection tracking messages and attributes, similar to the
   `conntrack` tool.
-* `nflog`: NFLOG configuration and logged packet messages.
-* `nftables`: tables, chains, rules, sets, set elements, generations, and
-  expressions used by `nft`.
-* `control`: nfnetlink control and batch framing messages.
+- `nflog`: NFLOG configuration and logged packet messages.
+- `nftables`: tables, chains, rules, sets, set elements, generations, and
+  selected expression families used by `nft`.
+- `control`: nfnetlink control and batch framing messages.
+
+`NfSubsystem` recognizes all current kernel subsystem IDs. Unimplemented and
+unknown subsystems retain their full message type and raw payload.
 
 ## Protocol encoding
 
@@ -24,29 +27,31 @@ returns the combined value and `NfMessage::subsystem()` returns the
 `NfSubsystem`.
 
 Unknown messages are preserved as opaque payloads rather than rejected:
-unknown subsystems are stored as `NfMessageInner::Other(DefaultMessage)` and
-unknown message types inside a known subsystem are stored as
-`Other(NfDefaultMessage)`. nftables trace, stateful object, flow table, reset,
-and destroy messages are currently preserved the same way in
-`NftablesMessage::Other`.
+unknown and known-but-unimplemented subsystems are stored as
+`NfMessageInner::Other(DefaultMessage)`, while unknown message types inside a
+typed subsystem are stored as `Other(NfDefaultMessage)`. nftables trace,
+stateful object, flow table, reset, and destroy messages are currently
+preserved through `NftablesMessage::Other`.
 Unknown attributes are stored as `Other(DefaultNla)`. See the crate
 documentation for details and examples.
 
+Known remaining work is tracked in [`TODO.md`](TODO.md).
+
 ## Development
 
-* Please use `git commit --signoff` to append a `Signed-off-by` trailer to the
+- Please use `git commit --signoff` to append a `Signed-off-by` trailer to the
   commit message.
-* For new source files, append `// SPDX-License-Identifier: MIT` at the
+- For new source files, append `// SPDX-License-Identifier: MIT` at the
   beginning.
-* No panic is allowed; use `Result` instead of `unwrap()` or `expect()` in
+- No panic is allowed; use `Result` instead of `unwrap()` or `expect()` in
   library code.
-* Please run `cargo fmt` and `cargo clippy` before creating a pull request.
-* All public structs/enums should be decorated with `#[non_exhaustive]` to
+- Please run `cargo fmt` and `cargo clippy` before creating a pull request.
+- All public structs/enums should be decorated with `#[non_exhaustive]` to
   preserve API backwards compatibility unless explicitly approved by a
   maintainer.
-* Unknown netlink attributes should be stored in `Other(DefaultNla)` instead
+- Unknown netlink attributes should be stored in `Other(DefaultNla)` instead
   of breaking decoding.
-* Please add unit tests covering serialization and deserialization of changed
+- Please add unit tests covering serialization and deserialization of changed
   netlink messages and attributes. To capture raw netlink bytes, use `nlmon`
   and `tcpdump` (or Wireshark):
 

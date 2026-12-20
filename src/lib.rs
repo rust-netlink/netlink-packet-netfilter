@@ -12,13 +12,13 @@
 //!
 //! # Module layout
 //!
-//! * [`conntrack`] — connection tracking subsystem (`NFNL_SUBSYS_CTNETLINK`)
+//! - [`conntrack`]: connection tracking subsystem (`NFNL_SUBSYS_CTNETLINK`)
 //!   messages and attributes.
-//! * [`nflog`] — NFLOG packet logging subsystem (`NFNL_SUBSYS_ULOG`)
+//! - [`nflog`]: NFLOG packet logging subsystem (`NFNL_SUBSYS_ULOG`)
 //!   configuration and logged packet messages.
-//! * [`nftables`] — nftables subsystem (`NFNL_SUBSYS_NFTABLES`) tables, chains,
-//!   rules, sets, set elements, generations, objects, and flow tables.
-//! * [`control`] — nfnetlink control messages (`NFNL_SUBSYS_NONE`), including
+//! - [`nftables`]: nftables subsystem (`NFNL_SUBSYS_NFTABLES`) tables, chains,
+//!   rules, sets, set elements, generations, and selected expressions.
+//! - [`control`]: nfnetlink control messages (`NFNL_SUBSYS_NONE`), including
 //!   batch begin and batch end.
 //!
 //! # Netfilter header
@@ -41,27 +41,33 @@
 //!
 //! [`NfMessage::message_type`] returns this combined value and
 //! [`NfMessage::subsystem`] returns the corresponding [`NfSubsystem`].
-//! [`NfSubsystem::Control`] (0) carries control and batch messages;
-//! [`NfSubsystem::Conntrack`] (1), [`NfSubsystem::Ulog`] (4), and
-//! [`NfSubsystem::Nftables`] (10) map to the kernel subsystem IDs;
-//! [`NfSubsystem::Other`] preserves unknown subsystem IDs.
+//! [`NfSubsystem`] recognizes all current kernel subsystem IDs:
+//!
+//! - `Control` (0), `Conntrack` (1), `ConntrackExpectation` (2), `Queue` (3)
+//! - `Ulog` (4), `Osf` (5), `IpSet` (6), `Acct` (7)
+//! - `ConntrackTimeout` (8), `ConntrackHelper` (9), `Nftables` (10)
+//! - `NftCompat` (11), and `Hook` (12)
+//!
+//! `Control`, `Conntrack`, `Ulog`, and `Nftables` have typed message modules.
+//! The other nine subsystem IDs are named for dispatch, while their payloads
+//! remain opaque. [`NfSubsystem::Other`] preserves IDs unknown to this crate.
 //!
 //! # Unknown messages and attributes
 //!
 //! Unknown netfilter messages are preserved without interpreting their
 //! payload:
 //!
-//! * A message from an unknown subsystem is stored as [`NfMessageInner::Other`]
-//!   with the core [`DefaultMessage`] type. Its message type is the combined
-//!   16-bit value and its payload is the raw bytes after the 4-byte netfilter
-//!   header.
-//! * A message with an unknown type inside a known subsystem is stored in that
+//! - A message from an unknown subsystem, or from one of the nine subsystems
+//!   without a typed module, is stored as [`NfMessageInner::Other`] with the
+//!   core [`DefaultMessage`] type. Its message type is the combined 16-bit
+//!   value and its payload is the raw bytes after the 4-byte netfilter header.
+//! - A message with an unknown type inside a typed subsystem is stored in that
 //!   subsystem's `Other` variant as [`NfDefaultMessage`], which holds the 8-bit
 //!   message type and the raw payload.
-//! * nftables trace, stateful object, flow table, reset, and destroy messages
+//! - nftables trace, stateful object, flow table, reset, and destroy messages
 //!   are also preserved in [`nftables::NftablesMessage::Other`] until typed
 //!   representations are added.
-//! * Unknown attributes are stored as `Other(DefaultNla)` and preserve their
+//! - Unknown attributes are stored as `Other(DefaultNla)` and preserve their
 //!   attribute kind, flag bits (including `NLA_F_NESTED`), and payload.
 //!
 //! Opaque message payloads are emitted unchanged, so arbitrary bytes and

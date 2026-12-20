@@ -1,4 +1,59 @@
 # Changelog
+
+## [Unreleased]
+
+### Breaking changes
+
+- Correct NFLOG conntrack-state decoding so reply states no longer map to
+  request-side state values.
+- Type `NfPacketHdr` hardware protocols as `EthernetProtocol` and TCP flag
+  masks as `NfTcpFlags`.
+- Decode ICMP and ICMPv6 tuple fields and DCCP and SCTP protocol
+  information instead of exposing their raw numeric forms.
+- Normalize TCP protocol-info and IP protocol variant names, and
+  `NfProtoFamily::ARP` to `NfProtoFamily::Arp`.
+- Decode complete singular nftables expressions, counter expression
+  attributes, and compatibility rule protocol values.
+- Type conntrack query and statistics messages with dedicated attribute
+  enums instead of generic attribute lists.
+- Change concatenated nftables set field lengths from bits to bytes and
+  expose `NfConntrackAttribute::Unspecified` with its nested variants.
+- Seal private fields on public NFLOG packet structs and rename configuration
+  flag constants to Rust casing.
+- Rename `NfMessage::sub_system` to `NfMessage::subsystem` and normalize
+  ARP hardware type names to match `netlink-packet-route`.
+- Align `NfHwAddr` with `LinkPhysId`: accept `AsRef<[u8]>`, return
+  `EncodeError` from `new`, and return `usize` from `len`.
+- Normalize `Unspec` attribute variants to `Unspecified`, including
+  `NfDataAttribute`, `NfListAttribute`, `NfExpressionAttribute`, and
+  `NfSetDescription`.
+- Replace `From<Duration>` for `NfTimeout` with fallible
+  `TryFrom<Duration>`.
+
+### New features
+
+- Recognize every current `NFNL_SUBSYS_*` identifier and add
+  `NfConntrackMessage` variants for counter-zero, statistics, dying, and
+  unconfirmed queries.
+- Add typed nftables `counter` expressions and complete decoding of
+  `NfExpressions` for the currently supported expression families.
+- Expose family-aware parsing on `NfChainMessage` and `NftablesMessage` so
+  chain hook numbers are interpreted with the correct protocol family.
+- Enumerate remaining IP protocol and nftables compatibility protocol values
+  while preserving unknown values through `Other`.
+
+### Bug fixes
+
+- Reject mismatched conntrack tuple IP families, trailing fixed-width
+  payload bytes, and non-empty payloads on recognized empty attributes.
+- Validate `NfHwAddr` declared lengths during parsing so accessors cannot
+  disagree, and reject overflow in timeout duration conversion.
+- Preserve ambiguous chain hook numbers as `NfHookNumber::Other` when
+  parsing without an `nfnetlink` family.
+- Add real nlmon round-trip coverage for ICMP, ICMPv6, DCCP, SCTP,
+  conntrack queries, NFLOG hardware/VLAN metadata, and nftables counter
+  expressions.
+
 ## [1.0.0-rc1] - 2026-12-18
 ### Breaking changes
  - Use `netlink-packet-core` 1.0.0 and migrate to its fallible `EmitWriter`

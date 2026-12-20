@@ -979,8 +979,6 @@ fn test_conntrack_zone_and_synproxy() {
     assert_eq!(emitted, raw);
 }
 
-// TODO: test nftables subsystem
-
 #[test]
 fn test_unknown_subsystem_preserves_raw_payload() {
     // Not a valid NLA list: the length field is larger than the payload.

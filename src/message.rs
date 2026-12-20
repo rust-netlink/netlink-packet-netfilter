@@ -264,11 +264,12 @@ pub enum NfMessageInner {
     Conntrack(NfConntrackMessage),
     /// nftables message.
     Nftables(NftablesMessage),
-    /// A message from a subsystem unknown to this crate.
+    /// A message from a subsystem without a typed message representation.
     ///
     /// The message type is the full netlink message type:
     /// `(subsystem << 8) | subsystem_message_type`. The payload contains the
-    /// raw bytes after the netfilter header.
+    /// raw bytes after the netfilter header. This includes known subsystem IDs
+    /// that do not yet have a typed module and IDs unknown to this crate.
     Other(DefaultMessage),
 }
 
