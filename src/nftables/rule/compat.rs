@@ -10,89 +10,84 @@ use netlink_packet_core::{
 
 use netlink_packet_core::EncodeError;
 
-const IPPROTO_ICMP: u32 = 1;
-const IPPROTO_IGMP: u32 = 2;
-const IPPROTO_IPIP: u32 = 4;
-const IPPROTO_TCP: u32 = 6;
-const IPPROTO_UDP: u32 = 17;
-const IPPROTO_DCCP: u32 = 33;
-const IPPROTO_GRE: u32 = 47;
-const IPPROTO_ICMPV6: u32 = 58;
-const IPPROTO_L2TP: u32 = 115;
-const IPPROTO_SCTP: u32 = 132;
-const IPPROTO_UDPLITE: u32 = 136;
-
 const NFTA_RULE_COMPAT_UNSPEC: u16 = 0;
 const NFTA_RULE_COMPAT_PROTO: u16 = 1;
 const NFTA_RULE_COMPAT_FLAGS: u16 = 2;
 
-/// Protocol matched by an nftables compatibility rule
-/// (`NFTA_RULE_COMPAT_PROTO`).
-#[derive(Debug, Clone, Copy, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum NfRuleCompatProtocol {
-    /// ICMP (`IPPROTO_ICMP`).
-    Icmp,
-    /// IGMP (`IPPROTO_IGMP`).
-    Igmp,
-    /// IPv4-in-IP (`IPPROTO_IPIP`).
-    IpIp,
-    /// TCP (`IPPROTO_TCP`).
-    Tcp,
-    /// UDP (`IPPROTO_UDP`).
-    Udp,
-    /// DCCP (`IPPROTO_DCCP`).
-    Dccp,
-    /// GRE (`IPPROTO_GRE`).
-    Gre,
-    /// ICMPv6 (`IPPROTO_ICMPV6`).
-    Ipv6Icmp,
-    /// L2TP (`IPPROTO_L2TP`).
-    L2tp,
-    /// SCTP (`IPPROTO_SCTP`).
-    Sctp,
-    /// UDP-Lite (`IPPROTO_UDPLITE`).
-    UdpLite,
-    /// Unknown or unsupported protocol number.
-    Other(u32),
+macro_rules! rule_compat_protocol {
+    ($(($variant:ident, $constant:ident, $value:expr, $doc:literal)),+ $(,)?) => {
+        $(const $constant: u32 = $value;)+
+
+        /// Protocol matched by an nftables compatibility rule
+        /// (`NFTA_RULE_COMPAT_PROTO`).
+        #[derive(Debug, Clone, Copy, Eq, PartialEq)]
+        #[non_exhaustive]
+        pub enum NfRuleCompatProtocol {
+            $(
+                #[doc = $doc]
+                $variant,
+            )+
+            /// Unknown or unsupported protocol number.
+            Other(u32),
+        }
+
+        impl From<NfRuleCompatProtocol> for u32 {
+            fn from(protocol: NfRuleCompatProtocol) -> Self {
+                match protocol {
+                    $(NfRuleCompatProtocol::$variant => $constant,)+
+                    NfRuleCompatProtocol::Other(protocol) => protocol,
+                }
+            }
+        }
+
+        impl From<u32> for NfRuleCompatProtocol {
+            fn from(protocol: u32) -> Self {
+                match protocol {
+                    $($constant => Self::$variant,)+
+                    protocol => Self::Other(protocol),
+                }
+            }
+        }
+    };
 }
 
-impl From<NfRuleCompatProtocol> for u32 {
-    fn from(protocol: NfRuleCompatProtocol) -> Self {
-        match protocol {
-            NfRuleCompatProtocol::Icmp => IPPROTO_ICMP,
-            NfRuleCompatProtocol::Igmp => IPPROTO_IGMP,
-            NfRuleCompatProtocol::IpIp => IPPROTO_IPIP,
-            NfRuleCompatProtocol::Tcp => IPPROTO_TCP,
-            NfRuleCompatProtocol::Udp => IPPROTO_UDP,
-            NfRuleCompatProtocol::Dccp => IPPROTO_DCCP,
-            NfRuleCompatProtocol::Gre => IPPROTO_GRE,
-            NfRuleCompatProtocol::Ipv6Icmp => IPPROTO_ICMPV6,
-            NfRuleCompatProtocol::L2tp => IPPROTO_L2TP,
-            NfRuleCompatProtocol::Sctp => IPPROTO_SCTP,
-            NfRuleCompatProtocol::UdpLite => IPPROTO_UDPLITE,
-            NfRuleCompatProtocol::Other(protocol) => protocol,
-        }
-    }
-}
-
-impl From<u32> for NfRuleCompatProtocol {
-    fn from(protocol: u32) -> Self {
-        match protocol {
-            IPPROTO_ICMP => Self::Icmp,
-            IPPROTO_IGMP => Self::Igmp,
-            IPPROTO_IPIP => Self::IpIp,
-            IPPROTO_TCP => Self::Tcp,
-            IPPROTO_UDP => Self::Udp,
-            IPPROTO_DCCP => Self::Dccp,
-            IPPROTO_GRE => Self::Gre,
-            IPPROTO_ICMPV6 => Self::Ipv6Icmp,
-            IPPROTO_L2TP => Self::L2tp,
-            IPPROTO_SCTP => Self::Sctp,
-            IPPROTO_UDPLITE => Self::UdpLite,
-            protocol => Self::Other(protocol),
-        }
-    }
+rule_compat_protocol! {
+    (Hopopts, IPPROTO_HOPOPTS, 0, "IPv6 hop-by-hop options (`IPPROTO_HOPOPTS`)."),
+    (Icmp, IPPROTO_ICMP, 1, "ICMP (`IPPROTO_ICMP`)."),
+    (Igmp, IPPROTO_IGMP, 2, "IGMP (`IPPROTO_IGMP`)."),
+    (IpIp, IPPROTO_IPIP, 4, "IPv4-in-IP (`IPPROTO_IPIP`)."),
+    (Tcp, IPPROTO_TCP, 6, "TCP (`IPPROTO_TCP`)."),
+    (Egp, IPPROTO_EGP, 8, "Exterior Gateway Protocol (`IPPROTO_EGP`)."),
+    (Pup, IPPROTO_PUP, 12, "PUP protocol (`IPPROTO_PUP`)."),
+    (Udp, IPPROTO_UDP, 17, "UDP (`IPPROTO_UDP`)."),
+    (Idp, IPPROTO_IDP, 22, "XNS IDP protocol (`IPPROTO_IDP`)."),
+    (Tp, IPPROTO_TP, 29, "ISO Transport Protocol Class 4 (`IPPROTO_TP`)."),
+    (Dccp, IPPROTO_DCCP, 33, "DCCP (`IPPROTO_DCCP`)."),
+    (Ipv6, IPPROTO_IPV6, 41, "IPv6-in-IPv4 (`IPPROTO_IPV6`)."),
+    (Routing, IPPROTO_ROUTING, 43, "IPv6 routing header (`IPPROTO_ROUTING`)."),
+    (Fragment, IPPROTO_FRAGMENT, 44, "IPv6 fragment header (`IPPROTO_FRAGMENT`)."),
+    (Rsvp, IPPROTO_RSVP, 46, "RSVP (`IPPROTO_RSVP`)."),
+    (Gre, IPPROTO_GRE, 47, "GRE (`IPPROTO_GRE`)."),
+    (Esp, IPPROTO_ESP, 50, "IPsec ESP (`IPPROTO_ESP`)."),
+    (Ah, IPPROTO_AH, 51, "IPsec AH (`IPPROTO_AH`)."),
+    (Ipv6Icmp, IPPROTO_ICMPV6, 58, "ICMPv6 (`IPPROTO_ICMPV6`)."),
+    (NoNextHeader, IPPROTO_NONE, 59, "IPv6 no-next-header (`IPPROTO_NONE`)."),
+    (DstOpts, IPPROTO_DSTOPTS, 60, "IPv6 destination options (`IPPROTO_DSTOPTS`)."),
+    (Mtp, IPPROTO_MTP, 92, "Multicast Transport Protocol (`IPPROTO_MTP`)."),
+    (Beetph, IPPROTO_BEETPH, 94, "BEET pseudo header (`IPPROTO_BEETPH`)."),
+    (Encap, IPPROTO_ENCAP, 98, "Encapsulation Header (`IPPROTO_ENCAP`)."),
+    (Pim, IPPROTO_PIM, 103, "Protocol Independent Multicast (`IPPROTO_PIM`)."),
+    (Comp, IPPROTO_COMP, 108, "Compression Header Protocol (`IPPROTO_COMP`)."),
+    (L2tp, IPPROTO_L2TP, 115, "L2TP (`IPPROTO_L2TP`)."),
+    (Sctp, IPPROTO_SCTP, 132, "SCTP (`IPPROTO_SCTP`)."),
+    (MobilityHeader, IPPROTO_MH, 135, "IPv6 mobility header (`IPPROTO_MH`)."),
+    (UdpLite, IPPROTO_UDPLITE, 136, "UDP-Lite (`IPPROTO_UDPLITE`)."),
+    (Mpls, IPPROTO_MPLS, 137, "MPLS in IP (`IPPROTO_MPLS`)."),
+    (Ethernet, IPPROTO_ETHERNET, 143, "Ethernet within IPv6 (`IPPROTO_ETHERNET`)."),
+    (AggFrag, IPPROTO_AGGFRAG, 144, "AGGFRAG in ESP (`IPPROTO_AGGFRAG`)."),
+    (Raw, IPPROTO_RAW, 255, "Raw IP packets (`IPPROTO_RAW`)."),
+    (Smc, IPPROTO_SMC, 256, "Shared Memory Communications (`IPPROTO_SMC`)."),
+    (Mptcp, IPPROTO_MPTCP, 262, "Multipath TCP (`IPPROTO_MPTCP`)."),
 }
 
 bitflags! {

@@ -945,6 +945,49 @@ fn public_values_are_constructible() {
         assert_u32_roundtrip(key, raw);
     }
 
+    let compat_protocols = [
+        (NfRuleCompatProtocol::Hopopts, 0),
+        (NfRuleCompatProtocol::Icmp, 1),
+        (NfRuleCompatProtocol::Igmp, 2),
+        (NfRuleCompatProtocol::IpIp, 4),
+        (NfRuleCompatProtocol::Tcp, 6),
+        (NfRuleCompatProtocol::Egp, 8),
+        (NfRuleCompatProtocol::Pup, 12),
+        (NfRuleCompatProtocol::Udp, 17),
+        (NfRuleCompatProtocol::Idp, 22),
+        (NfRuleCompatProtocol::Tp, 29),
+        (NfRuleCompatProtocol::Dccp, 33),
+        (NfRuleCompatProtocol::Ipv6, 41),
+        (NfRuleCompatProtocol::Routing, 43),
+        (NfRuleCompatProtocol::Fragment, 44),
+        (NfRuleCompatProtocol::Rsvp, 46),
+        (NfRuleCompatProtocol::Gre, 47),
+        (NfRuleCompatProtocol::Esp, 50),
+        (NfRuleCompatProtocol::Ah, 51),
+        (NfRuleCompatProtocol::Ipv6Icmp, 58),
+        (NfRuleCompatProtocol::NoNextHeader, 59),
+        (NfRuleCompatProtocol::DstOpts, 60),
+        (NfRuleCompatProtocol::Mtp, 92),
+        (NfRuleCompatProtocol::Beetph, 94),
+        (NfRuleCompatProtocol::Encap, 98),
+        (NfRuleCompatProtocol::Pim, 103),
+        (NfRuleCompatProtocol::Comp, 108),
+        (NfRuleCompatProtocol::L2tp, 115),
+        (NfRuleCompatProtocol::Sctp, 132),
+        (NfRuleCompatProtocol::MobilityHeader, 135),
+        (NfRuleCompatProtocol::UdpLite, 136),
+        (NfRuleCompatProtocol::Mpls, 137),
+        (NfRuleCompatProtocol::Ethernet, 143),
+        (NfRuleCompatProtocol::AggFrag, 144),
+        (NfRuleCompatProtocol::Raw, 255),
+        (NfRuleCompatProtocol::Smc, 256),
+        (NfRuleCompatProtocol::Mptcp, 262),
+        (NfRuleCompatProtocol::Other(0x1234), 0x1234),
+    ];
+    for (protocol, raw) in compat_protocols {
+        assert_u32_roundtrip(protocol, raw);
+    }
+
     let _ = NfStatus::from_bits_retain(0xffff_ffff);
     let _ =
         NfTableFlags::Dormant | NfTableFlags::Owner | NfTableFlags::Persistent;
