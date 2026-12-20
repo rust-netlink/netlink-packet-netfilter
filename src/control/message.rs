@@ -7,8 +7,8 @@ use netlink_packet_core::{
     ErrorContext, Nla, NlaBuffer, Parseable, ParseableParametrized,
 };
 
-use crate::nlas::{parse_all_nlas, validate_fixed_payload_len};
-use crate::NfDefaultMessage;
+use crate::nlas::validate_fixed_payload_len;
+use crate::{NfDefaultMessage, NfNlaList};
 use netlink_packet_core::EncodeError;
 
 /// nfnetlink control (`NFNL_SUBSYS_NONE`) message payload.
@@ -16,7 +16,7 @@ use netlink_packet_core::EncodeError;
 #[non_exhaustive]
 pub enum NfControlMessage {
     /// Begin a netfilter batch (`NFNL_MSG_BATCH_BEGIN`).
-    BatchBegin(Vec<NfBatchAttribute>),
+    BatchBegin(NfNlaList<NfBatchAttribute>),
     /// End a netfilter batch (`NFNL_MSG_BATCH_END`).
     BatchEnd,
     /// A control message whose type is unknown to this crate.
@@ -123,9 +123,7 @@ impl NfControlMessage {
 impl Emitable for NfControlMessage {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::BatchBegin(attributes) => {
-                attributes.as_slice().emit_nested(out)?
-            }
+            Self::BatchBegin(attributes) => attributes.emit_nested(out)?,
             Self::BatchEnd => {}
             Self::Other(message) => message.emit_nested(out)?,
         }
@@ -140,10 +138,7 @@ impl ParseableParametrized<[u8], u8> for NfControlMessage {
     ) -> Result<Self, DecodeError> {
         Ok(match NfControlMessageType::from(message_type) {
             NfControlMessageType::BatchBegin => {
-                let attributes = parse_all_nlas(buf, |nla_buf| {
-                    NfBatchAttribute::parse(&nla_buf)
-                })?;
-                Self::BatchBegin(attributes)
+                Self::BatchBegin(NfNlaList::parse(buf)?)
             }
             NfControlMessageType::BatchEnd => {
                 validate_fixed_payload_len(buf, 0, "NFNL_MSG_BATCH_END")?;

@@ -207,7 +207,7 @@ fn test_nft_load_example_file() {
     ];
     let batch_begin = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Unspec, 0, NFNL_SUBSYS_NFTABLES as _),
-        NfControlMessage::BatchBegin(vec![]),
+        NfControlMessage::BatchBegin(vec![].into()),
     ));
     msgs.push((raw_batch_begin, batch_begin));
 
@@ -593,7 +593,7 @@ fn test_nft_add_map_element() {
     ];
     let batch_begin = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Unspec, 0, NFNL_SUBSYS_NFTABLES as _),
-        NfControlMessage::BatchBegin(vec![]),
+        NfControlMessage::BatchBegin(vec![].into()),
     ));
     msgs.push((raw_batch_begin, batch_begin));
 

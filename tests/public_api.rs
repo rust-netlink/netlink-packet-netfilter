@@ -1415,8 +1415,10 @@ fn public_values_are_constructible() {
         NfBatchAttribute::GenId(0x1234),
         NfBatchAttribute::Other(other_nla.clone()),
     ];
-    let _ = NfControlMessage::BatchBegin(vec![]);
-    let _ = NfControlMessage::BatchBegin(vec![NfBatchAttribute::GenId(0x1234)]);
+    let _ = NfControlMessage::BatchBegin(vec![].into());
+    let _ = NfControlMessage::BatchBegin(
+        vec![NfBatchAttribute::GenId(0x1234)].into(),
+    );
 
     let _ = NftablesMessage::NewTable(table_message.clone());
     let _ = NftablesMessage::GetTable(table_message.clone());
@@ -1463,14 +1465,14 @@ fn public_values_are_constructible() {
 fn message_variants_encode_expected_type() {
     let control_msgs = [
         (
-            NfControlMessage::BatchBegin(vec![]),
+            NfControlMessage::BatchBegin(vec![].into()),
             0x0010u16,
             NfSubsystem::Control,
         ),
         (
-            NfControlMessage::BatchBegin(vec![NfBatchAttribute::GenId(
-                0x12345678,
-            )]),
+            NfControlMessage::BatchBegin(
+                vec![NfBatchAttribute::GenId(0x12345678)].into(),
+            ),
             0x0010,
             NfSubsystem::Control,
         ),
@@ -1696,11 +1698,13 @@ fn message_variants_encode_expected_type() {
     assert_eq!(unknown.subsystem(), NfSubsystem::Other(0x42));
     assert_eq!(unknown.message_type(), 0x42fe);
 
-    let via_from =
-        NfMessage::new(nf_header(), NfControlMessage::BatchBegin(vec![]));
+    let via_from = NfMessage::new(
+        nf_header(),
+        NfControlMessage::BatchBegin(vec![].into()),
+    );
     assert_eq!(
         via_from.inner,
-        NfMessageInner::Control(NfControlMessage::BatchBegin(vec![]))
+        NfMessageInner::Control(NfControlMessage::BatchBegin(vec![].into()))
     );
 }
 
