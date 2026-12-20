@@ -91,6 +91,12 @@ impl From<u8> for NfProtocol {
 const CTA_PROTO_NUM: u16 = 1;
 const CTA_PROTO_SRC_PORT: u16 = 2;
 const CTA_PROTO_DST_PORT: u16 = 3;
+const CTA_PROTO_ICMP_ID: u16 = 4;
+const CTA_PROTO_ICMP_TYPE: u16 = 5;
+const CTA_PROTO_ICMP_CODE: u16 = 6;
+const CTA_PROTO_ICMPV6_ID: u16 = 7;
+const CTA_PROTO_ICMPV6_TYPE: u16 = 8;
+const CTA_PROTO_ICMPV6_CODE: u16 = 9;
 
 /// Protocol attribute in a connection tracking tuple (`CTA_PROTO_*`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -102,6 +108,18 @@ pub enum NfProtoTuple {
     SourcePort(u16),
     /// Destination port (`CTA_PROTO_DST_PORT`).
     DestinationPort(u16),
+    /// ICMP identifier (`CTA_PROTO_ICMP_ID`).
+    IcmpId(u16),
+    /// ICMP type (`CTA_PROTO_ICMP_TYPE`).
+    IcmpType(u8),
+    /// ICMP code (`CTA_PROTO_ICMP_CODE`).
+    IcmpCode(u8),
+    /// ICMPv6 identifier (`CTA_PROTO_ICMPV6_ID`).
+    Icmpv6Id(u16),
+    /// ICMPv6 type (`CTA_PROTO_ICMPV6_TYPE`).
+    Icmpv6Type(u8),
+    /// ICMPv6 code (`CTA_PROTO_ICMPV6_CODE`).
+    Icmpv6Code(u8),
     /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
@@ -112,6 +130,12 @@ impl Nla for NfProtoTuple {
             NfProtoTuple::Protocol(_) => CTA_PROTO_NUM,
             NfProtoTuple::SourcePort(_) => CTA_PROTO_SRC_PORT,
             NfProtoTuple::DestinationPort(_) => CTA_PROTO_DST_PORT,
+            NfProtoTuple::IcmpId(_) => CTA_PROTO_ICMP_ID,
+            NfProtoTuple::IcmpType(_) => CTA_PROTO_ICMP_TYPE,
+            NfProtoTuple::IcmpCode(_) => CTA_PROTO_ICMP_CODE,
+            NfProtoTuple::Icmpv6Id(_) => CTA_PROTO_ICMPV6_ID,
+            NfProtoTuple::Icmpv6Type(_) => CTA_PROTO_ICMPV6_TYPE,
+            NfProtoTuple::Icmpv6Code(_) => CTA_PROTO_ICMPV6_CODE,
             NfProtoTuple::Other(attr) => attr.kind(),
         }
     }
@@ -121,6 +145,13 @@ impl Nla for NfProtoTuple {
             NfProtoTuple::Protocol(attr) => out.push((*attr).into()),
             NfProtoTuple::SourcePort(attr) => append_u16_be(out, *attr),
             NfProtoTuple::DestinationPort(attr) => append_u16_be(out, *attr),
+            NfProtoTuple::IcmpId(value) => append_u16_be(out, *value),
+            NfProtoTuple::IcmpType(value) | NfProtoTuple::IcmpCode(value) => {
+                out.push(*value)
+            }
+            NfProtoTuple::Icmpv6Id(value) => append_u16_be(out, *value),
+            NfProtoTuple::Icmpv6Type(value)
+            | NfProtoTuple::Icmpv6Code(value) => out.push(*value),
             NfProtoTuple::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
@@ -144,6 +175,30 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfProtoTuple {
             CTA_PROTO_DST_PORT => NfProtoTuple::DestinationPort(
                 parse_u16_be(payload)
                     .context("invalid CTA_PROTO_DST_PORT value")?,
+            ),
+            CTA_PROTO_ICMP_ID => NfProtoTuple::IcmpId(
+                parse_u16_be(payload)
+                    .context("invalid CTA_PROTO_ICMP_ID value")?,
+            ),
+            CTA_PROTO_ICMP_TYPE => NfProtoTuple::IcmpType(
+                parse_u8(payload)
+                    .context("invalid CTA_PROTO_ICMP_TYPE value")?,
+            ),
+            CTA_PROTO_ICMP_CODE => NfProtoTuple::IcmpCode(
+                parse_u8(payload)
+                    .context("invalid CTA_PROTO_ICMP_CODE value")?,
+            ),
+            CTA_PROTO_ICMPV6_ID => NfProtoTuple::Icmpv6Id(
+                parse_u16_be(payload)
+                    .context("invalid CTA_PROTO_ICMPV6_ID value")?,
+            ),
+            CTA_PROTO_ICMPV6_TYPE => NfProtoTuple::Icmpv6Type(
+                parse_u8(payload)
+                    .context("invalid CTA_PROTO_ICMPV6_TYPE value")?,
+            ),
+            CTA_PROTO_ICMPV6_CODE => NfProtoTuple::Icmpv6Code(
+                parse_u8(payload)
+                    .context("invalid CTA_PROTO_ICMPV6_CODE value")?,
             ),
             _ => NfProtoTuple::Other(DefaultNla::parse(buf)?),
         };

@@ -223,6 +223,12 @@ fn public_values_are_constructible() {
             NfProtoTuple::Protocol(NfProtocol::Tcp),
             NfProtoTuple::SourcePort(1234),
             NfProtoTuple::DestinationPort(443),
+            NfProtoTuple::IcmpId(0x1234),
+            NfProtoTuple::IcmpType(8),
+            NfProtoTuple::IcmpCode(3),
+            NfProtoTuple::Icmpv6Id(0xbeef),
+            NfProtoTuple::Icmpv6Type(128),
+            NfProtoTuple::Icmpv6Code(4),
             NfProtoTuple::Other(other_nla.clone()),
         ])]),
         NfConntrackAttribute::ProtoInfo(vec![
@@ -1477,6 +1483,133 @@ fn nlmon_captured_messages_round_trip() {
             }
             inner => panic!("unexpected conntrack message: {inner:?}"),
         }
+    }
+
+    // Captured on `dev` with nlmon from `conntrack -L` with documentation
+    // ICMPv4 and ICMPv6 conntrack entries using source/destination addresses
+    // from the test ranges.
+    let conntrack_icmp4: [u8; 148] = [
+        0x94, 0x00, 0x00, 0x00, 0x00, 0x01, 0x05, 0x06, 0xa1, 0x4b, 0x27, 0x6b,
+        0x00, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x3c, 0x00, 0x01, 0x80,
+        0x14, 0x00, 0x01, 0x80, 0x08, 0x00, 0x01, 0x00, 0xc0, 0x00, 0x02, 0x65,
+        0x08, 0x00, 0x02, 0x00, 0xc0, 0x00, 0x02, 0x66, 0x24, 0x00, 0x02, 0x80,
+        0x05, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x05, 0x00, 0x06, 0x00,
+        0x03, 0x00, 0x00, 0x00, 0x05, 0x00, 0x05, 0x00, 0x08, 0x00, 0x00, 0x00,
+        0x06, 0x00, 0x04, 0x00, 0x12, 0x34, 0x00, 0x00, 0x3c, 0x00, 0x02, 0x80,
+        0x14, 0x00, 0x01, 0x80, 0x08, 0x00, 0x01, 0x00, 0xc0, 0x00, 0x02, 0x66,
+        0x08, 0x00, 0x02, 0x00, 0xc0, 0x00, 0x02, 0x65, 0x24, 0x00, 0x02, 0x80,
+        0x05, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x05, 0x00, 0x06, 0x00,
+        0x03, 0x00, 0x00, 0x00, 0x05, 0x00, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x06, 0x00, 0x04, 0x00, 0x12, 0x34, 0x00, 0x00, 0x08, 0x00, 0x07, 0x00,
+        0x00, 0x00, 0x00, 0x1e,
+    ];
+    let parsed = assert_nlmon_round_trip(&conntrack_icmp4);
+    match parsed.inner {
+        NfMessageInner::Conntrack(NfConntrackMessage::New(attributes)) => {
+            assert!(attributes.contains(&NfConntrackAttribute::TupleOrig(
+                vec![
+                    NfTuple::Ip(vec![
+                        NfIpTuple::SourceAddress(IpAddr::V4(Ipv4Addr::new(
+                            192, 0, 2, 101
+                        ))),
+                        NfIpTuple::DestinationAddress(IpAddr::V4(
+                            Ipv4Addr::new(192, 0, 2, 102)
+                        )),
+                    ]),
+                    NfTuple::Proto(vec![
+                        NfProtoTuple::Protocol(NfProtocol::Icmp),
+                        NfProtoTuple::IcmpCode(3),
+                        NfProtoTuple::IcmpType(8),
+                        NfProtoTuple::IcmpId(0x1234),
+                    ]),
+                ]
+            )));
+            assert!(attributes.contains(&NfConntrackAttribute::TupleReply(
+                vec![
+                    NfTuple::Ip(vec![
+                        NfIpTuple::SourceAddress(IpAddr::V4(Ipv4Addr::new(
+                            192, 0, 2, 102
+                        ))),
+                        NfIpTuple::DestinationAddress(IpAddr::V4(
+                            Ipv4Addr::new(192, 0, 2, 101)
+                        )),
+                    ]),
+                    NfTuple::Proto(vec![
+                        NfProtoTuple::Protocol(NfProtocol::Icmp),
+                        NfProtoTuple::IcmpCode(3),
+                        NfProtoTuple::IcmpType(0),
+                        NfProtoTuple::IcmpId(0x1234),
+                    ]),
+                ]
+            )));
+        }
+        inner => panic!("unexpected ICMPv4 conntrack message: {inner:?}"),
+    }
+
+    let conntrack_icmp6: [u8; 196] = [
+        0xc4, 0x00, 0x00, 0x00, 0x00, 0x01, 0x05, 0x06, 0xaa, 0x4b, 0x27, 0x6b,
+        0x00, 0x00, 0x00, 0x00, 0x0a, 0x00, 0x00, 0x00, 0x54, 0x00, 0x01, 0x80,
+        0x2c, 0x00, 0x01, 0x80, 0x14, 0x00, 0x03, 0x00, 0x20, 0x01, 0x0d, 0xb8,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01,
+        0x14, 0x00, 0x04, 0x00, 0x20, 0x01, 0x0d, 0xb8, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x02, 0x24, 0x00, 0x02, 0x80,
+        0x05, 0x00, 0x01, 0x00, 0x3a, 0x00, 0x00, 0x00, 0x05, 0x00, 0x09, 0x00,
+        0x04, 0x00, 0x00, 0x00, 0x05, 0x00, 0x08, 0x00, 0x80, 0x00, 0x00, 0x00,
+        0x06, 0x00, 0x07, 0x00, 0xbe, 0xef, 0x00, 0x00, 0x54, 0x00, 0x02, 0x80,
+        0x2c, 0x00, 0x01, 0x80, 0x14, 0x00, 0x03, 0x00, 0x20, 0x01, 0x0d, 0xb8,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x02,
+        0x14, 0x00, 0x04, 0x00, 0x20, 0x01, 0x0d, 0xb8, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x24, 0x00, 0x02, 0x80,
+        0x05, 0x00, 0x01, 0x00, 0x3a, 0x00, 0x00, 0x00, 0x05, 0x00, 0x09, 0x00,
+        0x04, 0x00, 0x00, 0x00, 0x05, 0x00, 0x08, 0x00, 0x81, 0x00, 0x00, 0x00,
+        0x06, 0x00, 0x07, 0x00, 0xbe, 0xef, 0x00, 0x00, 0x08, 0x00, 0x07, 0x00,
+        0x00, 0x00, 0x00, 0x1e,
+    ];
+    let parsed = assert_nlmon_round_trip(&conntrack_icmp6);
+    match parsed.inner {
+        NfMessageInner::Conntrack(NfConntrackMessage::New(attributes)) => {
+            assert!(attributes.contains(&NfConntrackAttribute::TupleOrig(
+                vec![
+                    NfTuple::Ip(vec![
+                        NfIpTuple::SourceAddress(IpAddr::V6(Ipv6Addr::new(
+                            0x2001, 0x0db8, 0, 0, 0, 0, 0, 0x0101
+                        ))),
+                        NfIpTuple::DestinationAddress(IpAddr::V6(
+                            Ipv6Addr::new(
+                                0x2001, 0x0db8, 0, 0, 0, 0, 0, 0x0102
+                            )
+                        )),
+                    ]),
+                    NfTuple::Proto(vec![
+                        NfProtoTuple::Protocol(NfProtocol::Ipv6Icmp),
+                        NfProtoTuple::Icmpv6Code(4),
+                        NfProtoTuple::Icmpv6Type(128),
+                        NfProtoTuple::Icmpv6Id(0xbeef),
+                    ]),
+                ]
+            )));
+            assert!(attributes.contains(&NfConntrackAttribute::TupleReply(
+                vec![
+                    NfTuple::Ip(vec![
+                        NfIpTuple::SourceAddress(IpAddr::V6(Ipv6Addr::new(
+                            0x2001, 0x0db8, 0, 0, 0, 0, 0, 0x0102
+                        ))),
+                        NfIpTuple::DestinationAddress(IpAddr::V6(
+                            Ipv6Addr::new(
+                                0x2001, 0x0db8, 0, 0, 0, 0, 0, 0x0101
+                            )
+                        )),
+                    ]),
+                    NfTuple::Proto(vec![
+                        NfProtoTuple::Protocol(NfProtocol::Ipv6Icmp),
+                        NfProtoTuple::Icmpv6Code(4),
+                        NfProtoTuple::Icmpv6Type(129),
+                        NfProtoTuple::Icmpv6Id(0xbeef),
+                    ]),
+                ]
+            )));
+        }
+        inner => panic!("unexpected ICMPv6 conntrack message: {inner:?}"),
     }
 
     // Captured on `dev` with nlmon while libnetfilter_log bound NFLOG group 1
