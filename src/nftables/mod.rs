@@ -33,7 +33,10 @@ pub use self::{
     },
     gen::{NfGenAttribute, NfGenMessage},
     message::{NftablesMessage, NftablesMessageType},
-    rule::{NfRuleAttribute, NfRuleMessage},
+    rule::{
+        NfRuleAttribute, NfRuleCompatAttribute, NfRuleCompatFlags,
+        NfRuleCompatProtocol, NfRuleMessage,
+    },
     set::{
         NfSetAttribute, NfSetConcat, NfSetDescription, NfSetField, NfSetFlags,
         NfSetMessage, NfSetPolicy,

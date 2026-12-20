@@ -8,8 +8,11 @@ use netlink_packet_core::{
     NlasIterator, Parseable, NLA_F_NESTED,
 };
 
-use crate::nftables::attributes::{
-    list::VecListAttribute, NfExpressionAttribute, NfListAttribute,
+use crate::nftables::{
+    attributes::{
+        list::VecListAttribute, NfExpressionAttribute, NfListAttribute,
+    },
+    rule::NfRuleCompatAttribute,
 };
 use netlink_packet_core::{append_bytes, EncodeError};
 
@@ -41,7 +44,7 @@ pub enum NfRuleAttribute {
     /// List of expressions in the rule.
     Expressions(Vec<NfListAttribute<NfExpressionAttribute>>),
     /// Compatibility specifications of the rule.
-    Compat(Vec<DefaultNla>),
+    Compat(Vec<NfRuleCompatAttribute>),
     /// Numeric handle of the previous rule.
     Position(u64),
     /// Custom user data attached to the rule.
@@ -126,11 +129,14 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfRuleAttribute {
                     .0,
             ),
             NFTA_RULE_COMPAT => {
-                let mut nlas = vec![];
+                let mut attributes = vec![];
                 for nla in NlasIterator::new(payload)? {
-                    nlas.push(DefaultNla::parse(&nla)?);
+                    attributes.push(
+                        NfRuleCompatAttribute::parse(&nla)
+                            .context("invalid NFTA_RULE_COMPAT value")?,
+                    );
                 }
-                Self::Compat(nlas)
+                Self::Compat(attributes)
             }
             NFTA_RULE_POSITION => Self::Position(
                 parse_u64_be(payload)
