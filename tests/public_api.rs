@@ -114,10 +114,24 @@ fn public_values_are_constructible() {
     let _ = NfSubsystem::Conntrack;
     let _ = NfSubsystem::Nftables;
     let _ = NfSubsystem::Other(0x42);
-    assert_u8_roundtrip(NfSubsystem::Control, 0);
-    assert_u8_roundtrip(NfSubsystem::Conntrack, 1);
-    assert_u8_roundtrip(NfSubsystem::Ulog, 4);
-    assert_u8_roundtrip(NfSubsystem::Nftables, 10);
+    let subsystems = [
+        (NfSubsystem::Control, 0),
+        (NfSubsystem::Conntrack, 1),
+        (NfSubsystem::ConntrackExpectation, 2),
+        (NfSubsystem::Queue, 3),
+        (NfSubsystem::Ulog, 4),
+        (NfSubsystem::Osf, 5),
+        (NfSubsystem::IpSet, 6),
+        (NfSubsystem::Acct, 7),
+        (NfSubsystem::ConntrackTimeout, 8),
+        (NfSubsystem::ConntrackHelper, 9),
+        (NfSubsystem::Nftables, 10),
+        (NfSubsystem::NftCompat, 11),
+        (NfSubsystem::Hook, 12),
+    ];
+    for (subsystem, raw) in subsystems {
+        assert_u8_roundtrip(subsystem, raw);
+    }
     assert_u8_roundtrip(NfSubsystem::Other(0x42), 0x42);
 
     let header = NfHeader::new(NfProtoFamily::Ipv6, 0, 1);

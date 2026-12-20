@@ -163,8 +163,17 @@ impl Emitable for NfHeader {
 // Defined in Linux kernel: include/uapi/linux/netfilter/nfnetlink.h
 const NFNL_SUBSYS_NONE: u8 = 0;
 const NFNL_SUBSYS_CTNETLINK: u8 = 1;
+const NFNL_SUBSYS_CTNETLINK_EXP: u8 = 2;
+const NFNL_SUBSYS_QUEUE: u8 = 3;
 const NFNL_SUBSYS_ULOG: u8 = 4;
+const NFNL_SUBSYS_OSF: u8 = 5;
+const NFNL_SUBSYS_IPSET: u8 = 6;
+const NFNL_SUBSYS_ACCT: u8 = 7;
+const NFNL_SUBSYS_CTNETLINK_TIMEOUT: u8 = 8;
+const NFNL_SUBSYS_CTHELPER: u8 = 9;
 const NFNL_SUBSYS_NFTABLES: u8 = 10;
+const NFNL_SUBSYS_NFT_COMPAT: u8 = 11;
+const NFNL_SUBSYS_HOOK: u8 = 12;
 
 /// Netfilter subsystem identifier encoded in the high byte of the netlink
 /// message type.
@@ -177,8 +186,26 @@ pub enum NfSubsystem {
     Ulog,
     /// Connection tracking (`NFNL_SUBSYS_CTNETLINK`).
     Conntrack,
+    /// Connection tracking expectations (`NFNL_SUBSYS_CTNETLINK_EXP`).
+    ConntrackExpectation,
+    /// Packet queueing (`NFNL_SUBSYS_QUEUE`).
+    Queue,
     /// nftables (`NFNL_SUBSYS_NFTABLES`).
     Nftables,
+    /// OS fingerprinting (`NFNL_SUBSYS_OSF`).
+    Osf,
+    /// ipset (`NFNL_SUBSYS_IPSET`).
+    IpSet,
+    /// Netfilter accounting (`NFNL_SUBSYS_ACCT`).
+    Acct,
+    /// Connection tracking timeouts (`NFNL_SUBSYS_CTNETLINK_TIMEOUT`).
+    ConntrackTimeout,
+    /// Connection tracking helpers (`NFNL_SUBSYS_CTHELPER`).
+    ConntrackHelper,
+    /// Legacy iptables compatibility (`NFNL_SUBSYS_NFT_COMPAT`).
+    NftCompat,
+    /// Netfilter hooks (`NFNL_SUBSYS_HOOK`).
+    Hook,
     /// Unknown subsystem ID.
     Other(u8),
 }
@@ -189,7 +216,16 @@ impl From<u8> for NfSubsystem {
             NFNL_SUBSYS_NONE => Self::Control,
             NFNL_SUBSYS_ULOG => Self::Ulog,
             NFNL_SUBSYS_CTNETLINK => Self::Conntrack,
+            NFNL_SUBSYS_CTNETLINK_EXP => Self::ConntrackExpectation,
+            NFNL_SUBSYS_QUEUE => Self::Queue,
+            NFNL_SUBSYS_OSF => Self::Osf,
+            NFNL_SUBSYS_IPSET => Self::IpSet,
+            NFNL_SUBSYS_ACCT => Self::Acct,
+            NFNL_SUBSYS_CTNETLINK_TIMEOUT => Self::ConntrackTimeout,
+            NFNL_SUBSYS_CTHELPER => Self::ConntrackHelper,
             NFNL_SUBSYS_NFTABLES => Self::Nftables,
+            NFNL_SUBSYS_NFT_COMPAT => Self::NftCompat,
+            NFNL_SUBSYS_HOOK => Self::Hook,
             v => Self::Other(v),
         }
     }
@@ -201,7 +237,16 @@ impl From<NfSubsystem> for u8 {
             NfSubsystem::Control => NFNL_SUBSYS_NONE,
             NfSubsystem::Ulog => NFNL_SUBSYS_ULOG,
             NfSubsystem::Conntrack => NFNL_SUBSYS_CTNETLINK,
+            NfSubsystem::ConntrackExpectation => NFNL_SUBSYS_CTNETLINK_EXP,
+            NfSubsystem::Queue => NFNL_SUBSYS_QUEUE,
+            NfSubsystem::Osf => NFNL_SUBSYS_OSF,
+            NfSubsystem::IpSet => NFNL_SUBSYS_IPSET,
+            NfSubsystem::Acct => NFNL_SUBSYS_ACCT,
+            NfSubsystem::ConntrackTimeout => NFNL_SUBSYS_CTNETLINK_TIMEOUT,
+            NfSubsystem::ConntrackHelper => NFNL_SUBSYS_CTHELPER,
             NfSubsystem::Nftables => NFNL_SUBSYS_NFTABLES,
+            NfSubsystem::NftCompat => NFNL_SUBSYS_NFT_COMPAT,
+            NfSubsystem::Hook => NFNL_SUBSYS_HOOK,
             NfSubsystem::Other(v) => v,
         }
     }
@@ -360,7 +405,16 @@ impl ParseableParametrized<[u8], u16> for NfMessage {
                 )
                 .context("failed to parse nftables payload")?,
             ),
-            NfSubsystem::Other(_) => {
+            NfSubsystem::ConntrackExpectation
+            | NfSubsystem::Queue
+            | NfSubsystem::Osf
+            | NfSubsystem::IpSet
+            | NfSubsystem::Acct
+            | NfSubsystem::ConntrackTimeout
+            | NfSubsystem::ConntrackHelper
+            | NfSubsystem::NftCompat
+            | NfSubsystem::Hook
+            | NfSubsystem::Other(_) => {
                 NfMessageInner::Other(DefaultMessage::new(
                     raw_message_type,
                     buf[NETFILTER_HEADER_LEN..].to_vec(),

@@ -996,6 +996,39 @@ fn test_unknown_subsystem_messages_preserve_raw_payload() {
 }
 
 #[test]
+fn test_unimplemented_subsystem_messages_preserve_raw_payload() {
+    let payload = vec![0xff, 0x00, 0x01, 0x02, 0x03];
+    let mut raw = vec![0x02, 0x00, 0x00, 0x00];
+    raw.extend_from_slice(&payload);
+
+    let subsystems = [
+        (NfSubsystem::ConntrackExpectation, 2),
+        (NfSubsystem::Queue, 3),
+        (NfSubsystem::Osf, 5),
+        (NfSubsystem::IpSet, 6),
+        (NfSubsystem::Acct, 7),
+        (NfSubsystem::ConntrackTimeout, 8),
+        (NfSubsystem::ConntrackHelper, 9),
+        (NfSubsystem::NftCompat, 11),
+        (NfSubsystem::Hook, 12),
+    ];
+    for (subsystem, id) in subsystems {
+        let message_type = (id << 8) | 0xfe;
+        let expected = NfMessage::new(
+            NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
+            NfMessageInner::Other(DefaultMessage::new(
+                message_type,
+                payload.clone(),
+            )),
+        );
+
+        assert_eq!(expected.sub_system(), subsystem);
+        assert_eq!(expected.message_type(), message_type);
+        assert_netfilter_round_trip(&raw, message_type, &expected);
+    }
+}
+
+#[test]
 fn test_unknown_subsystem_netlink_message_round_trip() {
     let payload = vec![0xaa, 0xff, 0x00, 0x01];
     let message_type = 0x42fe;
