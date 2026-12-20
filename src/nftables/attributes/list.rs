@@ -4,12 +4,14 @@ use netlink_packet_core::EmitWriter;
 
 use netlink_packet_core::{
     DecodeError, DefaultNla, Emitable as _, ErrorContext, Nla, NlaBuffer,
-    NlasIterator, Parseable, NLA_F_NESTED,
+    Parseable, NLA_F_NESTED,
 };
 use std::fmt::Debug;
 
 use crate::nftables::attributes::{NfExpression, NfExpressionAttribute};
+use crate::nlas::parse_nf_nla_list_with;
 use crate::nlas::validate_empty_payload;
+use crate::NfNlaList;
 use netlink_packet_core::EncodeError;
 
 const NFTA_LIST_UNSPEC: u16 = 0;
@@ -31,7 +33,7 @@ pub enum NfListAttribute<T = DefaultNla> {
         /// elements.
         kind: u16,
         /// Attributes nested inside the element.
-        attributes: Vec<T>,
+        attributes: NfNlaList<T>,
     },
     /// Unknown or unsupported attribute.
     Other(DefaultNla),
@@ -49,9 +51,7 @@ impl<T: Nla> Nla for NfListAttribute<T> {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspecified => {}
-            Self::Element { attributes, .. } => {
-                attributes.as_slice().emit_nested(out)?
-            }
+            Self::Element { attributes, .. } => attributes.emit_nested(out)?,
             Self::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
@@ -74,12 +74,9 @@ where
                 Ok(Self::Unspecified)
             }
             kind => {
-                let error_msg = "invalid list element";
-                let mut attributes = vec![];
-                for nla in NlasIterator::new(payload)? {
-                    let parsed = T::parse(&nla).context(error_msg)?;
-                    attributes.push(parsed);
-                }
+                let attributes = parse_nf_nla_list_with(payload, |nla| {
+                    T::parse(&nla).context("invalid list element")
+                })?;
                 Ok(Self::Element { kind, attributes })
             }
         }
@@ -106,7 +103,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfListAttribute<NfExpressionAttribute> {
     }
 }
 
-pub(crate) struct VecListAttribute<T>(pub(crate) Vec<NfListAttribute<T>>);
+pub(crate) struct VecListAttribute<T>(pub(crate) NfNlaList<NfListAttribute<T>>);
 
 impl<T, B> Parseable<B> for VecListAttribute<T>
 where
@@ -114,11 +111,7 @@ where
     for<'b> T: Parseable<NlaBuffer<'b>>,
 {
     fn parse(buf: &B) -> Result<Self, DecodeError> {
-        let mut nlas = vec![];
-        for nla in NlasIterator::new(buf)? {
-            nlas.push(NfListAttribute::parse(&nla)?);
-        }
-        Ok(Self(nlas))
+        Ok(Self(NfNlaList::parse(buf.as_ref())?))
     }
 }
 
@@ -126,10 +119,6 @@ impl<T: AsRef<[u8]> + Debug + ?Sized> Parseable<T>
     for VecListAttribute<NfExpressionAttribute>
 {
     fn parse(buf: &T) -> Result<Self, DecodeError> {
-        let mut nlas = vec![];
-        for nla in NlasIterator::new(buf)? {
-            nlas.push(NfListAttribute::parse(&nla)?);
-        }
-        Ok(Self(nlas))
+        Ok(Self(NfNlaList::parse(buf.as_ref())?))
     }
 }

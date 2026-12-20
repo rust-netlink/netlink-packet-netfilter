@@ -12,6 +12,7 @@ use netlink_packet_core::{
 
 use crate::nftables::attributes::list::NFTA_LIST_ELEM;
 use crate::nlas::validate_empty_payload;
+use crate::NfNlaList;
 
 const NFTA_SET_DESC_UNSPEC: u16 = 0;
 const NFTA_SET_DESC_SIZE: u16 = 1;
@@ -86,7 +87,7 @@ pub enum NfSetConcat {
         /// Raw wire attribute type, including flag bits.
         kind: u16,
         /// Attributes of this concatenation field.
-        attributes: Vec<NfSetField>,
+        attributes: NfNlaList<NfSetField>,
     },
     /// Unknown or unsupported attribute.
     Other(DefaultNla),
@@ -102,9 +103,7 @@ impl Nla for NfSetConcat {
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Element { attributes, .. } => {
-                attributes.as_slice().emit_nested(out)?
-            }
+            Self::Element { attributes, .. } => attributes.emit_nested(out)?,
             Self::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
@@ -120,7 +119,7 @@ pub enum NfSetDescription {
     /// Number of elements in the set
     Size(u32),
     /// Concatenation description (`NFTA_SET_DESC_CONCAT`).
-    Concat(Vec<NfSetConcat>),
+    Concat(NfNlaList<NfSetConcat>),
     /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
@@ -139,7 +138,7 @@ impl Nla for NfSetDescription {
         match self {
             Self::Unspecified => {}
             Self::Size(value) => append_u32_be(out, *value),
-            Self::Concat(concat) => concat.as_slice().emit_nested(out)?,
+            Self::Concat(concat) => concat.emit_nested(out)?,
             Self::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
@@ -159,39 +158,34 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfSetDescription {
             ),
             NFTA_SET_DESC_CONCAT => {
                 let error_msg = "invalid NFTA_SET_DESC_CONCAT";
-                let mut elements = vec![];
+                let mut elements = Vec::new();
+                let mut raw_kinds = Vec::new();
                 for nla in NlasIterator::new(payload)? {
+                    raw_kinds.push(nla.kind());
                     if nla.kind_bare() != NFTA_LIST_ELEM {
                         elements.push(NfSetConcat::Other(
                             DefaultNla::parse(&nla).context(error_msg)?,
                         ));
                         continue;
                     }
-                    let mut attributes = vec![];
-                    for attr in NlasIterator::new(nla.value())? {
-                        attributes
-                            .push(NfSetField::parse(&attr).context(error_msg)?);
-                    }
+                    let attributes =
+                        NfNlaList::parse(nla.value()).context(error_msg)?;
                     elements.push(NfSetConcat::Element {
-                        kind: nla.kind(),
+                        kind: nla.kind_bare(),
                         attributes,
                     });
                 }
-                Self::Concat(elements)
+                Self::Concat(NfNlaList::from_raw_parts(elements, raw_kinds))
             }
             _ => Self::Other(DefaultNla::parse(buf)?),
         })
     }
 }
 
-pub(crate) struct VecSetDescription(pub(crate) Vec<NfSetDescription>);
+pub(crate) struct VecSetDescription(pub(crate) NfNlaList<NfSetDescription>);
 
 impl<T: AsRef<[u8]> + Debug + ?Sized> Parseable<T> for VecSetDescription {
     fn parse(buf: &T) -> Result<Self, DecodeError> {
-        let mut nlas = vec![];
-        for nla in NlasIterator::new(buf)? {
-            nlas.push(NfSetDescription::parse(&nla)?);
-        }
-        Ok(Self(nlas))
+        Ok(Self(NfNlaList::parse(buf.as_ref())?))
     }
 }

@@ -1025,26 +1025,29 @@ fn public_values_are_constructible() {
     let _ = vec![
         NfDataAttribute::Unspecified,
         data.clone(),
-        NfDataAttribute::Verdict(verdict_attrs.clone()),
+        NfDataAttribute::Verdict(verdict_attrs.clone().into()),
         NfDataAttribute::Other(other_nla.clone()),
     ];
     let expr_attr = NfExpressionAttribute::Name("cmp".to_string());
-    let expression = NfExpression::new(vec![
-        expr_attr.clone(),
-        NfExpressionAttribute::Data(NfExpressions::Other {
-            expression_type: "counter".to_string(),
-            attributes: vec![other_nla.clone()],
-        }),
-    ]);
+    let expression = NfExpression::new(
+        vec![
+            expr_attr.clone(),
+            NfExpressionAttribute::Data(NfExpressions::Other {
+                expression_type: "counter".to_string(),
+                attributes: vec![other_nla.clone()].into(),
+            }),
+        ]
+        .into(),
+    );
     let set_elem_list_attrs = vec![
         NfListAttribute::Unspecified,
         NfListAttribute::Element {
             kind: 1,
-            attributes: vec![NfSetElementAttribute::Unspecified],
+            attributes: vec![NfSetElementAttribute::Unspecified].into(),
         },
         NfListAttribute::Element {
             kind: 2,
-            attributes: vec![NfSetElementAttribute::Unspecified],
+            attributes: vec![NfSetElementAttribute::Unspecified].into(),
         },
         NfListAttribute::Other(other_nla.clone()),
     ];
@@ -1052,75 +1055,96 @@ fn public_values_are_constructible() {
         NfListAttribute::Unspecified,
         NfListAttribute::Element {
             kind: 1,
-            attributes: vec![expr_attr.clone()],
+            attributes: vec![expr_attr.clone()].into(),
         },
         NfListAttribute::Other(other_nla.clone()),
     ];
 
     let expressions = vec![
-        NfExpressions::Bitwise(vec![
-            NfBitwise::Unspecified,
-            NfBitwise::SourceRegister(NfRegister::Reg1),
-            NfBitwise::DestinationRegister(NfRegister::Reg2),
-            NfBitwise::Length(4),
-            NfBitwise::Mask(data.clone()),
-            NfBitwise::Xor(data.clone()),
-            NfBitwise::Op(NfBitwiseOp::LeftShift),
-            NfBitwise::Data(data.clone()),
-            NfBitwise::SourceRegister2(NfRegister::Reg3),
-            NfBitwise::Other(other_nla.clone()),
-        ]),
-        NfExpressions::Counter(vec![
-            NfCounterAttribute::Unspecified,
-            NfCounterAttribute::Bytes(0),
-            NfCounterAttribute::Packets(0),
-            NfCounterAttribute::Other(other_nla.clone()),
-        ]),
-        NfExpressions::Cmp(vec![
-            NfCmp::Unspecified,
-            NfCmp::SourceRegister(NfRegister::Reg1),
-            NfCmp::Op(NfOperator::Equal),
-            NfCmp::Data(data.clone()),
-            NfCmp::Other(other_nla.clone()),
-        ]),
-        NfExpressions::Immediate(vec![
-            NfImmediate::Unspecified,
-            NfImmediate::DestinationRegister(NfRegister::Verdict),
-            NfImmediate::Data(data.clone()),
-            NfImmediate::Other(other_nla.clone()),
-        ]),
-        NfExpressions::Lookup(vec![
-            NfLookup::Unspecified,
-            NfLookup::Set("bar_map".to_string()),
-            NfLookup::SourceRegister(NfRegister::Reg1),
-            NfLookup::DestinationRegister(NfRegister::Reg2),
-            NfLookup::SetId(1),
-            NfLookup::Flags(lookup_flags),
-            NfLookup::Other(other_nla.clone()),
-        ]),
-        NfExpressions::Meta(vec![
-            NfMeta::Unspecified,
-            NfMeta::DestinationRegister(NfRegister::Reg1),
-            NfMeta::Key(NfMetaKey::L4Proto),
-            NfMeta::SourceRegister(NfRegister::Reg2),
-            NfMeta::Other(other_nla.clone()),
-        ]),
-        NfExpressions::Payload(vec![
-            NfPayload::Unspecified,
-            NfPayload::DestinationRegister(NfRegister::Reg1),
-            NfPayload::Base(NfPayloadBase::NetworkHeader),
-            NfPayload::Offset(16),
-            NfPayload::Len(4),
-            NfPayload::SourceRegister(NfRegister::Reg2),
-            NfPayload::CsumType(NfChecksumType::Inet),
-            NfPayload::CsumOffset(2),
-            NfPayload::CsumFlags(NfChecksumFlags::L4PseudoHeader),
-            NfPayload::Other(other_nla.clone()),
-        ]),
-        NfExpressions::Unknown(vec![other_nla.clone()]),
+        NfExpressions::Bitwise(
+            vec![
+                NfBitwise::Unspecified,
+                NfBitwise::SourceRegister(NfRegister::Reg1),
+                NfBitwise::DestinationRegister(NfRegister::Reg2),
+                NfBitwise::Length(4),
+                NfBitwise::Mask(data.clone()),
+                NfBitwise::Xor(data.clone()),
+                NfBitwise::Op(NfBitwiseOp::LeftShift),
+                NfBitwise::Data(data.clone()),
+                NfBitwise::SourceRegister2(NfRegister::Reg3),
+                NfBitwise::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Counter(
+            vec![
+                NfCounterAttribute::Unspecified,
+                NfCounterAttribute::Bytes(0),
+                NfCounterAttribute::Packets(0),
+                NfCounterAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Cmp(
+            vec![
+                NfCmp::Unspecified,
+                NfCmp::SourceRegister(NfRegister::Reg1),
+                NfCmp::Op(NfOperator::Equal),
+                NfCmp::Data(data.clone()),
+                NfCmp::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Immediate(
+            vec![
+                NfImmediate::Unspecified,
+                NfImmediate::DestinationRegister(NfRegister::Verdict),
+                NfImmediate::Data(data.clone()),
+                NfImmediate::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Lookup(
+            vec![
+                NfLookup::Unspecified,
+                NfLookup::Set("bar_map".to_string()),
+                NfLookup::SourceRegister(NfRegister::Reg1),
+                NfLookup::DestinationRegister(NfRegister::Reg2),
+                NfLookup::SetId(1),
+                NfLookup::Flags(lookup_flags),
+                NfLookup::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Meta(
+            vec![
+                NfMeta::Unspecified,
+                NfMeta::DestinationRegister(NfRegister::Reg1),
+                NfMeta::Key(NfMetaKey::L4Proto),
+                NfMeta::SourceRegister(NfRegister::Reg2),
+                NfMeta::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Payload(
+            vec![
+                NfPayload::Unspecified,
+                NfPayload::DestinationRegister(NfRegister::Reg1),
+                NfPayload::Base(NfPayloadBase::NetworkHeader),
+                NfPayload::Offset(16),
+                NfPayload::Len(4),
+                NfPayload::SourceRegister(NfRegister::Reg2),
+                NfPayload::CsumType(NfChecksumType::Inet),
+                NfPayload::CsumOffset(2),
+                NfPayload::CsumFlags(NfChecksumFlags::L4PseudoHeader),
+                NfPayload::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Unknown(vec![other_nla.clone()].into()),
         NfExpressions::Other {
             expression_type: "notrack".to_string(),
-            attributes: vec![other_nla.clone()],
+            attributes: vec![other_nla.clone()].into(),
         },
     ];
     let converted_expressions: Vec<NfExpression> = expressions
@@ -1134,12 +1158,12 @@ fn public_values_are_constructible() {
     assert_eq!(converted_expressions[8].name(), Some("notrack"));
     assert_eq!(
         converted_expressions[7].data(),
-        Some(&NfExpressions::Unknown(vec![other_nla.clone()]))
+        Some(&NfExpressions::Unknown(vec![other_nla.clone()].into()))
     );
     let _ = vec![
         NfExpressionAttribute::Unspecified,
         expr_attr.clone(),
-        NfExpressionAttribute::Data(NfExpressions::Unknown(vec![])),
+        NfExpressionAttribute::Data(NfExpressions::Unknown(vec![].into())),
         NfExpressionAttribute::Other(other_nla.clone()),
     ];
 
@@ -1150,7 +1174,8 @@ fn public_values_are_constructible() {
         NfGenAttribute::ProcPid(1000),
         NfGenAttribute::ProcName("nft".to_string()),
         NfGenAttribute::Other(other_nla.clone()),
-    ];
+    ]
+    .into();
 
     let mut table_message = NfTableMessage::default();
     table_message.attributes = vec![
@@ -1162,7 +1187,8 @@ fn public_values_are_constructible() {
         NfTableAttribute::UserData(vec![0xaa]),
         NfTableAttribute::Owner(1000),
         NfTableAttribute::Other(other_nla.clone()),
-    ];
+    ]
+    .into();
 
     let mut chain_message = NfChainMessage::default();
     chain_message.attributes = vec![
@@ -1170,33 +1196,43 @@ fn public_values_are_constructible() {
         NfChainAttribute::Table("filter".to_string()),
         NfChainAttribute::Handle(1),
         NfChainAttribute::Name("input".to_string()),
-        NfChainAttribute::Hook(vec![
-            NfHook::Unspecified,
-            NfHook::Number(NfHookNumber::Inet(NfInetHookNumber::LocalIn)),
-            NfHook::Priority(-300),
-            NfHook::NetDeviceName("lo".to_string()),
-            NfHook::NetDevices(vec![
-                NfDeviceAttribute::Unspecified,
-                NfDeviceAttribute::Name("lo".to_string()),
-                NfDeviceAttribute::Prefix("enp".to_string()),
-                NfDeviceAttribute::Other(other_nla.clone()),
-            ]),
-            NfHook::Other(other_nla.clone()),
-        ]),
+        NfChainAttribute::Hook(
+            vec![
+                NfHook::Unspecified,
+                NfHook::Number(NfHookNumber::Inet(NfInetHookNumber::LocalIn)),
+                NfHook::Priority(-300),
+                NfHook::NetDeviceName("lo".to_string()),
+                NfHook::NetDevices(
+                    vec![
+                        NfDeviceAttribute::Unspecified,
+                        NfDeviceAttribute::Name("lo".to_string()),
+                        NfDeviceAttribute::Prefix("enp".to_string()),
+                        NfDeviceAttribute::Other(other_nla.clone()),
+                    ]
+                    .into(),
+                ),
+                NfHook::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
         NfChainAttribute::Policy(NfVerdict::Drop),
         NfChainAttribute::Use(0),
         NfChainAttribute::Type("filter".to_string()),
-        NfChainAttribute::Counter(vec![
-            NfCounterAttribute::Unspecified,
-            NfCounterAttribute::Bytes(1234),
-            NfCounterAttribute::Packets(7),
-            NfCounterAttribute::Other(other_nla.clone()),
-        ]),
+        NfChainAttribute::Counter(
+            vec![
+                NfCounterAttribute::Unspecified,
+                NfCounterAttribute::Bytes(1234),
+                NfCounterAttribute::Packets(7),
+                NfCounterAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
         NfChainAttribute::Flags(NfChainFlags::Base),
         NfChainAttribute::Id(1),
         NfChainAttribute::UserData(vec![0xaa]),
         NfChainAttribute::Other(other_nla.clone()),
-    ];
+    ]
+    .into();
     assert_eq!(
         NfChainMessage::parse_with_family(&[], NfProtoFamily::Inet).unwrap(),
         NfChainMessage::default()
@@ -1213,22 +1249,26 @@ fn public_values_are_constructible() {
         NfRuleAttribute::Table("filter".to_string()),
         NfRuleAttribute::Chain("input".to_string()),
         NfRuleAttribute::Handle(1),
-        NfRuleAttribute::Expressions(expr_list_attrs.clone()),
-        NfRuleAttribute::Compat(vec![
-            NfRuleCompatAttribute::Unspecified,
-            NfRuleCompatAttribute::Protocol(NfRuleCompatProtocol::Tcp),
-            NfRuleCompatAttribute::Flags(
-                NfRuleCompatFlags::Invert | NfRuleCompatFlags::Unused,
-            ),
-            NfRuleCompatAttribute::Other(other_nla.clone()),
-        ]),
+        NfRuleAttribute::Expressions(expr_list_attrs.clone().into()),
+        NfRuleAttribute::Compat(
+            vec![
+                NfRuleCompatAttribute::Unspecified,
+                NfRuleCompatAttribute::Protocol(NfRuleCompatProtocol::Tcp),
+                NfRuleCompatAttribute::Flags(
+                    NfRuleCompatFlags::Invert | NfRuleCompatFlags::Unused,
+                ),
+                NfRuleCompatAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
         NfRuleAttribute::Position(0),
         NfRuleAttribute::UserData(vec![0xaa]),
         NfRuleAttribute::Id(1),
         NfRuleAttribute::PositionId(0),
         NfRuleAttribute::ChainId(1),
         NfRuleAttribute::Other(other_nla.clone()),
-    ];
+    ]
+    .into();
 
     let mut set_message = NfSetMessage::default();
     set_message.attributes = vec![
@@ -1241,22 +1281,29 @@ fn public_values_are_constructible() {
         NfSetAttribute::DataType(NfDataType::Value(0)),
         NfSetAttribute::DataLen(4),
         NfSetAttribute::Policy(NfSetPolicy::Performance),
-        NfSetAttribute::Description(vec![
-            NfSetDescription::Unspecified,
-            NfSetDescription::Size(16),
-            NfSetDescription::Concat(vec![
-                NfSetConcat::Element {
-                    kind: 1,
-                    attributes: vec![
-                        NfSetField::Unspecified,
-                        NfSetField::Length(32),
-                        NfSetField::Other(other_nla.clone()),
-                    ],
-                },
-                NfSetConcat::Other(other_nla.clone()),
-            ]),
-            NfSetDescription::Other(other_nla.clone()),
-        ]),
+        NfSetAttribute::Description(
+            vec![
+                NfSetDescription::Unspecified,
+                NfSetDescription::Size(16),
+                NfSetDescription::Concat(
+                    vec![
+                        NfSetConcat::Element {
+                            kind: 1,
+                            attributes: vec![
+                                NfSetField::Unspecified,
+                                NfSetField::Length(32),
+                                NfSetField::Other(other_nla.clone()),
+                            ]
+                            .into(),
+                        },
+                        NfSetConcat::Other(other_nla.clone()),
+                    ]
+                    .into(),
+                ),
+                NfSetDescription::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
         NfSetAttribute::Id(1),
         NfSetAttribute::Timeout(10),
         NfSetAttribute::GarbageCollectionInterval(5),
@@ -1264,21 +1311,23 @@ fn public_values_are_constructible() {
         NfSetAttribute::ObjectType(NfObjectType::Unspecified),
         NfSetAttribute::Handle(1),
         NfSetAttribute::Expression(expression.clone()),
-        NfSetAttribute::ListExpressions(expr_list_attrs.clone()),
+        NfSetAttribute::ListExpressions(expr_list_attrs.clone().into()),
         NfSetAttribute::Type("hash".to_string()),
         NfSetAttribute::Count(1),
         NfSetAttribute::Other(other_nla.clone()),
-    ];
+    ]
+    .into();
 
     let mut set_element_message = NfSetElementMessage::default();
     set_element_message.attributes = vec![
         NfSetElementList::Unspecified,
         NfSetElementList::Table("filter".to_string()),
         NfSetElementList::Set("ports".to_string()),
-        NfSetElementList::Elements(set_elem_list_attrs),
+        NfSetElementList::Elements(set_elem_list_attrs.into()),
         NfSetElementList::SetId(1),
         NfSetElementList::Other(other_nla.clone()),
-    ];
+    ]
+    .into();
 
     let _ = vec![
         NfSetElementAttribute::Unspecified,
@@ -1291,7 +1340,7 @@ fn public_values_are_constructible() {
         NfSetElementAttribute::Expression(expression),
         NfSetElementAttribute::ObjectReference("counter".to_string()),
         NfSetElementAttribute::KeyEnd(data),
-        NfSetElementAttribute::ListExpressions(expr_list_attrs),
+        NfSetElementAttribute::ListExpressions(expr_list_attrs.into()),
         NfSetElementAttribute::Other(other_nla.clone()),
     ];
     let _ = expressions;

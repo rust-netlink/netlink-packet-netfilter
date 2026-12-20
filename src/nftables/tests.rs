@@ -13,22 +13,23 @@ use crate::nftables::{
     attributes::list::NFTA_LIST_ELEM, NfArpHookNumber, NfBitwise, NfBitwiseOp,
     NfBridgeHookNumber, NfChainAttribute, NfChainMessage, NfChecksumFlags,
     NfCmp, NfCounterAttribute, NfDataAttribute, NfDataType, NfDevHookNumber,
-    NfDeviceAttribute, NfExpression, NfExpressionAttribute, NfExpressions,
-    NfGenAttribute, NfGenMessage, NfHook, NfHookNumber, NfImmediate,
-    NfInetHookNumber, NfListAttribute, NfLookup, NfLookupFlags, NfMeta,
-    NfMetaKey, NfObjectType, NfOperator, NfPayload, NfPayloadBase, NfRegister,
-    NfRuleAttribute, NfRuleCompatAttribute, NfRuleCompatFlags,
-    NfRuleCompatProtocol, NfRuleMessage, NfSetAttribute, NfSetConcat,
-    NfSetDescription, NfSetElementAttribute, NfSetElementList,
-    NfSetElementMessage, NfSetField, NfSetFlags, NfSetMessage, NfSetPolicy,
-    NfTableAttribute, NfTableFlags, NfTableMessage, NfVerdict,
-    NfVerdictAttribute, NftablesMessage, NftablesMessageType,
+    NfDeviceAttribute, NfExpressionAttribute, NfExpressions, NfGenAttribute,
+    NfGenMessage, NfHook, NfHookNumber, NfImmediate, NfInetHookNumber,
+    NfListAttribute, NfLookup, NfLookupFlags, NfMeta, NfMetaKey, NfObjectType,
+    NfOperator, NfPayload, NfPayloadBase, NfRegister, NfRuleAttribute,
+    NfRuleCompatAttribute, NfRuleCompatFlags, NfRuleCompatProtocol,
+    NfRuleMessage, NfSetAttribute, NfSetConcat, NfSetDescription,
+    NfSetElementAttribute, NfSetElementList, NfSetElementMessage, NfSetField,
+    NfSetFlags, NfSetMessage, NfSetPolicy, NfTableAttribute, NfTableFlags,
+    NfTableMessage, NfVerdict, NfVerdictAttribute, NftablesMessage,
+    NftablesMessageType,
 };
 
 const NFNL_SUBSYS_NFTABLES: u8 = libc::NFNL_SUBSYS_NFTABLES as u8;
 use crate::control::NfControlMessage;
 use crate::{
-    NfDefaultMessage, NfHeader, NfMessage, NfMessageInner, NfProtoFamily,
+    NfDefaultMessage, NfHeader, NfMessage, NfMessageInner, NfNlaList,
+    NfProtoFamily,
 };
 
 const IPV6_TYPE_NFT: u32 = 0x08;
@@ -38,19 +39,6 @@ fn __parse_nlmon(raw: &[u8]) -> NfMessage {
     let mut emitted = Vec::new();
     parsed.emit(&mut emitted).unwrap();
     assert_eq!(emitted, raw);
-    match parsed.payload {
-        NetlinkPayload::InnerMessage(message) => message,
-        payload => panic!("unexpected payload: {payload:?}"),
-    }
-}
-
-fn __parse_nlmon_semantic(raw: &[u8]) -> NfMessage {
-    let parsed = NetlinkMessage::<NfMessage>::deserialize(raw).unwrap();
-    let mut emitted = Vec::new();
-    parsed.emit(&mut emitted).unwrap();
-    let reparsed = NetlinkMessage::<NfMessage>::deserialize(&emitted).unwrap();
-    assert_eq!(parsed.header.message_type, reparsed.header.message_type);
-    assert_eq!(parsed.payload, reparsed.payload);
     match parsed.payload {
         NetlinkPayload::InnerMessage(message) => message,
         payload => panic!("unexpected payload: {payload:?}"),
@@ -83,7 +71,9 @@ fn test_nft_list_ruleset() {
     ];
     let get_gen = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Unspec, 0, 0),
-        NftablesMessage::GetGen(NfGenMessage { attributes: vec![] }),
+        NftablesMessage::GetGen(NfGenMessage {
+            attributes: vec![].into(),
+        }),
     ));
     msgs.push((raw_get_gen, get_gen));
 
@@ -93,7 +83,9 @@ fn test_nft_list_ruleset() {
     ];
     let mut get_table = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Unspec, 0, 0),
-        NftablesMessage::GetTable(NfTableMessage { attributes: vec![] }),
+        NftablesMessage::GetTable(NfTableMessage {
+            attributes: vec![].into(),
+        }),
     ));
     get_table.header.flags = NLM_F_ROOT | NLM_F_MATCH;
     msgs.push((raw_get_table, get_table));
@@ -104,7 +96,9 @@ fn test_nft_list_ruleset() {
     ];
     let mut get_chain = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Unspec, 0, 0),
-        NftablesMessage::GetChain(NfChainMessage { attributes: vec![] }),
+        NftablesMessage::GetChain(NfChainMessage {
+            attributes: vec![].into(),
+        }),
     ));
     get_chain.header.flags = NLM_F_ROOT | NLM_F_MATCH;
     msgs.push((raw_get_chain, get_chain));
@@ -115,7 +109,9 @@ fn test_nft_list_ruleset() {
     ];
     let mut get_set = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Unspec, 0, 0),
-        NftablesMessage::GetSet(NfSetMessage { attributes: vec![] }),
+        NftablesMessage::GetSet(NfSetMessage {
+            attributes: vec![].into(),
+        }),
     ));
     get_set.header.flags = NLM_F_ROOT | NLM_F_MATCH;
     msgs.push((raw_get_set, get_set));
@@ -169,7 +165,8 @@ fn test_nft_list_ruleset() {
                 NfGenAttribute::Id(1),
                 NfGenAttribute::ProcPid(0x34f2),
                 NfGenAttribute::ProcName("nft".to_string()),
-            ],
+            ]
+            .into(),
         }),
     ));
     new_gen.header.port_number = 0x34f2;
@@ -232,7 +229,8 @@ fn test_nft_load_example_file() {
                     0x1, 0x4, 0x1, 0x1, 0x6, 0x0, 0x2, 0x8, 0x0, 0x0, 0x0, 0x0,
                     0x69, 0xa4, 0x96, 0x94,
                 ]),
-            ],
+            ]
+            .into(),
         }),
     ));
     msgs.push((raw_new_table, new_table));
@@ -255,11 +253,15 @@ fn test_nft_load_example_file() {
                 NfChainAttribute::Name("hookin".to_string()),
                 NfChainAttribute::Policy(NfVerdict::Accept),
                 NfChainAttribute::Type("filter".to_string()),
-                NfChainAttribute::Hook(vec![
-                    NfHook::Number(NfInetHookNumber::PreRouting.into()),
-                    NfHook::Priority(-300),
-                ]),
-            ],
+                NfChainAttribute::Hook(
+                    vec![
+                        NfHook::Number(NfInetHookNumber::PreRouting.into()),
+                        NfHook::Priority(-300),
+                    ]
+                    .into(),
+                ),
+            ]
+            .into(),
         }),
     ));
     hookin_chain.header.flags |= NLM_F_CREATE;
@@ -277,7 +279,8 @@ fn test_nft_load_example_file() {
             attributes: vec![
                 NfChainAttribute::Table("foo_table".to_string()),
                 NfChainAttribute::Name("forward".to_string()),
-            ],
+            ]
+            .into(),
         }),
     ));
     forward_chain.header.flags |= NLM_F_CREATE;
@@ -315,7 +318,8 @@ fn test_nft_load_example_file() {
                     0x0, 0x4, 0x4, 0x0, 0x0, 0x0, 0x1, 0x0, 0x6, 0x4, 0x0, 0x0,
                     0x0, 0x0,
                 ]),
-            ],
+            ]
+            .into(),
         }),
     ));
     bar_map.header.flags |= NLM_F_CREATE;
@@ -348,13 +352,14 @@ fn test_nft_load_example_file() {
             attributes: vec![
                 NfRuleAttribute::Table("foo_table".to_string()),
                 NfRuleAttribute::Chain("hookin".to_string()),
-                NfRuleAttribute::Expressions(vec![
+                NfRuleAttribute::Expressions(
+                    vec![
                     NfExpressions::Payload(vec![
                         NfPayload::DestinationRegister(NfRegister::Reg1),
                         NfPayload::Base(NfPayloadBase::NetworkHeader), // Start at IPv6 header
                         NfPayload::Offset(24), // Start of dest-addr
                         NfPayload::Len(4),  // first 4 bytes (/32 subnet)
-                    ])
+                    ].into())
                     .into(),
                     NfExpressions::Cmp(vec![
                         NfCmp::SourceRegister(NfRegister::Reg1),
@@ -362,18 +367,21 @@ fn test_nft_load_example_file() {
                         NfCmp::Data(NfDataAttribute::Value(vec![
                             0x20, 0x1, 0xd, 0xb8, // 2001:db8::
                         ])),
-                    ])
+                    ].into())
                     .into(),
                     NfExpressions::Immediate(vec![
                         NfImmediate::DestinationRegister(NfRegister::Verdict),
                         NfImmediate::Data(NfDataAttribute::Verdict(vec![
                             NfVerdictAttribute::Code(NfVerdict::Goto),
                             NfVerdictAttribute::Chain("forward".to_string()),
-                        ])),
-                    ])
+                        ].into())),
+                    ].into())
                     .into(),
-                ]),
-            ],
+                ]
+                    .into(),
+                ),
+            ]
+            .into(),
         }),
     ));
     hookin_rule.header.flags |= NLM_F_CREATE | NLM_F_APPEND;
@@ -421,13 +429,14 @@ fn test_nft_load_example_file() {
             attributes: vec![
                 NfRuleAttribute::Table("foo_table".to_string()),
                 NfRuleAttribute::Chain("hookin".to_string()),
-                NfRuleAttribute::Expressions(vec![
+                NfRuleAttribute::Expressions(
+                    vec![
                     NfExpressions::Payload(vec![
                         NfPayload::DestinationRegister(NfRegister::Reg1),
                         NfPayload::Base(NfPayloadBase::NetworkHeader), // Start at IPv6 header
                         NfPayload::Offset(24), // Start of dest-addr
                         NfPayload::Len(size_of::<Ipv6Addr>() as _),
-                    ])
+                    ].into())
                     .into(),
                     NfExpressions::Bitwise(vec![
                         NfBitwise::SourceRegister(NfRegister::Reg1),
@@ -438,7 +447,7 @@ fn test_nft_load_example_file() {
                             0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, // /20
                         ])),
                         NfBitwise::Xor(NfDataAttribute::Value(vec![0; 16])),
-                    ])
+                    ].into())
                     .into(),
                     NfExpressions::Cmp(vec![
                         NfCmp::SourceRegister(NfRegister::Reg1),
@@ -449,29 +458,32 @@ fn test_nft_load_example_file() {
                                 .octets()
                                 .to_vec(),
                         )),
-                    ])
+                    ].into())
                     .into(),
                     NfExpressions::Meta(vec![
                         NfMeta::Key(NfMetaKey::L4Proto),
                         NfMeta::DestinationRegister(NfRegister::Reg1),
-                    ])
+                    ].into())
                     .into(),
                     NfExpressions::Cmp(vec![
                         NfCmp::SourceRegister(NfRegister::Reg1),
                         NfCmp::Op(NfOperator::NotEqual),
                         NfCmp::Data(NfDataAttribute::Value(vec![0x3a])),
-                    ])
+                    ].into())
                     .into(),
                     NfExpressions::Immediate(vec![
                         NfImmediate::DestinationRegister(NfRegister::Verdict),
                         NfImmediate::Data(NfDataAttribute::Verdict(vec![
                             NfVerdictAttribute::Code(NfVerdict::Goto),
                             NfVerdictAttribute::Chain("forward".to_string()),
-                        ])),
-                    ])
+                        ].into())),
+                    ].into())
                     .into(),
-                ]),
-            ],
+                ]
+                    .into(),
+                ),
+            ]
+            .into(),
         }),
     ));
     hookin_rule2.header.flags |= NLM_F_CREATE | NLM_F_APPEND;
@@ -506,20 +518,21 @@ fn test_nft_load_example_file() {
             attributes: vec![
                 NfRuleAttribute::Table("foo_table".to_string()),
                 NfRuleAttribute::Chain("forward".to_string()),
-                NfRuleAttribute::Expressions(vec![
+                NfRuleAttribute::Expressions(
+                    vec![
                         NfExpressions::Payload(vec![
                             NfPayload::DestinationRegister(NfRegister::Reg1),
                             NfPayload::Base(NfPayloadBase::NetworkHeader), // Start at IPv6 header
                             NfPayload::Offset(24), // Start of dest-addr
                             NfPayload::Len(size_of::<Ipv6Addr>() as _),
-                        ])
+                        ].into())
                         .into(),
                         NfExpressions::Lookup(vec![
                             NfLookup::SourceRegister(NfRegister::Reg1),
                             NfLookup::DestinationRegister(NfRegister::Reg1),
                             NfLookup::Set("bar_map".to_string()),
                             NfLookup::SetId(1),
-                        ])
+                        ].into())
                         .into(),
                         NfExpressions::Payload(vec![
                             NfPayload::SourceRegister(NfRegister::Reg1),
@@ -529,16 +542,19 @@ fn test_nft_load_example_file() {
                             NfPayload::CsumFlags(
                                 NfChecksumFlags::L4PseudoHeader,
                             ), /* update checksum */
-                        ])
+                        ].into())
                         .into(),
                         NfListAttribute::Element {
                             kind: NFTA_LIST_ELEM,
                             attributes: vec![NfExpressionAttribute::Name(
                                 "notrack".to_string(),
-                            )],
+                            )].into(),
                         },
-                    ]),
-            ],
+                    ]
+                    .into(),
+                ),
+            ]
+            .into(),
         }),
     ));
     forward_rule.header.flags |= NLM_F_CREATE | NLM_F_APPEND;
@@ -601,24 +617,31 @@ fn test_nft_add_map_element() {
                 NfSetElementList::Table("foo_table".to_string()),
                 NfSetElementList::Set("bar_map".to_string()),
                 NfSetElementList::SetId(1),
-                NfSetElementList::Elements(vec![NfListAttribute::Element {
-                    kind: NFTA_LIST_ELEM,
-                    attributes: vec![
-                        NfSetElementAttribute::Key(NfDataAttribute::Value(
-                            Ipv6Addr::from_str("2001:db8::1")
-                                .unwrap()
-                                .octets()
-                                .to_vec(),
-                        )),
-                        NfSetElementAttribute::Data(NfDataAttribute::Value(
-                            Ipv6Addr::from_str("2001:db8::2")
-                                .unwrap()
-                                .octets()
-                                .to_vec(),
-                        )),
-                    ],
-                }]),
-            ],
+                NfSetElementList::Elements(
+                    vec![NfListAttribute::Element {
+                        kind: NFTA_LIST_ELEM,
+                        attributes: vec![
+                            NfSetElementAttribute::Key(NfDataAttribute::Value(
+                                Ipv6Addr::from_str("2001:db8::1")
+                                    .unwrap()
+                                    .octets()
+                                    .to_vec(),
+                            )),
+                            NfSetElementAttribute::Data(
+                                NfDataAttribute::Value(
+                                    Ipv6Addr::from_str("2001:db8::2")
+                                        .unwrap()
+                                        .octets()
+                                        .to_vec(),
+                                ),
+                            ),
+                        ]
+                        .into(),
+                    }]
+                    .into(),
+                ),
+            ]
+            .into(),
         }),
     ));
     set_elem.header.flags |= NLM_F_CREATE;
@@ -941,16 +964,19 @@ fn test_nft_set_description_concat() {
         .expect("missing NFTA_SET_DESC");
     assert_eq!(
         description,
-        &vec![NfSetDescription::Concat(vec![
-            NfSetConcat::Element {
-                kind: 1,
-                attributes: vec![NfSetField::Length(4)],
-            },
-            NfSetConcat::Element {
-                kind: 1,
-                attributes: vec![NfSetField::Length(2)],
-            },
-        ])]
+        &vec![NfSetDescription::Concat(
+            vec![
+                NfSetConcat::Element {
+                    kind: 1,
+                    attributes: vec![NfSetField::Length(4)].into(),
+                },
+                NfSetConcat::Element {
+                    kind: 1,
+                    attributes: vec![NfSetField::Length(2)].into(),
+                },
+            ]
+            .into()
+        )]
     );
 
     let mut emitted = Vec::new();
@@ -1387,10 +1413,13 @@ fn test_nft_chain_counters() {
         )) => attributes,
         inner => panic!("unexpected nftables message: {inner:?}"),
     };
-    assert!(attributes.contains(&NfChainAttribute::Counter(vec![
-        NfCounterAttribute::Packets(7),
-        NfCounterAttribute::Bytes(1234),
-    ])));
+    assert!(attributes.contains(&NfChainAttribute::Counter(
+        vec![
+            NfCounterAttribute::Packets(7),
+            NfCounterAttribute::Bytes(1234),
+        ]
+        .into()
+    )));
 
     let mut emitted = Vec::new();
     parsed.emit(&mut emitted).unwrap();
@@ -1402,7 +1431,7 @@ fn test_nft_chain_counters() {
 // ingress chains bound to an explicit device list and to a device prefix.
 #[test]
 fn test_nft_chain_hook_devices() {
-    let cases: Vec<(Vec<u8>, Vec<NfDeviceAttribute>)> = vec![
+    let cases: Vec<(Vec<u8>, NfNlaList<NfDeviceAttribute>)> = vec![
         (
             vec![
                 0x68, 0x00, 0x00, 0x00, 0x03, 0x0a, 0x01, 0x04, 0x02, 0x00,
@@ -1420,7 +1449,8 @@ fn test_nft_chain_hook_devices() {
             vec![
                 NfDeviceAttribute::Name("enp2s0".to_string()),
                 NfDeviceAttribute::Name("lo".to_string()),
-            ],
+            ]
+            .into(),
         ),
         (
             vec![
@@ -1435,7 +1465,7 @@ fn test_nft_chain_hook_devices() {
                 0x0c, 0x00, 0x04, 0x80, 0x08, 0x00, 0x02, 0x00, 0x65, 0x6e,
                 0x70, 0x00,
             ],
-            vec![NfDeviceAttribute::Prefix("enp".to_string())],
+            vec![NfDeviceAttribute::Prefix("enp".to_string())].into(),
         ),
     ];
 
@@ -1628,13 +1658,15 @@ fn test_nft_set_element_list_preserves_element_kind() {
                 kind: 1,
                 attributes: vec![NfSetElementAttribute::Key(
                     NfDataAttribute::Value(vec![192, 0, 2, 1]),
-                )],
+                )]
+                .into(),
             },
             NfListAttribute::Element {
                 kind: 2,
                 attributes: vec![NfSetElementAttribute::Key(
                     NfDataAttribute::Value(vec![192, 0, 2, 2]),
-                )],
+                )]
+                .into(),
             },
         ]
     );
@@ -1649,21 +1681,13 @@ fn test_nft_set_element_list_preserves_element_kind() {
 //     }
 //   }
 //
-// Kernel replies use deprecated no-flag nesting, while this crate emits
-// `NLA_F_NESTED`, so compare re-parsed messages rather than raw bytes.
 #[test]
 fn test_nft_singular_expressions() {
     let counter_data = || {
-        NfExpressions::Counter(vec![
-            NfCounterAttribute::Bytes(0),
-            NfCounterAttribute::Packets(0),
-        ])
-    };
-    let counter_expression = || {
-        NfExpression::new(vec![
-            NfExpressionAttribute::Name("counter".to_string()),
-            NfExpressionAttribute::Data(counter_data()),
-        ])
+        NfExpressions::Counter(
+            vec![NfCounterAttribute::Bytes(0), NfCounterAttribute::Packets(0)]
+                .into(),
+        )
     };
 
     let set_reply: [u8; 200] = [
@@ -1685,13 +1709,20 @@ fn test_nft_singular_expressions() {
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x02, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     ];
-    let message = __parse_nlmon_semantic(&set_reply);
+    let message = __parse_nlmon(&set_reply);
     match message.inner {
         NfMessageInner::Nftables(NftablesMessage::NewSet(NfSetMessage {
             attributes,
         })) => {
-            assert!(attributes
-                .contains(&NfSetAttribute::Expression(counter_expression())));
+            let expression = attributes
+                .iter()
+                .find_map(|attr| match attr {
+                    NfSetAttribute::Expression(expression) => Some(expression),
+                    _ => None,
+                })
+                .expect("missing NFTA_SET_EXPR");
+            assert_eq!(expression.name(), Some("counter"));
+            assert_eq!(expression.data(), Some(&counter_data()));
         }
         inner => panic!("unexpected set reply: {inner:?}"),
     }
@@ -1708,7 +1739,7 @@ fn test_nft_singular_expressions() {
         0x00, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00,
     ];
-    let message = __parse_nlmon_semantic(&element_reply);
+    let message = __parse_nlmon(&element_reply);
     let attributes = match message.inner {
         NfMessageInner::Nftables(NftablesMessage::NewSetElement(
             NfSetElementMessage { attributes },
@@ -1716,19 +1747,33 @@ fn test_nft_singular_expressions() {
         inner => panic!("unexpected set element reply: {inner:?}"),
     };
     assert_eq!(
-        attributes,
-        vec![
-            NfSetElementList::Table("nfmon_expr_test".to_string()),
-            NfSetElementList::Set("s".to_string()),
-            NfSetElementList::Elements(vec![NfListAttribute::Element {
-                kind: 1,
-                attributes: vec![
-                    NfSetElementAttribute::Key(NfDataAttribute::Value(vec![
-                        192, 0, 2, 1,
-                    ])),
-                    NfSetElementAttribute::Expression(counter_expression()),
-                ],
-            }]),
-        ]
+        attributes[0],
+        NfSetElementList::Table("nfmon_expr_test".to_string())
     );
+    assert_eq!(attributes[1], NfSetElementList::Set("s".to_string()));
+    let elements = attributes
+        .iter()
+        .find_map(|attr| match attr {
+            NfSetElementList::Elements(elements) => Some(elements),
+            _ => None,
+        })
+        .expect("missing NFTA_SET_ELEM_LIST_ELEMENTS");
+    let element_attributes = match &elements[0] {
+        NfListAttribute::Element { attributes, .. } => attributes,
+        other => panic!("unexpected set element: {other:?}"),
+    };
+    assert!(element_attributes.iter().any(|attr| matches!(
+        attr,
+        NfSetElementAttribute::Key(NfDataAttribute::Value(value))
+            if value == &vec![192, 0, 2, 1]
+    )));
+    let expression = element_attributes
+        .iter()
+        .find_map(|attr| match attr {
+            NfSetElementAttribute::Expression(expression) => Some(expression),
+            _ => None,
+        })
+        .expect("missing NFTA_SET_ELEM_EXPR");
+    assert_eq!(expression.name(), Some("counter"));
+    assert_eq!(expression.data(), Some(&counter_data()));
 }

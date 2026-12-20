@@ -291,55 +291,55 @@ impl Emitable for NftablesMessage {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             NftablesMessage::NewTable(NfTableMessage { attributes }) => {
-                attributes.as_slice().emit_nested(out)?
+                attributes.emit_nested(out)?
             }
             NftablesMessage::GetTable(NfTableMessage { attributes }) => {
-                attributes.as_slice().emit_nested(out)?
+                attributes.emit_nested(out)?
             }
             NftablesMessage::DeleteTable(NfTableMessage { attributes }) => {
-                attributes.as_slice().emit_nested(out)?
+                attributes.emit_nested(out)?
             }
             NftablesMessage::NewChain(NfChainMessage { attributes }) => {
-                attributes.as_slice().emit_nested(out)?
+                attributes.emit_nested(out)?
             }
             NftablesMessage::GetChain(NfChainMessage { attributes }) => {
-                attributes.as_slice().emit_nested(out)?
+                attributes.emit_nested(out)?
             }
             NftablesMessage::DeleteChain(NfChainMessage { attributes }) => {
-                attributes.as_slice().emit_nested(out)?
+                attributes.emit_nested(out)?
             }
             NftablesMessage::NewRule(NfRuleMessage { attributes }) => {
-                attributes.as_slice().emit_nested(out)?
+                attributes.emit_nested(out)?
             }
             NftablesMessage::GetRule(NfRuleMessage { attributes }) => {
-                attributes.as_slice().emit_nested(out)?
+                attributes.emit_nested(out)?
             }
             NftablesMessage::DeleteRule(NfRuleMessage { attributes }) => {
-                attributes.as_slice().emit_nested(out)?
+                attributes.emit_nested(out)?
             }
             NftablesMessage::NewSet(NfSetMessage { attributes }) => {
-                attributes.as_slice().emit_nested(out)?
+                attributes.emit_nested(out)?
             }
             NftablesMessage::GetSet(NfSetMessage { attributes }) => {
-                attributes.as_slice().emit_nested(out)?
+                attributes.emit_nested(out)?
             }
             NftablesMessage::DeleteSet(NfSetMessage { attributes }) => {
-                attributes.as_slice().emit_nested(out)?
+                attributes.emit_nested(out)?
             }
             NftablesMessage::NewSetElement(NfSetElementMessage {
                 attributes,
-            }) => attributes.as_slice().emit_nested(out)?,
+            }) => attributes.emit_nested(out)?,
             NftablesMessage::GetSetElement(NfSetElementMessage {
                 attributes,
-            }) => attributes.as_slice().emit_nested(out)?,
+            }) => attributes.emit_nested(out)?,
             NftablesMessage::DeleteSetElement(NfSetElementMessage {
                 attributes,
-            }) => attributes.as_slice().emit_nested(out)?,
+            }) => attributes.emit_nested(out)?,
             NftablesMessage::NewGen(NfGenMessage { attributes }) => {
-                attributes.as_slice().emit_nested(out)?
+                attributes.emit_nested(out)?
             }
             NftablesMessage::GetGen(NfGenMessage { attributes }) => {
-                attributes.as_slice().emit_nested(out)?
+                attributes.emit_nested(out)?
             }
             NftablesMessage::Other(message) => message.emit_nested(out)?,
         };

@@ -138,5 +138,5 @@ pub use self::default::NfDefaultMessage;
 pub use self::message::{
     NfHeader, NfMessage, NfMessageInner, NfProtoFamily, NfSubsystem,
 };
-pub use self::typed_nla::NfNla;
+pub use self::typed_nla::{NfNla, NfNlaList};
 pub use netlink_packet_core::{DefaultMessage, EthernetProtocol};

@@ -3,8 +3,10 @@
 use netlink_packet_core::{DecodeError, ErrorContext as _, Parseable};
 
 use crate::nftables::chain::{hook::HookType, NfChainAttribute};
-use crate::nlas::parse_all_nlas;
+use crate::nlas::parse_nf_nla_list_with;
 use crate::NfProtoFamily;
+
+use crate::NfNlaList;
 
 /// Chain message attributes for `NFT_MSG_NEWCHAIN`, `NFT_MSG_GETCHAIN`, and
 /// `NFT_MSG_DELCHAIN`.
@@ -12,7 +14,7 @@ use crate::NfProtoFamily;
 #[non_exhaustive]
 pub struct NfChainMessage {
     /// Chain attributes.
-    pub attributes: Vec<NfChainAttribute>,
+    pub attributes: NfNlaList<NfChainAttribute>,
 }
 
 impl NfChainMessage {
@@ -33,7 +35,7 @@ impl NfChainMessage {
             NfProtoFamily::Unspec => HookType::Infer,
             _ => HookType::Inet,
         };
-        let attributes = parse_all_nlas(buf, |buf| {
+        let attributes = parse_nf_nla_list_with(buf, |buf| {
             NfChainAttribute::parse_with_hook_type(&buf, hook_type)
         })
         .context("failed to parse chain message nla")?;

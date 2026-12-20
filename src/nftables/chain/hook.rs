@@ -4,10 +4,11 @@ use netlink_packet_core::EmitWriter;
 
 use crate::nftables::chain::NfDeviceAttribute;
 use crate::nlas::validate_empty_payload;
+use crate::NfNlaList;
 use netlink_packet_core::{append_bytes, EncodeError};
 use netlink_packet_core::{
     append_u32_be, parse_string, parse_u32_be, DecodeError, DefaultNla,
-    Emitable, ErrorContext as _, Nla, NlaBuffer, NlasIterator, Parseable,
+    Emitable, ErrorContext as _, Nla, NlaBuffer, Parseable,
     ParseableParametrized, NLA_F_NESTED,
 };
 
@@ -283,7 +284,7 @@ pub enum NfHook {
     /// Single netdevice name (`NFTA_HOOK_DEV`).
     NetDeviceName(String),
     /// List of netdevice selectors (`NFTA_HOOK_DEVS`).
-    NetDevices(Vec<NfDeviceAttribute>),
+    NetDevices(NfNlaList<NfDeviceAttribute>),
     /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
@@ -309,7 +310,7 @@ impl Nla for NfHook {
                 append_bytes(out, string.as_bytes());
                 out.push(0);
             }
-            Self::NetDevices(attrs) => attrs.as_slice().emit_nested(out)?,
+            Self::NetDevices(attrs) => attrs.emit_nested(out)?,
             Self::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
@@ -355,16 +356,10 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, HookType> for NfHook {
             NFTA_HOOK_DEV => Self::NetDeviceName(
                 parse_string(payload).context("invalid NFTA_HOOK_DEV value")?,
             ),
-            NFTA_HOOK_DEVS => {
-                let mut attributes = vec![];
-                for nla in NlasIterator::new(payload)? {
-                    attributes.push(
-                        NfDeviceAttribute::parse(&nla)
-                            .context("invalid NFTA_HOOK_DEVS value")?,
-                    );
-                }
-                Self::NetDevices(attributes)
-            }
+            NFTA_HOOK_DEVS => Self::NetDevices(
+                NfNlaList::parse(payload)
+                    .context("invalid NFTA_HOOK_DEVS value")?,
+            ),
             _ => Self::Other(DefaultNla::parse(buf)?),
         })
     }

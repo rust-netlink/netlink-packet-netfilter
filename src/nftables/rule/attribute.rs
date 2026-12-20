@@ -5,7 +5,7 @@ use netlink_packet_core::EmitWriter;
 use netlink_packet_core::{
     append_u32_be, append_u64_be, parse_string, parse_u32_be, parse_u64_be,
     DecodeError, DefaultNla, Emitable as _, ErrorContext as _, Nla, NlaBuffer,
-    NlasIterator, Parseable, NLA_F_NESTED,
+    Parseable, NLA_F_NESTED,
 };
 
 use crate::nftables::{
@@ -15,6 +15,7 @@ use crate::nftables::{
     rule::NfRuleCompatAttribute,
 };
 use crate::nlas::validate_empty_payload;
+use crate::NfNlaList;
 use netlink_packet_core::{append_bytes, EncodeError};
 
 const NFTA_RULE_UNSPEC: u16 = 0;
@@ -43,9 +44,9 @@ pub enum NfRuleAttribute {
     /// Numeric handle of the rule.
     Handle(u64),
     /// List of expressions in the rule.
-    Expressions(Vec<NfListAttribute<NfExpressionAttribute>>),
+    Expressions(NfNlaList<NfListAttribute<NfExpressionAttribute>>),
     /// Compatibility specifications of the rule.
-    Compat(Vec<NfRuleCompatAttribute>),
+    Compat(NfNlaList<NfRuleCompatAttribute>),
     /// Numeric handle of the previous rule.
     Position(u64),
     /// Custom user data attached to the rule.
@@ -90,8 +91,8 @@ impl Nla for NfRuleAttribute {
             Self::Handle(value) | Self::Position(value) => {
                 append_u64_be(out, *value)
             }
-            Self::Expressions(attrs) => attrs.as_slice().emit_nested(out)?,
-            Self::Compat(attrs) => attrs.as_slice().emit_nested(out)?,
+            Self::Expressions(attrs) => attrs.emit_nested(out)?,
+            Self::Compat(attrs) => attrs.emit_nested(out)?,
             Self::UserData(bytes) => append_bytes(out, bytes.as_slice()),
             Self::Id(value)
             | Self::PositionId(value)
@@ -132,16 +133,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfRuleAttribute {
                     .context("invalid NFTA_RULE_EXPRESSIONS value")?
                     .0,
             ),
-            NFTA_RULE_COMPAT => {
-                let mut attributes = vec![];
-                for nla in NlasIterator::new(payload)? {
-                    attributes.push(
-                        NfRuleCompatAttribute::parse(&nla)
-                            .context("invalid NFTA_RULE_COMPAT value")?,
-                    );
-                }
-                Self::Compat(attributes)
-            }
+            NFTA_RULE_COMPAT => Self::Compat(
+                NfNlaList::parse(payload)
+                    .context("invalid NFTA_RULE_COMPAT value")?,
+            ),
             NFTA_RULE_POSITION => Self::Position(
                 parse_u64_be(payload)
                     .context("invalid NFTA_RULE_POSITION value")?,

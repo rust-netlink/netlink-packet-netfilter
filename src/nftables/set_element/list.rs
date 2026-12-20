@@ -14,6 +14,7 @@ use crate::nftables::{
 use netlink_packet_core::{append_bytes, EncodeError};
 
 use crate::nlas::validate_empty_payload;
+use crate::NfNlaList;
 
 const NFTA_SET_ELEM_LIST_UNSPEC: u16 = 0;
 const NFTA_SET_ELEM_LIST_TABLE: u16 = 1;
@@ -32,7 +33,7 @@ pub enum NfSetElementList {
     /// Name of the set to be changed.
     Set(String),
     /// Set elements (`NFTA_SET_ELEM_LIST_ELEMENTS`).
-    Elements(Vec<NfListAttribute<NfSetElementAttribute>>),
+    Elements(NfNlaList<NfListAttribute<NfSetElementAttribute>>),
     /// Uniquely identifies a set in a transaction.
     SetId(u32),
     /// Unknown or unsupported attribute.
@@ -58,7 +59,7 @@ impl Nla for NfSetElementList {
                 append_bytes(out, string.as_bytes());
                 out.push(0);
             }
-            Self::Elements(elems) => elems.as_slice().emit_nested(out)?,
+            Self::Elements(elems) => elems.emit_nested(out)?,
             Self::SetId(value) => append_u32_be(out, *value),
             Self::Other(attr) => return attr.emit_value(out),
         }

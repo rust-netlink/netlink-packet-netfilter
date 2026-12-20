@@ -15,6 +15,7 @@ use crate::nftables::{
     },
     set_element::NfSetElementFlags,
 };
+use crate::NfNlaList;
 use netlink_packet_core::{append_bytes, EncodeError};
 
 use crate::nlas::validate_empty_payload;
@@ -61,7 +62,7 @@ pub enum NfSetElementAttribute {
     /// Closing key value for the element (`NFTA_SET_ELEM_KEY_END`).
     KeyEnd(NfDataAttribute),
     /// List of element expressions (`NFTA_SET_ELEM_EXPRESSIONS`).
-    ListExpressions(Vec<NfListAttribute<NfExpressionAttribute>>),
+    ListExpressions(NfNlaList<NfListAttribute<NfExpressionAttribute>>),
     /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
@@ -98,7 +99,7 @@ impl Nla for NfSetElementAttribute {
             }
             Self::UserData(bytes) => append_bytes(out, bytes.as_slice()),
             Self::Expression(ex) => ex.emit_nested(out)?,
-            Self::ListExpressions(exs) => exs.as_slice().emit_nested(out)?,
+            Self::ListExpressions(exs) => exs.emit_nested(out)?,
             Self::ObjectReference(string) => {
                 append_bytes(out, string.as_bytes());
                 out.push(0);

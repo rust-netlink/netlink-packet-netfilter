@@ -5,7 +5,7 @@ use netlink_packet_core::EmitWriter;
 use netlink_packet_core::{
     append_u32_be, append_u64_be, parse_string, parse_u32_be, parse_u64_be,
     DecodeError, DefaultNla, Emitable, ErrorContext as _, Nla, NlaBuffer,
-    NlasIterator, Parseable, ParseableParametrized, NLA_F_NESTED,
+    Parseable, ParseableParametrized, NLA_F_NESTED,
 };
 
 use crate::nftables::{
@@ -13,6 +13,7 @@ use crate::nftables::{
     chain::{hook::HookType, NfChainFlags, NfHook},
 };
 use crate::nlas::validate_empty_payload;
+use crate::NfNlaList;
 use netlink_packet_core::{append_bytes, EncodeError};
 
 const NFTA_CHAIN_UNSPEC: u16 = 0;
@@ -42,7 +43,7 @@ pub enum NfChainAttribute {
     /// Name of the chain.
     Name(String),
     /// Hook specification for basechains.
-    Hook(Vec<NfHook>),
+    Hook(NfNlaList<NfHook>),
     /// Policy verdict of the chain.
     Policy(NfVerdict),
     /// Number of references to this chain.
@@ -50,7 +51,7 @@ pub enum NfChainAttribute {
     /// Type name of the string.
     Type(String),
     /// Counter specification of the chain (`NFTA_CHAIN_COUNTERS`).
-    Counter(Vec<NfCounterAttribute>),
+    Counter(NfNlaList<NfCounterAttribute>),
     /// Chain flags (`NFTA_CHAIN_FLAGS`).
     Flags(NfChainFlags),
     /// Uniquely identifies a chain in a transaction.
@@ -88,11 +89,11 @@ impl Nla for NfChainAttribute {
                 out.push(0);
             }
             Self::Handle(value) => append_u64_be(out, *value),
-            Self::Hook(attrs) => attrs.as_slice().emit_nested(out)?,
+            Self::Hook(attrs) => attrs.emit_nested(out)?,
             Self::Policy(value) => append_u32_be(out, (*value).into()),
             Self::Use(value) | Self::Id(value) => append_u32_be(out, *value),
             Self::Flags(flags) => append_u32_be(out, flags.bits()),
-            Self::Counter(attrs) => attrs.as_slice().emit_nested(out)?,
+            Self::Counter(attrs) => attrs.emit_nested(out)?,
             Self::UserData(bytes) => append_bytes(out, bytes.as_slice()),
             Self::Other(attr) => return attr.emit_value(out),
         }
@@ -128,13 +129,10 @@ impl NfChainAttribute {
                 parse_string(payload)
                     .context("invalid NFTA_CHAIN_NAME value")?,
             ),
-            NFTA_CHAIN_HOOK => {
-                let mut nlas = vec![];
-                for nla in NlasIterator::new(payload)? {
-                    nlas.push(NfHook::parse_with_param(&nla, hook_type)?);
-                }
-                Self::Hook(nlas)
-            }
+            NFTA_CHAIN_HOOK => Self::Hook(
+                NfNlaList::parse_with_param(payload, hook_type)
+                    .context("invalid NFTA_CHAIN_HOOK value")?,
+            ),
             NFTA_CHAIN_POLICY => Self::Policy(
                 parse_u32_be(payload)
                     .context("invalid NFTA_CHAIN_POLICY value")?
@@ -148,16 +146,10 @@ impl NfChainAttribute {
                 parse_string(payload)
                     .context("invalid NFTA_CHAIN_TYPE value")?,
             ),
-            NFTA_CHAIN_COUNTERS => {
-                let mut attributes = vec![];
-                for nla in NlasIterator::new(payload)? {
-                    attributes.push(
-                        NfCounterAttribute::parse(&nla)
-                            .context("invalid NFTA_CHAIN_COUNTERS value")?,
-                    );
-                }
-                Self::Counter(attributes)
-            }
+            NFTA_CHAIN_COUNTERS => Self::Counter(
+                NfNlaList::parse(payload)
+                    .context("invalid NFTA_CHAIN_COUNTERS value")?,
+            ),
             NFTA_CHAIN_FLAGS => Self::Flags(NfChainFlags::from_bits_retain(
                 parse_u32_be(payload)
                     .context("invalid NFTA_CHAIN_FLAGS value")?,

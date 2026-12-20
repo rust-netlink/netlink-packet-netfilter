@@ -19,6 +19,7 @@ use crate::nftables::{
     },
 };
 use crate::nlas::validate_empty_payload;
+use crate::NfNlaList;
 use netlink_packet_core::{append_bytes, EncodeError};
 
 // Defined in Linux kernel: include/uapi/linux/netfilter/nf_tables.h
@@ -69,7 +70,7 @@ pub enum NfSetAttribute {
     /// Selection policy (`NFTA_SET_POLICY`).
     Policy(NfSetPolicy),
     /// Set's description.
-    Description(Vec<NfSetDescription>),
+    Description(NfNlaList<NfSetDescription>),
     /// Uniquely identifies a set in a transaction.
     Id(u32),
     /// Default timeout value in milliseconds (`NFTA_SET_TIMEOUT`).
@@ -85,7 +86,7 @@ pub enum NfSetAttribute {
     /// Set expression (`NFTA_SET_EXPR`).
     Expression(NfExpression),
     /// List of set expressions (`NFTA_SET_EXPRESSIONS`).
-    ListExpressions(Vec<NfListAttribute<NfExpressionAttribute>>),
+    ListExpressions(NfNlaList<NfListAttribute<NfExpressionAttribute>>),
     /// Backend type.
     Type(String),
     /// Number of set elements.
@@ -143,9 +144,9 @@ impl Nla for NfSetAttribute {
             Self::Timeout(value) | Self::Handle(value) => {
                 append_u64_be(out, *value)
             }
-            Self::Description(desc) => desc.as_slice().emit_nested(out)?,
+            Self::Description(desc) => desc.emit_nested(out)?,
             Self::Expression(ex) => ex.emit_nested(out)?,
-            Self::ListExpressions(exps) => exps.as_slice().emit_nested(out)?,
+            Self::ListExpressions(exps) => exps.emit_nested(out)?,
             Self::Other(attr) => return attr.emit_value(out),
         }
         Ok(())

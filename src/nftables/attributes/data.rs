@@ -6,13 +6,14 @@ use std::fmt::Debug;
 
 use netlink_packet_core::{
     DecodeError, DefaultNla, Emitable as _, ErrorContext, Nla, NlaBuffer,
-    NlasIterator, Parseable, NLA_F_NESTED,
+    Parseable, NLA_F_NESTED,
 };
 
 use crate::nftables::attributes::NfVerdictAttribute;
 use netlink_packet_core::{append_bytes, EncodeError};
 
 use crate::nlas::validate_empty_payload;
+use crate::NfNlaList;
 
 const NFTA_DATA_UNSPEC: u16 = 0;
 const NFTA_DATA_VALUE: u16 = 1;
@@ -27,7 +28,7 @@ pub enum NfDataAttribute {
     /// Generic data.
     Value(Vec<u8>),
     /// Verdict data (`NFTA_DATA_VERDICT`).
-    Verdict(Vec<NfVerdictAttribute>),
+    Verdict(NfNlaList<NfVerdictAttribute>),
     /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
@@ -46,7 +47,7 @@ impl Nla for NfDataAttribute {
         match self {
             Self::Unspecified => {}
             Self::Value(bytes) => append_bytes(out, bytes),
-            Self::Verdict(attr) => attr.as_slice().emit_nested(out)?,
+            Self::Verdict(attr) => attr.emit_nested(out)?,
             Self::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
@@ -66,17 +67,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfDataAttribute {
                 Self::Unspecified
             }
             NFTA_DATA_VALUE => Self::Value(payload.to_vec()),
-            NFTA_DATA_VERDICT => {
-                let error_msg = "invalid NFTA_DATA_VERDICT";
-                let mut nlas = vec![];
-                for nla in NlasIterator::new(payload)? {
-                    let nla = &nla;
-                    let parsed =
-                        NfVerdictAttribute::parse(nla).context(error_msg)?;
-                    nlas.push(parsed);
-                }
-                Self::Verdict(nlas)
-            }
+            NFTA_DATA_VERDICT => Self::Verdict(
+                NfNlaList::parse(payload)
+                    .context("invalid NFTA_DATA_VERDICT")?,
+            ),
             _ => Self::Other(DefaultNla::parse(buf)?),
         })
     }

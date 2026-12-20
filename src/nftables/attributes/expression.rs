@@ -15,7 +15,9 @@ mod register;
 
 use crate::nftables::attributes::counter::NfCounterAttribute;
 use crate::nftables::attributes::{list::NFTA_LIST_ELEM, NfListAttribute};
+use crate::nlas::parse_nf_nla_list_with;
 use crate::nlas::validate_empty_payload;
+use crate::NfNlaList;
 
 pub use self::{
     bitwise::{NfBitwise, NfBitwiseOp},
@@ -34,7 +36,7 @@ pub use self::{
 
 use netlink_packet_core::{
     parse_string, DecodeError, DefaultNla, Emitable, ErrorContext, Nla,
-    NlaBuffer, NlasIterator, Parseable, ParseableParametrized, NLA_F_NESTED,
+    NlaBuffer, Parseable, ParseableParametrized, NLA_F_NESTED,
 };
 
 const NFTA_EXPR_UNSPEC: u16 = 0;
@@ -46,27 +48,27 @@ const NFTA_EXPR_DATA: u16 = 2;
 #[non_exhaustive]
 pub enum NfExpressions {
     /// `bitwise` expression attributes.
-    Bitwise(Vec<NfBitwise>),
+    Bitwise(NfNlaList<NfBitwise>),
     /// `counter` expression attributes.
-    Counter(Vec<NfCounterAttribute>),
+    Counter(NfNlaList<NfCounterAttribute>),
     /// `cmp` expression attributes.
-    Cmp(Vec<NfCmp>),
+    Cmp(NfNlaList<NfCmp>),
     /// `immediate` expression attributes.
-    Immediate(Vec<NfImmediate>),
+    Immediate(NfNlaList<NfImmediate>),
     /// `lookup` expression attributes.
-    Lookup(Vec<NfLookup>),
+    Lookup(NfNlaList<NfLookup>),
     /// `meta` expression attributes.
-    Meta(Vec<NfMeta>),
+    Meta(NfNlaList<NfMeta>),
     /// `payload` expression attributes.
-    Payload(Vec<NfPayload>),
+    Payload(NfNlaList<NfPayload>),
     /// Expression attributes without a known expression name.
-    Unknown(Vec<DefaultNla>),
+    Unknown(NfNlaList<DefaultNla>),
     /// Unknown expression type with its raw attributes.
     Other {
         /// Expression type name.
         expression_type: String,
         /// Raw expression attributes.
-        attributes: Vec<DefaultNla>,
+        attributes: NfNlaList<DefaultNla>,
     },
 }
 
@@ -93,12 +95,12 @@ pub enum NfExpressionAttribute {
 #[non_exhaustive]
 pub struct NfExpression {
     /// Ordered expression attributes.
-    pub attributes: Vec<NfExpressionAttribute>,
+    pub attributes: NfNlaList<NfExpressionAttribute>,
 }
 
 impl NfExpression {
     /// Create an expression from its ordered attributes.
-    pub fn new(attributes: Vec<NfExpressionAttribute>) -> Self {
+    pub fn new(attributes: NfNlaList<NfExpressionAttribute>) -> Self {
         Self { attributes }
     }
 
@@ -135,13 +137,16 @@ impl From<NfExpressions> for NfExpression {
                 ..
             } => Some(expression_type.as_str()),
         };
-        Self::new(match name {
-            Some(name) => vec![
-                NfExpressionAttribute::Name(name.to_string()),
-                NfExpressionAttribute::Data(ex),
-            ],
-            None => vec![NfExpressionAttribute::Data(ex)],
-        })
+        Self::new(
+            match name {
+                Some(name) => vec![
+                    NfExpressionAttribute::Name(name.to_string()),
+                    NfExpressionAttribute::Data(ex),
+                ],
+                None => vec![NfExpressionAttribute::Data(ex)],
+            }
+            .into(),
+        )
     }
 }
 
@@ -156,15 +161,14 @@ impl From<NfExpressions> for NfListAttribute<NfExpressionAttribute> {
 
 impl Emitable for NfExpression {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        self.attributes.as_slice().emit_nested(out)
+        self.attributes.emit_nested(out)
     }
 }
 
 impl Parseable<[u8]> for NfExpression {
     fn parse(buf: &[u8]) -> Result<Self, DecodeError> {
-        let mut attributes = Vec::new();
         let mut name = None;
-        for nla in NlasIterator::new(buf)? {
+        let attributes = parse_nf_nla_list_with(buf, |nla| {
             let parse_name = if nla.kind_bare() == NFTA_EXPR_DATA {
                 name.clone()
             } else {
@@ -176,8 +180,8 @@ impl Parseable<[u8]> for NfExpression {
             if let NfExpressionAttribute::Name(parsed_name) = &attribute {
                 name = Some(parsed_name.clone());
             }
-            attributes.push(attribute);
-        }
+            Ok(attribute)
+        })?;
         Ok(Self::new(attributes))
     }
 }
@@ -185,17 +189,15 @@ impl Parseable<[u8]> for NfExpression {
 impl Emitable for NfExpressions {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Bitwise(attrs) => attrs.as_slice().emit_nested(out)?,
-            Self::Counter(attrs) => attrs.as_slice().emit_nested(out)?,
-            Self::Cmp(attrs) => attrs.as_slice().emit_nested(out)?,
-            Self::Immediate(attrs) => attrs.as_slice().emit_nested(out)?,
-            Self::Lookup(attrs) => attrs.as_slice().emit_nested(out)?,
-            Self::Meta(attrs) => attrs.as_slice().emit_nested(out)?,
-            Self::Payload(attrs) => attrs.as_slice().emit_nested(out)?,
-            Self::Unknown(attrs) => attrs.as_slice().emit_nested(out)?,
-            Self::Other { attributes, .. } => {
-                attributes.as_slice().emit_nested(out)?
-            }
+            Self::Bitwise(attrs) => attrs.emit_nested(out)?,
+            Self::Counter(attrs) => attrs.emit_nested(out)?,
+            Self::Cmp(attrs) => attrs.emit_nested(out)?,
+            Self::Immediate(attrs) => attrs.emit_nested(out)?,
+            Self::Lookup(attrs) => attrs.emit_nested(out)?,
+            Self::Meta(attrs) => attrs.emit_nested(out)?,
+            Self::Payload(attrs) => attrs.emit_nested(out)?,
+            Self::Unknown(attrs) => attrs.emit_nested(out)?,
+            Self::Other { attributes, .. } => attributes.emit_nested(out)?,
         }
         Ok(())
     }
@@ -209,74 +211,19 @@ impl<T: AsRef<[u8]> + ?Sized + Debug> ParseableParametrized<T, Option<String>>
         name: Option<String>,
     ) -> Result<Self, DecodeError> {
         Ok(match name {
-            None => {
-                let mut nlas = vec![];
-                for nla in NlasIterator::new(buf)? {
-                    nlas.push(DefaultNla::parse(&nla)?);
-                }
-
-                Self::Unknown(nlas)
-            }
+            None => Self::Unknown(NfNlaList::parse(buf.as_ref())?),
             Some(name) => match name.as_str() {
-                "bitwise" => {
-                    let mut nlas = vec![];
-                    for nla in NlasIterator::new(buf)? {
-                        nlas.push(NfBitwise::parse(&nla)?);
-                    }
-                    Self::Bitwise(nlas)
-                }
-                "counter" => {
-                    let mut nlas = vec![];
-                    for nla in NlasIterator::new(buf)? {
-                        nlas.push(NfCounterAttribute::parse(&nla)?);
-                    }
-                    Self::Counter(nlas)
-                }
-                "cmp" => {
-                    let mut nlas = vec![];
-                    for nla in NlasIterator::new(buf)? {
-                        nlas.push(NfCmp::parse(&nla)?);
-                    }
-                    Self::Cmp(nlas)
-                }
-                "immediate" => {
-                    let mut nlas = vec![];
-                    for nla in NlasIterator::new(buf)? {
-                        nlas.push(NfImmediate::parse(&nla)?);
-                    }
-                    Self::Immediate(nlas)
-                }
-                "lookup" => {
-                    let mut nlas = vec![];
-                    for nla in NlasIterator::new(buf)? {
-                        nlas.push(NfLookup::parse(&nla)?);
-                    }
-                    Self::Lookup(nlas)
-                }
-                "meta" => {
-                    let mut nlas = vec![];
-                    for nla in NlasIterator::new(buf)? {
-                        nlas.push(NfMeta::parse(&nla)?);
-                    }
-                    Self::Meta(nlas)
-                }
-                "payload" => {
-                    let mut nlas = vec![];
-                    for nla in NlasIterator::new(buf)? {
-                        nlas.push(NfPayload::parse(&nla)?);
-                    }
-                    Self::Payload(nlas)
-                }
-                name => {
-                    let mut nlas = vec![];
-                    for nla in NlasIterator::new(buf)? {
-                        nlas.push(DefaultNla::parse(&nla)?);
-                    }
-                    Self::Other {
-                        expression_type: name.to_string(),
-                        attributes: nlas,
-                    }
-                }
+                "bitwise" => Self::Bitwise(NfNlaList::parse(buf.as_ref())?),
+                "counter" => Self::Counter(NfNlaList::parse(buf.as_ref())?),
+                "cmp" => Self::Cmp(NfNlaList::parse(buf.as_ref())?),
+                "immediate" => Self::Immediate(NfNlaList::parse(buf.as_ref())?),
+                "lookup" => Self::Lookup(NfNlaList::parse(buf.as_ref())?),
+                "meta" => Self::Meta(NfNlaList::parse(buf.as_ref())?),
+                "payload" => Self::Payload(NfNlaList::parse(buf.as_ref())?),
+                name => Self::Other {
+                    expression_type: name.to_string(),
+                    attributes: NfNlaList::parse(buf.as_ref())?,
+                },
             },
         })
     }

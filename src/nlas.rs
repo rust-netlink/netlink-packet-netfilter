@@ -4,6 +4,8 @@ use netlink_packet_core::{
     DecodeError, DecodeErrorKind, ErrorContext, NlaBuffer, NlasIterator,
 };
 
+use crate::NfNlaList;
+
 pub(crate) fn validate_fixed_payload_len(
     payload: &[u8],
     expected: usize,
@@ -42,4 +44,20 @@ where
         .map(f)
         .collect::<Result<Vec<_>, _>>()
         .context("failed to parse NLAs")
+}
+
+pub(crate) fn parse_nf_nla_list_with<F, T>(
+    payload: &[u8],
+    mut f: F,
+) -> Result<NfNlaList<T>, DecodeError>
+where
+    F: for<'a> FnMut(NlaBuffer<'a>) -> Result<T, DecodeError>,
+{
+    let mut values = Vec::new();
+    let mut raw_kinds = Vec::new();
+    for nla in NlasIterator::new(payload)? {
+        raw_kinds.push(nla.kind());
+        values.push(f(nla)?);
+    }
+    Ok(NfNlaList::from_raw_parts(values, raw_kinds))
 }
