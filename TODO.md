@@ -24,9 +24,6 @@
 - Add explicit strict and legacy parsing modes for `NLA_F_NESTED`. Modern
   parsers using `nla_parse_nested()` require the flag, while legacy parsers
   using `nla_parse_nested_deprecated()` accept both forms.
-- Replace environment-specific addresses and interface names in older
-  conntrack and nftables capture fixtures with documentation ranges and
-  neutral names while keeping byte-exact round trips.
 - Capture additional nlmon fixtures for nftables trace, object, flow table,
   reset, and destroy traffic, and for the remaining untyped subsystems.
 
