@@ -7,6 +7,9 @@ mod message;
 mod policy;
 
 pub use self::{
-    attribute::NfSetAttribute, description::NfSetDescription,
-    flags::NfSetFlags, message::NfSetMessage, policy::NfSetPolicy,
+    attribute::NfSetAttribute,
+    description::{NfSetConcat, NfSetDescription, NfSetField},
+    flags::NfSetFlags,
+    message::NfSetMessage,
+    policy::NfSetPolicy,
 };

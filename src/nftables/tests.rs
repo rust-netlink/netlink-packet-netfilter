@@ -14,10 +14,11 @@ use crate::nftables::{
     NfExpressionAttribute, NfExpressions, NfGenAttribute, NfGenMessage, NfHook,
     NfHookNumber, NfImmediate, NfInetHookNumber, NfListAttribute, NfLookup,
     NfLookupFlags, NfMeta, NfMetaKey, NfOperator, NfPayload, NfPayloadBase,
-    NfRegister, NfRuleAttribute, NfRuleMessage, NfSetAttribute,
-    NfSetElementAttribute, NfSetElementList, NfSetElementMessage, NfSetFlags,
-    NfSetMessage, NfSetPolicy, NfTableAttribute, NfTableFlags, NfTableMessage,
-    NfVerdict, NfVerdictAttribute, NftablesMessage, NftablesMessageType,
+    NfRegister, NfRuleAttribute, NfRuleMessage, NfSetAttribute, NfSetConcat,
+    NfSetDescription, NfSetElementAttribute, NfSetElementList,
+    NfSetElementMessage, NfSetField, NfSetFlags, NfSetMessage, NfSetPolicy,
+    NfTableAttribute, NfTableFlags, NfTableMessage, NfVerdict,
+    NfVerdictAttribute, NftablesMessage, NftablesMessageType,
 };
 
 const NFNL_SUBSYS_NFTABLES: u8 = libc::NFNL_SUBSYS_NFTABLES as u8;
@@ -812,6 +813,72 @@ fn test_nft_set_policy() {
         inner => panic!("unexpected nftables message: {inner:?}"),
     };
     assert!(attributes.contains(&NfSetAttribute::Policy(NfSetPolicy::Memory)));
+}
+
+// nlmon capture on dev of the kernel reply for `nft list ruleset` with:
+//   set concat_set {
+//       type ipv4_addr . inet_service
+//       flags interval
+//   }
+#[test]
+fn test_nft_set_description_concat() {
+    let raw: Vec<u8> = vec![
+        0xcc, 0x00, 0x00, 0x00, 0x09, 0x0a, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0xc7, 0x8e, 0x00, 0x00, 0x02, 0x00, 0x00, 0x02, 0x0f, 0x00, 0x01, 0x00,
+        0x6e, 0x66, 0x6d, 0x6f, 0x6e, 0x5f, 0x74, 0x6f, 0x64, 0x6f, 0x00, 0x00,
+        0x0f, 0x00, 0x02, 0x00, 0x63, 0x6f, 0x6e, 0x63, 0x61, 0x74, 0x5f, 0x73,
+        0x65, 0x74, 0x00, 0x00, 0x0c, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x84,
+        0x08, 0x00, 0x04, 0x00, 0x00, 0x00, 0x01, 0xcd, 0x08, 0x00, 0x05, 0x00,
+        0x00, 0x00, 0x00, 0x08, 0x1e, 0x00, 0x0d, 0x00, 0x00, 0x04, 0x00, 0x00,
+        0x00, 0x00, 0x03, 0x12, 0x00, 0x04, 0x0d, 0x00, 0x00, 0x00, 0x01, 0x0a,
+        0x00, 0x00, 0x00, 0x04, 0x04, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00,
+        0x20, 0x00, 0x09, 0x00, 0x1c, 0x00, 0x02, 0x00, 0x0c, 0x00, 0x01, 0x00,
+        0x08, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x04, 0x0c, 0x00, 0x01, 0x00,
+        0x08, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x02, 0x29, 0x00, 0x13, 0x00,
+        0x6e, 0x66, 0x74, 0x5f, 0x73, 0x65, 0x74, 0x5f, 0x70, 0x69, 0x70, 0x61,
+        0x70, 0x6f, 0x5f, 0x61, 0x76, 0x78, 0x32, 0x5f, 0x74, 0x79, 0x70, 0x65,
+        0x20, 0x5b, 0x6e, 0x66, 0x5f, 0x74, 0x61, 0x62, 0x6c, 0x65, 0x73, 0x5d,
+        0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x14, 0x00, 0x00, 0x00, 0x00, 0x01,
+    ];
+
+    let parsed = NetlinkMessage::<NfMessage>::deserialize(&raw).unwrap();
+    let message = match &parsed.payload {
+        NetlinkPayload::InnerMessage(message) => message,
+        payload => panic!("unexpected payload: {payload:?}"),
+    };
+    assert_eq!(message.header, NfHeader::new(NfProtoFamily::Ipv4, 0, 2));
+    let attributes = match &message.inner {
+        NfMessageInner::Nftables(NftablesMessage::NewSet(NfSetMessage {
+            attributes,
+        })) => attributes,
+        inner => panic!("unexpected nftables message: {inner:?}"),
+    };
+    let description = attributes
+        .iter()
+        .find_map(|attr| match attr {
+            NfSetAttribute::Description(description) => Some(description),
+            _ => None,
+        })
+        .expect("missing NFTA_SET_DESC");
+    assert_eq!(
+        description,
+        &vec![NfSetDescription::Concat(vec![
+            NfSetConcat::Element {
+                kind: 1,
+                attributes: vec![NfSetField::Length(4)],
+            },
+            NfSetConcat::Element {
+                kind: 1,
+                attributes: vec![NfSetField::Length(2)],
+            },
+        ])]
+    );
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    let reparsed = NetlinkMessage::<NfMessage>::deserialize(&emitted).unwrap();
+    assert_eq!(reparsed, parsed);
 }
 
 // nlmon capture on dev of the `nft -f` batch request for:
