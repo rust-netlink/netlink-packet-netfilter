@@ -5,7 +5,7 @@ use netlink_packet_core::EmitWriter;
 use std::mem::size_of;
 
 use netlink_packet_core::{append_bytes, EncodeError};
-use netlink_packet_core::{DecodeError, Emitable};
+use netlink_packet_core::{DecodeError, DecodeErrorKind, Emitable};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 #[derive(
@@ -43,12 +43,19 @@ impl NfTcpFlags {
 
     /// Parse a two-byte TCP flags value.
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
+        let expected = size_of::<TCPFlagsBuffer>();
+        if payload.len() > expected {
+            return Err(DecodeError::new(
+                DecodeErrorKind::InvalidLength,
+                format!(
+                    "invalid TCP flags payload length: expected {expected} bytes, got {}",
+                    payload.len()
+                ),
+            ));
+        }
         let (raw, _) =
             TCPFlagsBuffer::ref_from_prefix(payload).map_err(|_| {
-                DecodeError::buffer_too_small(
-                    payload.len(),
-                    size_of::<TCPFlagsBuffer>(),
-                )
+                DecodeError::buffer_too_small(payload.len(), expected)
             })?;
         Ok(Self {
             flags: raw.flags,
@@ -86,5 +93,18 @@ mod tests {
         flags.emit(&mut buffer).unwrap();
 
         assert_eq!(NfTcpFlags::parse(&buffer).unwrap(), flags);
+    }
+
+    #[test]
+    fn parse_requires_exact_two_byte_payload() {
+        let short = NfTcpFlags::parse(&[0x12]).unwrap_err();
+        assert!(short.is_buffer_too_small());
+        assert_eq!(
+            NfTcpFlags::parse(&[0x12, 0x34]).unwrap(),
+            NfTcpFlags::new(0x12, 0x34)
+        );
+
+        let long = NfTcpFlags::parse(&[0x12, 0x34, 0x56]).unwrap_err();
+        assert!(long.is_invalid_length());
     }
 }
