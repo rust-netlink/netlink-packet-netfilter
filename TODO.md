@@ -9,8 +9,6 @@
 - Add typed modules for the named but opaque nfnetlink subsystems:
   `ConntrackExpectation`, `Queue`, `Osf`, `IpSet`, `Acct`,
   `ConntrackTimeout`, `ConntrackHelper`, `NftCompat`, and `Hook`.
-- Expose family-aware standalone parsing for `NfUlogMessage` and
-  `NfPacketNla`, matching `NfPacketHdr` and the nftables parsing paths.
 - Decide whether to expand the abbreviated
   `NfConntrackMessage::GetCtrZero` name before API stabilization.
 

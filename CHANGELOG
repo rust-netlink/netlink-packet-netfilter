@@ -44,6 +44,8 @@
   object data.
 - Add typed nftables trace event messages and attributes, including
   verdict, packet headers, interfaces, marks, and conntrack metadata.
+- Expose `parse_with_family` on `NfUlogMessage` and `NfPacketNla` for
+  family-aware standalone parsing of NFLOG payloads and packet attributes.
 - Recognize every current `NFNL_SUBSYS_*` identifier and add
   `NfConntrackMessage` variants for counter-zero, statistics, dying, and
   unconfirmed queries.

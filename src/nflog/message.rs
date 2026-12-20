@@ -81,7 +81,13 @@ impl Emitable for NfUlogMessage {
 }
 
 impl NfUlogMessage {
-    pub(crate) fn parse_with_family(
+    /// Parse an NFLOG message using the `nfgenmsg` protocol family.
+    ///
+    /// The family determines how the hook number in `NFULA_PACKET_HDR` is
+    /// interpreted. Use [`ParseableParametrized::parse_with_param`] when no
+    /// family is available; the hook is then preserved as
+    /// [`crate::nflog::NfPacketHook::Other`].
+    pub fn parse_with_family(
         buf: &[u8],
         message_type: u8,
         family: NfProtoFamily,

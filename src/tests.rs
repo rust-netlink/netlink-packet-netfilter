@@ -21,14 +21,15 @@ use crate::{
     },
     control::NfControlMessage,
     message::{NfProtoFamily, NfSubsystem},
-    nflog::NfUlogMessage,
+    nflog::{NfPacketHook, NfPacketNla, NfUlogMessage, NfUlogMessageType},
     nftables::{
         NfBitwise, NfChainAttribute, NfCmp, NfCounterAttribute,
         NfDataAttribute, NfDeviceAttribute, NfExpressionAttribute,
-        NfGenAttribute, NfImmediate, NfListAttribute, NfLookup, NfMeta,
-        NfPayload, NfRuleAttribute, NfRuleCompatAttribute, NfSetAttribute,
-        NfSetDescription, NfSetElementAttribute, NfSetElementList, NfSetField,
-        NfTableAttribute, NfVerdictAttribute, NftablesMessage,
+        NfGenAttribute, NfImmediate, NfInetHookNumber, NfListAttribute,
+        NfLookup, NfMeta, NfPayload, NfRuleAttribute, NfRuleCompatAttribute,
+        NfSetAttribute, NfSetDescription, NfSetElementAttribute,
+        NfSetElementList, NfSetField, NfTableAttribute, NfVerdictAttribute,
+        NftablesMessage,
     },
     DefaultMessage, NfDefaultMessage, NfHeader, NfMessage, NfMessageInner,
 };
@@ -1163,6 +1164,61 @@ fn test_unknown_nested_attributes_preserve_nested_flag() {
         expected.emit(&mut raw).unwrap();
         assert_netfilter_round_trip(&raw, message_type, &expected);
     }
+}
+
+// nlmon capture of the NFULA_PACKET_HDR attribute from an IPv4 NFLOG
+// packet: EthernetProtocol::Ip with local-out hook 3.
+#[test]
+fn test_nflog_family_aware_standalone_parsing() {
+    let raw_packet_hdr = [0x08, 0x00, 0x01, 0x00, 0x08, 0x00, 0x03, 0x00];
+
+    let nla = NlaBuffer::new(&raw_packet_hdr).unwrap();
+    let parsed =
+        NfPacketNla::parse_with_family(&nla, NfProtoFamily::Ipv4).unwrap();
+    assert!(matches!(
+        parsed,
+        NfPacketNla::PacketHdr(ref hdr)
+            if hdr.hook() == NfPacketHook::Inet(NfInetHookNumber::LocalOut)
+    ));
+
+    let parsed = NfPacketNla::parse(&nla).unwrap();
+    assert!(matches!(
+        parsed,
+        NfPacketNla::PacketHdr(ref hdr)
+            if hdr.hook() == NfPacketHook::Other(3)
+    ));
+
+    let parsed = NfUlogMessage::parse_with_family(
+        &raw_packet_hdr,
+        u8::from(NfUlogMessageType::Packet),
+        NfProtoFamily::Ipv4,
+    )
+    .unwrap();
+    assert!(matches!(
+        parsed,
+        NfUlogMessage::Packet(ref nlas)
+            if matches!(
+                nlas.first(),
+                Some(NfPacketNla::PacketHdr(hdr))
+                    if hdr.hook()
+                        == NfPacketHook::Inet(NfInetHookNumber::LocalOut)
+            )
+    ));
+
+    let parsed = NfUlogMessage::parse_with_param(
+        &raw_packet_hdr,
+        u8::from(NfUlogMessageType::Packet),
+    )
+    .unwrap();
+    assert!(matches!(
+        parsed,
+        NfUlogMessage::Packet(ref nlas)
+            if matches!(
+                nlas.first(),
+                Some(NfPacketNla::PacketHdr(hdr))
+                    if hdr.hook() == NfPacketHook::Other(3)
+            )
+    ));
 }
 
 #[test]

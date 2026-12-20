@@ -296,7 +296,12 @@ impl Nla for NfPacketNla {
 }
 
 impl NfPacketNla {
-    pub(crate) fn parse_with_family(
+    /// Parse one NFLOG packet attribute using the message's protocol family.
+    ///
+    /// The family determines how the hook number in `NFULA_PACKET_HDR` is
+    /// interpreted. Use [`Parseable::parse`] when no family is available; the
+    /// hook is then preserved as [`crate::nflog::NfPacketHook::Other`].
+    pub fn parse_with_family(
         buf: &NlaBuffer<'_>,
         family: NfProtoFamily,
     ) -> Result<Self, DecodeError> {
