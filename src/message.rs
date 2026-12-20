@@ -338,9 +338,10 @@ impl ParseableParametrized<[u8], u16> for NfMessage {
                 .context("failed to parse nfnetlink control message payload")?,
             ),
             NfSubsystem::Ulog => NfMessageInner::Ulog(
-                NfUlogMessage::parse_with_param(
+                NfUlogMessage::parse_with_family(
                     &buf[NETFILTER_HEADER_LEN..],
                     message_type,
+                    header.family,
                 )
                 .context("failed to parse nflog payload")?,
             ),

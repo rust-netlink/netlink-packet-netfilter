@@ -21,8 +21,8 @@ use netlink_packet_netfilter::{
     nflog::{
         config_request, NfArpHwType, NfConfigCmd, NfConfigFlags, NfConfigMode,
         NfConfigNla, NfConntrackInfo, NfCopyMode, NfHwAddr, NfPacketHdr,
-        NfPacketNla, NfTimeout, NfTimestamp, NfUlogMessage, NfUlogMessageType,
-        NfVlanAttribute,
+        NfPacketHook, NfPacketNla, NfTimeout, NfTimestamp, NfUlogMessage,
+        NfUlogMessageType, NfVlanAttribute,
     },
     nftables::{
         NfArpHookNumber, NfBitwise, NfBitwiseOp, NfBridgeHookNumber,
@@ -306,13 +306,49 @@ fn public_values_are_constructible() {
     );
     assert!(NfHwAddr::new(&[]).is_empty());
 
-    let packet_hdr = NfPacketHdr::new(0x0800, 3);
+    let packet_hdr = NfPacketHdr::new(
+        0x0800,
+        NfPacketHook::Inet(NfInetHookNumber::LocalOut),
+    );
     assert_eq!(packet_hdr.hw_protocol(), 0x0800);
-    assert_eq!(packet_hdr.hook(), 3);
     assert_eq!(
-        NfPacketHdr::parse(&emit_nla_payload(&packet_hdr)).unwrap(),
+        packet_hdr.hook(),
+        NfPacketHook::Inet(NfInetHookNumber::LocalOut)
+    );
+    let packet_hdr_payload = emit_nla_payload(&packet_hdr);
+    assert_eq!(
+        NfPacketHdr::parse_with_family(
+            &packet_hdr_payload,
+            NfProtoFamily::Ipv4
+        )
+        .unwrap(),
         packet_hdr
     );
+    assert_eq!(
+        NfPacketHdr::parse(&packet_hdr_payload).unwrap().hook(),
+        NfPacketHook::Other(3)
+    );
+    assert_eq!(
+        NfPacketHook::from_family(0, NfProtoFamily::Bridge),
+        NfPacketHook::Bridge(NfBridgeHookNumber::PreRouting)
+    );
+    assert_eq!(
+        NfPacketHook::from_family(1, NfProtoFamily::ARP),
+        NfPacketHook::Arp(NfArpHookNumber::Out)
+    );
+    assert_eq!(
+        NfPacketHook::from_family(0, NfProtoFamily::NetDev),
+        NfPacketHook::Dev(NfDevHookNumber::Ingress)
+    );
+    assert_eq!(
+        NfPacketHook::from_family(0xfe, NfProtoFamily::Unspec),
+        NfPacketHook::Other(0xfe)
+    );
+    assert_eq!(
+        u8::try_from(NfPacketHook::Inet(NfInetHookNumber::LocalOut)).unwrap(),
+        3
+    );
+    assert_eq!(u8::try_from(NfPacketHook::Other(0xfe)).unwrap(), 0xfe);
 
     let timestamp = NfTimestamp::new(1_700_000_000, 123_456);
     assert_eq!(timestamp.sec(), 1_700_000_000);
@@ -1384,7 +1420,8 @@ fn nlmon_captured_messages_round_trip() {
     match parsed.inner {
         NfMessageInner::Ulog(NfUlogMessage::Packet(nlas)) => {
             assert!(nlas.contains(&NfPacketNla::PacketHdr(NfPacketHdr::new(
-                0x0800, 3
+                0x0800,
+                NfPacketHook::Inet(NfInetHookNumber::LocalOut),
             ))));
             assert!(nlas.contains(&NfPacketNla::Prefix(
                 CString::new("nfmon: ").unwrap()
@@ -1473,6 +1510,10 @@ fn nlmon_captured_messages_round_trip() {
     let parsed = assert_nlmon_round_trip(&nflog_vlan_packet);
     match parsed.inner {
         NfMessageInner::Ulog(NfUlogMessage::Packet(nlas)) => {
+            assert!(nlas.contains(&NfPacketNla::PacketHdr(NfPacketHdr::new(
+                0x0800,
+                NfPacketHook::Dev(NfDevHookNumber::Ingress),
+            ))));
             assert!(nlas.contains(&NfPacketNla::HwType(NfArpHwType::Ether)));
             assert!(nlas.contains(&NfPacketNla::Vlan(vec![
                 NfVlanAttribute::Tci(10),

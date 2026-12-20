@@ -16,6 +16,7 @@ use crate::nflog::nlas::packet::{
     conntrack_info::NfConntrackInfo, hw_addr::NfHwAddr, hw_type::NfArpHwType,
     packet_hdr::NfPacketHdr, timestamp::NfTimestamp, vlan::NfVlanAttribute,
 };
+use crate::NfProtoFamily;
 use netlink_packet_core::{append_bytes, EncodeError};
 
 const NFULA_CT: u16 = libc::NFULA_CT as u16;
@@ -296,12 +297,15 @@ impl Nla for NfPacketNla {
     }
 }
 
-impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfPacketNla {
-    fn parse(buf: &NlaBuffer<'buffer>) -> Result<Self, DecodeError> {
+impl NfPacketNla {
+    pub(crate) fn parse_with_family(
+        buf: &NlaBuffer<'_>,
+        family: NfProtoFamily,
+    ) -> Result<Self, DecodeError> {
         let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
-            NFULA_PACKET_HDR => NfPacketHdr::parse(payload)
+            NFULA_PACKET_HDR => NfPacketHdr::parse_with_family(payload, family)
                 .context("invalid NFULA_PACKET_HDR value")?
                 .into(),
 
@@ -391,5 +395,11 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfPacketNla {
             _ => NfPacketNla::Other(DefaultNla::parse(buf)?),
         };
         Ok(nla)
+    }
+}
+
+impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfPacketNla {
+    fn parse(buf: &NlaBuffer<'buffer>) -> Result<Self, DecodeError> {
+        Self::parse_with_family(buf, NfProtoFamily::Unspec)
     }
 }

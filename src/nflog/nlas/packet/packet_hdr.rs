@@ -8,6 +8,9 @@ use netlink_packet_core::{append_bytes, EncodeError};
 use netlink_packet_core::{DecodeError, Nla};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
+use crate::nflog::NfPacketHook;
+use crate::NfProtoFamily;
+
 const NFULA_PACKET_HDR: u16 = libc::NFULA_PACKET_HDR as u16;
 
 #[derive(
@@ -32,12 +35,12 @@ pub(crate) struct PacketHdrBuffer {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NfPacketHdr {
     hw_protocol: u16,
-    hook: u8,
+    hook: NfPacketHook,
 }
 
 impl NfPacketHdr {
     /// Create a packet header from the hardware protocol and hook number.
-    pub const fn new(hw_protocol: u16, hook: u8) -> Self {
+    pub const fn new(hw_protocol: u16, hook: NfPacketHook) -> Self {
         Self { hw_protocol, hook }
     }
 
@@ -46,13 +49,24 @@ impl NfPacketHdr {
         self.hw_protocol
     }
 
-    /// Return the netfilter hook number.
-    pub const fn hook(&self) -> u8 {
+    /// Return the family-aware netfilter hook number.
+    pub const fn hook(&self) -> NfPacketHook {
         self.hook
     }
 
     /// Parse a packet header from its 4-byte payload.
+    ///
+    /// Without an `nfgenmsg` family the hook number is preserved as
+    /// [`NfPacketHook::Other`].
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
+        Self::parse_with_family(payload, NfProtoFamily::Unspec)
+    }
+
+    /// Parse a packet header using the NFLOG message family.
+    pub fn parse_with_family(
+        payload: &[u8],
+        family: NfProtoFamily,
+    ) -> Result<Self, DecodeError> {
         let (raw, _) =
             PacketHdrBuffer::ref_from_prefix(payload).map_err(|_| {
                 DecodeError::buffer_too_small(
@@ -62,18 +76,20 @@ impl NfPacketHdr {
             })?;
         Ok(Self {
             hw_protocol: u16::from_be(raw.hw_protocol),
-            hook: raw.hook,
+            hook: NfPacketHook::from_family(raw.hook, family),
         })
     }
 }
 
-impl From<&NfPacketHdr> for PacketHdrBuffer {
-    fn from(value: &NfPacketHdr) -> Self {
-        Self {
+impl TryFrom<&NfPacketHdr> for PacketHdrBuffer {
+    type Error = EncodeError;
+
+    fn try_from(value: &NfPacketHdr) -> Result<Self, Self::Error> {
+        Ok(Self {
             hw_protocol: value.hw_protocol.to_be(),
-            hook: value.hook,
+            hook: value.hook.try_into()?,
             pad: 0,
-        }
+        })
     }
 }
 
@@ -83,7 +99,7 @@ impl Nla for NfPacketHdr {
     }
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        let raw = PacketHdrBuffer::from(self);
+        let raw = PacketHdrBuffer::try_from(self)?;
         append_bytes(out, raw.as_bytes());
         Ok(())
     }
@@ -95,7 +111,10 @@ mod tests {
 
     #[test]
     fn constructor_and_accessors_round_trip() {
-        let header = NfPacketHdr::new(0x0800, 1);
+        let header = NfPacketHdr::new(
+            0x0800,
+            NfPacketHook::Inet(crate::nftables::NfInetHookNumber::LocalIn),
+        );
         let mut buffer = Vec::new();
 
         header
@@ -103,7 +122,18 @@ mod tests {
             .unwrap();
 
         assert_eq!(header.hw_protocol(), 0x0800);
-        assert_eq!(header.hook(), 1);
-        assert_eq!(NfPacketHdr::parse(&buffer).unwrap(), header);
+        assert_eq!(
+            header.hook(),
+            NfPacketHook::Inet(crate::nftables::NfInetHookNumber::LocalIn)
+        );
+        assert_eq!(
+            NfPacketHdr::parse_with_family(&buffer, NfProtoFamily::Ipv4)
+                .unwrap(),
+            header
+        );
+        assert_eq!(
+            NfPacketHdr::parse(&buffer).unwrap().hook(),
+            NfPacketHook::Other(1)
+        );
     }
 }

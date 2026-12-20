@@ -8,7 +8,7 @@ use netlink_packet_core::{
 
 use crate::nflog::{NfConfigNla, NfPacketNla};
 use crate::nlas::parse_all_nlas;
-use crate::NfDefaultMessage;
+use crate::{NfDefaultMessage, NfProtoFamily};
 use netlink_packet_core::EncodeError;
 
 /// NFLOG (`NFNL_SUBSYS_ULOG`) message payload.
@@ -80,10 +80,11 @@ impl Emitable for NfUlogMessage {
     }
 }
 
-impl ParseableParametrized<[u8], u8> for NfUlogMessage {
-    fn parse_with_param(
+impl NfUlogMessage {
+    pub(crate) fn parse_with_family(
         buf: &[u8],
         message_type: u8,
+        family: NfProtoFamily,
     ) -> Result<Self, DecodeError> {
         Ok(match NfUlogMessageType::from(message_type) {
             NfUlogMessageType::Config => {
@@ -94,7 +95,7 @@ impl ParseableParametrized<[u8], u8> for NfUlogMessage {
             }
             NfUlogMessageType::Packet => {
                 let nlas = parse_all_nlas(buf, |nla_buf| {
-                    NfPacketNla::parse(&nla_buf)
+                    NfPacketNla::parse_with_family(&nla_buf, family)
                 })?;
                 NfUlogMessage::Packet(nlas)
             }
@@ -102,5 +103,14 @@ impl ParseableParametrized<[u8], u8> for NfUlogMessage {
                 NfDefaultMessage::new(message_type, buf.to_vec()),
             ),
         })
+    }
+}
+
+impl ParseableParametrized<[u8], u8> for NfUlogMessage {
+    fn parse_with_param(
+        buf: &[u8],
+        message_type: u8,
+    ) -> Result<Self, DecodeError> {
+        Self::parse_with_family(buf, message_type, NfProtoFamily::Unspec)
     }
 }

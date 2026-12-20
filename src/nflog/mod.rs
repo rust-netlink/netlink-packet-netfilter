@@ -15,7 +15,7 @@ pub use self::{
     message::{NfUlogMessage, NfUlogMessageType},
     nlas::{
         NfArpHwType, NfConfigCmd, NfConfigFlags, NfConfigMode, NfConfigNla,
-        NfConntrackInfo, NfCopyMode, NfHwAddr, NfPacketHdr, NfPacketNla,
-        NfTimeout, NfTimestamp, NfVlanAttribute,
+        NfConntrackInfo, NfCopyMode, NfHwAddr, NfPacketHdr, NfPacketHook,
+        NfPacketNla, NfTimeout, NfTimestamp, NfVlanAttribute,
     },
 };
