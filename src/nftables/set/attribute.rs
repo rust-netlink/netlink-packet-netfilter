@@ -13,8 +13,8 @@ use crate::nftables::{
         list::VecListAttribute, NfExpressionAttribute, NfListAttribute,
     },
     set::{
-        description::VecSetDescription, NfSetDescription, NfSetFlags,
-        NfSetPolicy,
+        description::VecSetDescription, NfDataType, NfSetDescription,
+        NfSetFlags, NfSetPolicy,
     },
 };
 use netlink_packet_core::{append_bytes, EncodeError};
@@ -57,11 +57,11 @@ pub enum NfSetAttribute {
     /// Key data type.
     ///
     /// Informational purpose only.
-    KeyType(u32),
+    KeyType(NfDataType),
     /// Key data length.
     KeyLen(u32),
     /// Mapping data type.
-    DataType(u32),
+    DataType(NfDataType),
     /// Mapping data length.
     DataLen(u32),
     /// Selection policy (`NFTA_SET_POLICY`).
@@ -128,9 +128,10 @@ impl Nla for NfSetAttribute {
             }
             Self::UserData(bytes) => append_bytes(out, bytes.as_slice()),
             Self::Flags(bits) => append_u32_be(out, bits.bits()),
-            Self::KeyType(value)
-            | Self::KeyLen(value)
-            | Self::DataType(value)
+            Self::KeyType(value) | Self::DataType(value) => {
+                append_u32_be(out, (*value).into())
+            }
+            Self::KeyLen(value)
             | Self::DataLen(value)
             | Self::Id(value)
             | Self::GarbageCollectionInterval(value)
@@ -176,7 +177,8 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfSetAttribute {
             )),
             NFTA_SET_KEY_TYPE => Self::KeyType(
                 parse_u32_be(payload)
-                    .context("invalid NFTA_SET_KEY_TYPE value")?,
+                    .context("invalid NFTA_SET_KEY_TYPE value")?
+                    .into(),
             ),
             NFTA_SET_KEY_LEN => Self::KeyLen(
                 parse_u32_be(payload)
@@ -184,7 +186,8 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfSetAttribute {
             ),
             NFTA_SET_DATA_TYPE => Self::DataType(
                 parse_u32_be(payload)
-                    .context("invalid NFTA_SET_DATA_TYPE value")?,
+                    .context("invalid NFTA_SET_DATA_TYPE value")?
+                    .into(),
             ),
             NFTA_SET_DATA_LEN => Self::DataLen(
                 parse_u32_be(payload)

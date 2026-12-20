@@ -27,7 +27,7 @@ use netlink_packet_netfilter::{
     nftables::{
         NfBitwise, NfBitwiseOp, NfChainAttribute, NfChainFlags, NfChainMessage,
         NfChecksumFlags, NfChecksumType, NfCmp, NfCounterAttribute,
-        NfDataAttribute, NfDevHookNumber, NfDeviceAttribute,
+        NfDataAttribute, NfDataType, NfDevHookNumber, NfDeviceAttribute,
         NfExpressionAttribute, NfExpressions, NfGenAttribute, NfGenMessage,
         NfHook, NfHookNumber, NfImmediate, NfInetHookNumber, NfListAttribute,
         NfLookup, NfLookupFlags, NfMeta, NfMetaKey, NfOperator, NfPayload,
@@ -480,6 +480,15 @@ fn public_values_are_constructible() {
         NfLookupFlags::Invert | NfLookupFlags::from_bits_retain(0x8000);
     assert_eq!(lookup_flags.bits(), 0x8001);
 
+    let data_types = [
+        (NfDataType::Value(8), 8u32),
+        (NfDataType::Verdict, 0xffff_ff00),
+        (NfDataType::Other(0xffff_ffff), 0xffff_ffff),
+    ];
+    for (data_type, raw) in data_types {
+        assert_u32_roundtrip(data_type, raw);
+    }
+
     let set_policies = [
         (NfSetPolicy::Performance, 0u32),
         (NfSetPolicy::Memory, 1),
@@ -814,9 +823,9 @@ fn public_values_are_constructible() {
         NfSetAttribute::Table("filter".to_string()),
         NfSetAttribute::Name("ports".to_string()),
         NfSetAttribute::Flags(NfSetFlags::Map),
-        NfSetAttribute::KeyType(0),
+        NfSetAttribute::KeyType(NfDataType::Value(0)),
         NfSetAttribute::KeyLen(4),
-        NfSetAttribute::DataType(0),
+        NfSetAttribute::DataType(NfDataType::Value(0)),
         NfSetAttribute::DataLen(4),
         NfSetAttribute::Policy(NfSetPolicy::Performance),
         NfSetAttribute::Description(vec![

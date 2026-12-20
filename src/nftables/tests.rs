@@ -11,11 +11,11 @@ use netlink_packet_core::{
 use crate::nftables::{
     attributes::list::NFTA_LIST_ELEM, NfBitwise, NfBitwiseOp, NfChainAttribute,
     NfChainMessage, NfChecksumFlags, NfCmp, NfCounterAttribute,
-    NfDataAttribute, NfDevHookNumber, NfDeviceAttribute, NfExpressionAttribute,
-    NfExpressions, NfGenAttribute, NfGenMessage, NfHook, NfHookNumber,
-    NfImmediate, NfInetHookNumber, NfListAttribute, NfLookup, NfLookupFlags,
-    NfMeta, NfMetaKey, NfOperator, NfPayload, NfPayloadBase, NfRegister,
-    NfRuleAttribute, NfRuleCompatAttribute, NfRuleCompatFlags,
+    NfDataAttribute, NfDataType, NfDevHookNumber, NfDeviceAttribute,
+    NfExpressionAttribute, NfExpressions, NfGenAttribute, NfGenMessage, NfHook,
+    NfHookNumber, NfImmediate, NfInetHookNumber, NfListAttribute, NfLookup,
+    NfLookupFlags, NfMeta, NfMetaKey, NfOperator, NfPayload, NfPayloadBase,
+    NfRegister, NfRuleAttribute, NfRuleCompatAttribute, NfRuleCompatFlags,
     NfRuleCompatProtocol, NfRuleMessage, NfSetAttribute, NfSetConcat,
     NfSetDescription, NfSetElementAttribute, NfSetElementList,
     NfSetElementMessage, NfSetField, NfSetFlags, NfSetMessage, NfSetPolicy,
@@ -289,9 +289,9 @@ fn test_nft_load_examle_file() {
                 NfSetAttribute::Table("foo_table".to_string()),
                 NfSetAttribute::Name("bar_map".to_string()),
                 NfSetAttribute::Flags(NfSetFlags::Map),
-                NfSetAttribute::KeyType(IPV6_TYPE_NFT),
+                NfSetAttribute::KeyType(NfDataType::Value(IPV6_TYPE_NFT)),
                 NfSetAttribute::KeyLen(size_of::<Ipv6Addr>() as _),
-                NfSetAttribute::DataType(IPV6_TYPE_NFT),
+                NfSetAttribute::DataType(NfDataType::Value(IPV6_TYPE_NFT)),
                 NfSetAttribute::DataLen(size_of::<Ipv6Addr>() as _),
                 NfSetAttribute::Id(1),
                 NfSetAttribute::UserData(vec![
@@ -936,6 +936,58 @@ fn test_nft_set_description_concat() {
                 attributes: vec![NfSetField::Length(2)],
             },
         ])]
+    );
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    let reparsed = NetlinkMessage::<NfMessage>::deserialize(&emitted).unwrap();
+    assert_eq!(reparsed, parsed);
+}
+
+// nlmon capture on dev of the kernel reply for `nft list ruleset` with:
+//   map verdict_map {
+//       type ipv4_addr : verdict
+//       elements = { 192.0.2.1 : accept, 192.0.2.2 : drop }
+//   }
+#[test]
+fn test_nft_set_data_type() {
+    let raw: Vec<u8> = vec![
+        0xc4, 0x00, 0x00, 0x00, 0x09, 0x0a, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0xc7, 0x8e, 0x00, 0x00, 0x02, 0x00, 0x00, 0x02, 0x0f, 0x00, 0x01, 0x00,
+        0x6e, 0x66, 0x6d, 0x6f, 0x6e, 0x5f, 0x74, 0x6f, 0x64, 0x6f, 0x00, 0x00,
+        0x10, 0x00, 0x02, 0x00, 0x76, 0x65, 0x72, 0x64, 0x69, 0x63, 0x74, 0x5f,
+        0x6d, 0x61, 0x70, 0x00, 0x0c, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x03, 0x08, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x08,
+        0x08, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x07, 0x08, 0x00, 0x05, 0x00,
+        0x00, 0x00, 0x00, 0x04, 0x08, 0x00, 0x06, 0x00, 0xff, 0xff, 0xff, 0x00,
+        0x08, 0x00, 0x07, 0x00, 0x00, 0x00, 0x00, 0x10, 0x2a, 0x00, 0x0d, 0x00,
+        0x00, 0x04, 0x02, 0x00, 0x00, 0x00, 0x01, 0x04, 0x00, 0x00, 0x00, 0x00,
+        0x03, 0x08, 0x00, 0x04, 0x04, 0x00, 0x00, 0x00, 0x01, 0x00, 0x04, 0x08,
+        0x00, 0x04, 0x04, 0x00, 0x00, 0x00, 0x01, 0x00, 0x06, 0x04, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x04, 0x00, 0x09, 0x00, 0x23, 0x00, 0x13, 0x00,
+        0x6e, 0x66, 0x74, 0x5f, 0x73, 0x65, 0x74, 0x5f, 0x72, 0x68, 0x61, 0x73,
+        0x68, 0x5f, 0x74, 0x79, 0x70, 0x65, 0x20, 0x5b, 0x6e, 0x66, 0x5f, 0x74,
+        0x61, 0x62, 0x6c, 0x65, 0x73, 0x5d, 0x00, 0x00, 0x08, 0x00, 0x14, 0x00,
+        0x00, 0x00, 0x00, 0x02,
+    ];
+
+    let parsed = NetlinkMessage::<NfMessage>::deserialize(&raw).unwrap();
+    let message = match &parsed.payload {
+        NetlinkPayload::InnerMessage(message) => message,
+        payload => panic!("unexpected payload: {payload:?}"),
+    };
+    assert_eq!(message.header, NfHeader::new(NfProtoFamily::Ipv4, 0, 2));
+    let attributes = match &message.inner {
+        NfMessageInner::Nftables(NftablesMessage::NewSet(NfSetMessage {
+            attributes,
+        })) => attributes,
+        inner => panic!("unexpected nftables message: {inner:?}"),
+    };
+    assert!(
+        attributes.contains(&NfSetAttribute::KeyType(NfDataType::Value(7),))
+    );
+    assert!(
+        attributes.contains(&NfSetAttribute::DataType(NfDataType::Verdict,))
     );
 
     let mut emitted = Vec::new();
