@@ -260,6 +260,15 @@ impl<T> NfNlaList<T> {
         Self { values, raw_kinds }
     }
 
+    /// Create a list with explicit raw type words.
+    ///
+    /// This is useful when constructing a typed value for a captured message
+    /// whose kernel emitter used a non-canonical type word. Returns `None` if
+    /// the number of values and raw type words differs.
+    pub fn with_raw_kinds(values: Vec<T>, raw_kinds: Vec<u16>) -> Option<Self> {
+        (values.len() == raw_kinds.len()).then_some(Self { values, raw_kinds })
+    }
+
     /// Return the raw type words for every value.
     pub fn raw_kinds(&self) -> &[u16] {
         &self.raw_kinds
@@ -496,6 +505,22 @@ mod list_tests {
                 0x35, 0x00, 0xbb, 0x00, 0x00, 0x00,
             ]
         );
+    }
+
+    #[test]
+    fn explicit_raw_kinds_must_match_value_count() {
+        let list = NfNlaList::with_raw_kinds(
+            vec![DefaultNla::new(0x34, vec![0xaa])],
+            vec![0x8034],
+        )
+        .unwrap();
+        assert_eq!(list.raw_kinds(), [0x8034]);
+
+        assert!(NfNlaList::with_raw_kinds(
+            vec![DefaultNla::new(0x34, vec![0xaa])],
+            vec![],
+        )
+        .is_none());
     }
 
     #[test]

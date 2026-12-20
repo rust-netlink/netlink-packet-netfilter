@@ -71,3 +71,32 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfDataAttribute {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use netlink_packet_core::{Emitable, Parseable};
+
+    use crate::NfNlaList;
+
+    use super::{NfDataAttribute, NFTA_DATA_VERDICT};
+
+    #[test]
+    fn nested_attribute_emit_matches_raw_kind() {
+        for raw in [[0x04, 0x00, 0x02, 0x00], [0x04, 0x00, 0x02, 0x80]] {
+            let raw_kind = u16::from_le_bytes([raw[2], raw[3]]);
+            assert_eq!(raw_kind & 0x7fff, NFTA_DATA_VERDICT);
+            let expected = NfNlaList::with_raw_kinds(
+                vec![NfDataAttribute::Verdict(NfNlaList::default())],
+                vec![raw_kind],
+            )
+            .unwrap();
+
+            let parsed = NfNlaList::<NfDataAttribute>::parse(&raw).unwrap();
+            assert_eq!(parsed, expected);
+
+            let mut emitted = Vec::new();
+            expected.emit(&mut emitted).unwrap();
+            assert_eq!(emitted, raw);
+        }
+    }
+}
