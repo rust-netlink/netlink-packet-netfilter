@@ -1225,7 +1225,16 @@ fn test_nft_verdict_accept_drop() {
 //   * a netdev ingress chain with no device filter
 #[test]
 fn test_nft_chain_hook_numbers() {
-    let cases: Vec<(Vec<u8>, NfHookNumber)> = vec![
+    let cases: Vec<(
+        Vec<u8>,
+        NfHookNumber,
+        NfProtoFamily,
+        &str,
+        &str,
+        bool,
+        bool,
+        u32,
+    )> = vec![
         (
             vec![
                 0x5c, 0x00, 0x00, 0x00, 0x03, 0x0a, 0x01, 0x04, 0x02, 0x00,
@@ -1240,6 +1249,12 @@ fn test_nft_chain_hook_numbers() {
                 0x00, 0x00,
             ],
             NfHookNumber::Inet(NfInetHookNumber::Ingress),
+            NfProtoFamily::Inet,
+            "nfcheck",
+            "in_ing",
+            true,
+            true,
+            2,
         ),
         (
             vec![
@@ -1254,6 +1269,12 @@ fn test_nft_chain_hook_numbers() {
                 0x07, 0x00, 0x03, 0x00, 0x6c, 0x6f, 0x00, 0x00,
             ],
             NfHookNumber::Dev(NfDevHookNumber::Ingress),
+            NfProtoFamily::NetDev,
+            "nfcheck_netdev",
+            "ing",
+            true,
+            false,
+            15,
         ),
         (
             vec![
@@ -1268,6 +1289,12 @@ fn test_nft_chain_hook_numbers() {
                 0x07, 0x00, 0x03, 0x00, 0x6c, 0x6f, 0x00, 0x00,
             ],
             NfHookNumber::Dev(NfDevHookNumber::Egress),
+            NfProtoFamily::NetDev,
+            "nfcheck_netdev",
+            "egr",
+            true,
+            false,
+            16,
         ),
         (
             vec![
@@ -1281,10 +1308,26 @@ fn test_nft_chain_hook_numbers() {
                 0x00, 0x00, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
             ],
             NfHookNumber::Dev(NfDevHookNumber::Ingress),
+            NfProtoFamily::NetDev,
+            "nfcheck2_netdev",
+            "ing",
+            false,
+            false,
+            13,
         ),
     ];
 
-    for (raw, expected) in cases {
+    for (
+        raw,
+        expected,
+        family,
+        table,
+        name,
+        has_device,
+        has_policy,
+        sequence_number,
+    ) in cases
+    {
         let bare_chain = NfChainMessage::parse(&raw[20..]).unwrap();
         let bare_hook =
             bare_chain.attributes.iter().find_map(
@@ -1300,7 +1343,6 @@ fn test_nft_chain_hook_numbers() {
             );
         assert_eq!(bare_hook, Some(NfHookNumber::Other(u32::from(expected))));
 
-        let family = NfProtoFamily::from(raw[16]);
         let family_chain =
             NfChainMessage::parse_with_family(&raw[20..], family).unwrap();
         let family_hook = family_chain.attributes.iter().find_map(
@@ -1340,23 +1382,41 @@ fn test_nft_chain_hook_numbers() {
         .unwrap();
         assert_eq!(family_message, NftablesMessage::NewChain(family_chain));
 
-        let message = __parse_nlmon(&raw);
-        let attributes = match message.inner {
-            NfMessageInner::Nftables(NftablesMessage::NewChain(
-                NfChainMessage { attributes },
-            )) => attributes,
-            inner => panic!("unexpected nftables message: {inner:?}"),
-        };
-        let hook_number = attributes.iter().find_map(|attr| match attr {
-            NfChainAttribute::Hook(hooks) => {
-                hooks.iter().find_map(|hook| match hook {
-                    NfHook::Number(number) => Some(*number),
-                    _ => None,
-                })
-            }
-            _ => None,
-        });
-        assert_eq!(hook_number, Some(expected));
+        let mut hook_values =
+            vec![NfHook::Number(expected), NfHook::Priority(0)];
+        let mut hook_kinds = vec![1, 2];
+        if has_device {
+            hook_values.push(NfHook::NetDeviceName("lo".to_string()));
+            hook_kinds.push(3);
+        }
+
+        let mut attributes = vec![
+            NfChainAttribute::Table(table.to_string()),
+            NfChainAttribute::Name(name.to_string()),
+        ];
+        let mut raw_kinds = vec![1, 3];
+        if has_policy {
+            attributes.push(NfChainAttribute::Policy(NfVerdict::Accept));
+            raw_kinds.push(5);
+        }
+        attributes.push(NfChainAttribute::Type("filter".to_string()));
+        raw_kinds.push(7);
+        attributes.push(NfChainAttribute::Hook(
+            NfNlaList::with_raw_kinds(hook_values, hook_kinds).unwrap(),
+        ));
+        raw_kinds.push(0x8004);
+
+        let mut expected_message = NetlinkMessage::from(NfMessage::new(
+            NfHeader::new(family, 0, 0),
+            NftablesMessage::NewChain(NfChainMessage {
+                attributes: NfNlaList::with_raw_kinds(attributes, raw_kinds)
+                    .unwrap(),
+            }),
+        ));
+        expected_message.header.flags = 0x0401;
+        expected_message.header.sequence_number = sequence_number;
+
+        __test(expected_message, raw);
     }
 }
 
