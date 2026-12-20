@@ -13,6 +13,7 @@ mod tests;
 
 mod attributes;
 mod chain;
+mod flowtable;
 mod gen;
 mod message;
 mod rule;
@@ -32,6 +33,10 @@ pub use self::{
         NfArpHookNumber, NfBridgeHookNumber, NfChainAttribute, NfChainFlags,
         NfChainMessage, NfDevHookNumber, NfDeviceAttribute, NfHook,
         NfHookNumber, NfInetHookNumber,
+    },
+    flowtable::{
+        NfFlowTableAttribute, NfFlowTableFlags, NfFlowTableHook,
+        NfFlowTableHookNumber, NfFlowTableMessage,
     },
     gen::{NfGenAttribute, NfGenMessage},
     message::{NftablesMessage, NftablesMessageType},

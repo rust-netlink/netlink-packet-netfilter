@@ -14,10 +14,10 @@ use crate::nftables::{
     NfBridgeHookNumber, NfChainAttribute, NfChainFlags, NfChainMessage,
     NfChecksumFlags, NfCmp, NfCounterAttribute, NfDataAttribute, NfDataType,
     NfDevHookNumber, NfDeviceAttribute, NfExpressionAttribute, NfExpressions,
-    NfGenAttribute, NfGenMessage, NfHook, NfHookNumber, NfImmediate,
-    NfInetHookNumber, NfListAttribute, NfLookup, NfLookupFlags, NfMeta,
-    NfMetaKey, NfObjectType, NfOperator, NfPayload, NfPayloadBase, NfRegister,
-    NfRuleAttribute, NfRuleCompatAttribute, NfRuleCompatFlags,
+    NfFlowTableMessage, NfGenAttribute, NfGenMessage, NfHook, NfHookNumber,
+    NfImmediate, NfInetHookNumber, NfListAttribute, NfLookup, NfLookupFlags,
+    NfMeta, NfMetaKey, NfObjectType, NfOperator, NfPayload, NfPayloadBase,
+    NfRegister, NfRuleAttribute, NfRuleCompatAttribute, NfRuleCompatFlags,
     NfRuleCompatProtocol, NfRuleMessage, NfSetAttribute, NfSetConcat,
     NfSetDescription, NfSetElementAttribute, NfSetElementList,
     NfSetElementMessage, NfSetField, NfSetFlags, NfSetMessage, NfSetPolicy,
@@ -159,10 +159,7 @@ fn test_nft_list_ruleset() {
     ];
     let mut get_flow_table = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Unspec, 0, 0),
-        NftablesMessage::Other(NfDefaultMessage::new(
-            u8::from(NftablesMessageType::GetFlowTable),
-            vec![],
-        )),
+        NftablesMessage::GetFlowTable(NfFlowTableMessage::default()),
     ));
     get_flow_table.header.flags = NLM_F_ROOT | NLM_F_MATCH;
     msgs.push((raw_get_flow_table, get_flow_table));

@@ -36,16 +36,18 @@ use netlink_packet_netfilter::{
         NfChainAttribute, NfChainFlags, NfChainMessage, NfChecksumFlags,
         NfChecksumType, NfCmp, NfCounterAttribute, NfDataAttribute, NfDataType,
         NfDevHookNumber, NfDeviceAttribute, NfExpression,
-        NfExpressionAttribute, NfExpressions, NfGenAttribute, NfGenMessage,
-        NfHook, NfHookNumber, NfImmediate, NfInetHookNumber, NfListAttribute,
-        NfLookup, NfLookupFlags, NfMeta, NfMetaKey, NfObjectType, NfOperator,
-        NfPayload, NfPayloadBase, NfRegister, NfRuleAttribute,
-        NfRuleCompatAttribute, NfRuleCompatFlags, NfRuleCompatProtocol,
-        NfRuleMessage, NfSetAttribute, NfSetConcat, NfSetDescription,
-        NfSetElementAttribute, NfSetElementFlags, NfSetElementList,
-        NfSetElementMessage, NfSetField, NfSetFlags, NfSetMessage, NfSetPolicy,
-        NfTableAttribute, NfTableFlags, NfTableMessage, NfVerdict,
-        NfVerdictAttribute, NftablesMessage, NftablesMessageType,
+        NfExpressionAttribute, NfExpressions, NfFlowTableAttribute,
+        NfFlowTableFlags, NfFlowTableHook, NfFlowTableMessage, NfGenAttribute,
+        NfGenMessage, NfHook, NfHookNumber, NfImmediate, NfInetHookNumber,
+        NfListAttribute, NfLookup, NfLookupFlags, NfMeta, NfMetaKey,
+        NfObjectType, NfOperator, NfPayload, NfPayloadBase, NfRegister,
+        NfRuleAttribute, NfRuleCompatAttribute, NfRuleCompatFlags,
+        NfRuleCompatProtocol, NfRuleMessage, NfSetAttribute, NfSetConcat,
+        NfSetDescription, NfSetElementAttribute, NfSetElementFlags,
+        NfSetElementList, NfSetElementMessage, NfSetField, NfSetFlags,
+        NfSetMessage, NfSetPolicy, NfTableAttribute, NfTableFlags,
+        NfTableMessage, NfVerdict, NfVerdictAttribute, NftablesMessage,
+        NftablesMessageType,
     },
     DefaultMessage, EthernetProtocol, NfDefaultMessage, NfHeader, NfMessage,
     NfMessageInner, NfProtoFamily, NfSubsystem,
@@ -2459,15 +2461,61 @@ fn nlmon_captured_messages_round_trip() {
     for (raw, expected_type) in nft_messages {
         let parsed = assert_nlmon_round_trip(raw);
         assert_eq!(parsed.subsystem(), NfSubsystem::Nftables);
-        match parsed.inner {
-            NfMessageInner::Nftables(NftablesMessage::Other(message)) => {
-                assert_eq!(
-                    NftablesMessageType::from(message.message_type()),
-                    expected_type
-                );
-                assert_eq!(message.payload(), &raw[20..]);
+
+        let expected = match expected_type {
+            NftablesMessageType::NewFlowTable => {
+                let mut message = NfFlowTableMessage::default();
+                message.attributes = vec![
+                    NfFlowTableAttribute::Table("nfmon_test".to_string()),
+                    NfFlowTableAttribute::Name("ft".to_string()),
+                    NfFlowTableAttribute::Flags(NfFlowTableFlags::empty()),
+                    NfFlowTableAttribute::Hook(
+                        vec![
+                            NfFlowTableHook::Number(NfDevHookNumber::Ingress),
+                            NfFlowTableHook::Priority(0),
+                            NfFlowTableHook::Devices(
+                                vec![NfDeviceAttribute::Name("lo".to_string())]
+                                    .into(),
+                            ),
+                        ]
+                        .into(),
+                    ),
+                ]
+                .into();
+                NftablesMessage::NewFlowTable(message)
             }
-            inner => panic!("unexpected nftables message: {inner:?}"),
-        }
+            NftablesMessageType::GetFlowTable => {
+                let mut message = NfFlowTableMessage::default();
+                message.attributes = vec![
+                    NfFlowTableAttribute::Table("nfmon_test".to_string()),
+                    NfFlowTableAttribute::Name("ft".to_string()),
+                ]
+                .into();
+                NftablesMessage::GetFlowTable(message)
+            }
+            NftablesMessageType::DeleteFlowTable => {
+                let mut message = NfFlowTableMessage::default();
+                message.attributes = vec![
+                    NfFlowTableAttribute::Table("nfmon_test".to_string()),
+                    NfFlowTableAttribute::Name("ft".to_string()),
+                ]
+                .into();
+                NftablesMessage::DeleteFlowTable(message)
+            }
+            NftablesMessageType::DestroyFlowTable => {
+                let mut message = NfFlowTableMessage::default();
+                message.attributes = vec![
+                    NfFlowTableAttribute::Table("nlmon_todo".to_string()),
+                    NfFlowTableAttribute::Name("ft".to_string()),
+                ]
+                .into();
+                NftablesMessage::DestroyFlowTable(message)
+            }
+            expected_type => NftablesMessage::Other(NfDefaultMessage::new(
+                u8::from(expected_type),
+                raw[20..].to_vec(),
+            )),
+        };
+        assert_eq!(parsed.inner, NfMessageInner::Nftables(expected));
     }
 }

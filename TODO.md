@@ -2,13 +2,13 @@
 
 ## API coverage
 
-- Add typed nftables trace, stateful object, flow table, reset, and destroy
-  messages. These known message types currently round-trip through
+- Add typed nftables trace, stateful object, reset, and destroy messages.
+  These known message types currently round-trip through
   `NftablesMessage::Other`.
 - Model the remaining nftables expression families, such as `ct`, `fib`,
   `hash`, `limit`, `log`, `nat`, `numgen`, `queue`, `quota`, `reject`, `rt`,
   `socket`, `synproxy`, `tproxy`, `tunnel`, and `xt`, plus stateful object
-  and flow table attributes.
+  attributes.
 - Add typed modules for the named but opaque nfnetlink subsystems:
   `ConntrackExpectation`, `Queue`, `Osf`, `IpSet`, `Acct`,
   `ConntrackTimeout`, `ConntrackHelper`, `NftCompat`, and `Hook`.

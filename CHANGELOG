@@ -32,6 +32,10 @@
 
 ### New features
 
+- Add typed nftables flow table messages and attributes for
+  `NFT_MSG_NEWFLOWTABLE`, `NFT_MSG_GETFLOWTABLE`,
+  `NFT_MSG_DELFLOWTABLE`, and `NFT_MSG_DESTROYFLOWTABLE`, including hook
+  devices and flow table flags.
 - Recognize every current `NFNL_SUBSYS_*` identifier and add
   `NfConntrackMessage` variants for counter-zero, statistics, dying, and
   unconfirmed queries.
