@@ -22,6 +22,13 @@
 - Preserve raw `NLA_F_NESTED` presence or absence on typed nested attributes.
   Kernel replies may omit the flag while the current emitters set it, so
   byte-exact round trips can fail even though semantic re-parsing succeeds.
+- Define the canonical NLA flag policy for newly constructed nftables
+  messages. Kernel dump paths frequently use `nla_nest_start_noflag()`, while
+  userspace requests commonly set `NLA_F_NESTED`; constructors currently use
+  the userspace convention.
+- Add explicit strict and legacy parsing modes for `NLA_F_NESTED`. Modern
+  parsers using `nla_parse_nested()` require the flag, while legacy parsers
+  using `nla_parse_nested_deprecated()` accept both forms.
 - Replace environment-specific addresses and interface names in older
   conntrack and nftables capture fixtures with documentation ranges and
   neutral names while keeping byte-exact round trips.
