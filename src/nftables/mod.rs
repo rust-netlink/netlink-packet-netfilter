@@ -29,7 +29,7 @@ pub use self::{
     },
     chain::{
         NfChainAttribute, NfChainFlags, NfChainMessage, NfDevHookNumber,
-        NfHook, NfHookNumber, NfInetHookNumber,
+        NfDeviceAttribute, NfHook, NfHookNumber, NfInetHookNumber,
     },
     gen::{NfGenAttribute, NfGenMessage},
     message::{NftablesMessage, NftablesMessageType},

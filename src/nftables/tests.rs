@@ -11,10 +11,10 @@ use netlink_packet_core::{
 use crate::nftables::{
     attributes::list::NFTA_LIST_ELEM, NfBitwise, NfBitwiseOp, NfChainAttribute,
     NfChainMessage, NfChecksumFlags, NfCmp, NfCounterAttribute,
-    NfDataAttribute, NfDevHookNumber, NfExpressionAttribute, NfExpressions,
-    NfGenAttribute, NfGenMessage, NfHook, NfHookNumber, NfImmediate,
-    NfInetHookNumber, NfListAttribute, NfLookup, NfLookupFlags, NfMeta,
-    NfMetaKey, NfOperator, NfPayload, NfPayloadBase, NfRegister,
+    NfDataAttribute, NfDevHookNumber, NfDeviceAttribute, NfExpressionAttribute,
+    NfExpressions, NfGenAttribute, NfGenMessage, NfHook, NfHookNumber,
+    NfImmediate, NfInetHookNumber, NfListAttribute, NfLookup, NfLookupFlags,
+    NfMeta, NfMetaKey, NfOperator, NfPayload, NfPayloadBase, NfRegister,
     NfRuleAttribute, NfRuleCompatAttribute, NfRuleCompatFlags,
     NfRuleCompatProtocol, NfRuleMessage, NfSetAttribute, NfSetConcat,
     NfSetDescription, NfSetElementAttribute, NfSetElementList,
@@ -1192,6 +1192,68 @@ fn test_nft_chain_counters() {
     parsed.emit(&mut emitted).unwrap();
     let reparsed = NetlinkMessage::<NfMessage>::deserialize(&emitted).unwrap();
     assert_eq!(reparsed, parsed);
+}
+
+// nlmon captures on dev of the `nft -f` batch requests creating netdev
+// ingress chains bound to an explicit device list and to a device prefix.
+#[test]
+fn test_nft_chain_hook_devices() {
+    let cases: Vec<(Vec<u8>, Vec<NfDeviceAttribute>)> = vec![
+        (
+            vec![
+                0x68, 0x00, 0x00, 0x00, 0x03, 0x0a, 0x01, 0x04, 0x02, 0x00,
+                0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x05, 0x00, 0x00, 0x00,
+                0x0e, 0x00, 0x01, 0x00, 0x6e, 0x66, 0x6d, 0x6f, 0x6e, 0x5f,
+                0x64, 0x65, 0x76, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x03, 0x00,
+                0x69, 0x6e, 0x67, 0x72, 0x65, 0x73, 0x73, 0x00, 0x0b, 0x00,
+                0x07, 0x00, 0x66, 0x69, 0x6c, 0x74, 0x65, 0x72, 0x00, 0x00,
+                0x2c, 0x00, 0x04, 0x80, 0x08, 0x00, 0x01, 0x00, 0x00, 0x00,
+                0x00, 0x00, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
+                0x18, 0x00, 0x04, 0x80, 0x0b, 0x00, 0x01, 0x00, 0x65, 0x6e,
+                0x70, 0x32, 0x73, 0x30, 0x00, 0x00, 0x07, 0x00, 0x01, 0x00,
+                0x6c, 0x6f, 0x00, 0x00,
+            ],
+            vec![
+                NfDeviceAttribute::Name("enp2s0".to_string()),
+                NfDeviceAttribute::Name("lo".to_string()),
+            ],
+        ),
+        (
+            vec![
+                0x5c, 0x00, 0x00, 0x00, 0x03, 0x0a, 0x01, 0x04, 0x03, 0x00,
+                0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x05, 0x00, 0x00, 0x00,
+                0x0e, 0x00, 0x01, 0x00, 0x6e, 0x66, 0x6d, 0x6f, 0x6e, 0x5f,
+                0x64, 0x65, 0x76, 0x00, 0x00, 0x00, 0x0b, 0x00, 0x03, 0x00,
+                0x70, 0x72, 0x65, 0x66, 0x69, 0x78, 0x00, 0x00, 0x0b, 0x00,
+                0x07, 0x00, 0x66, 0x69, 0x6c, 0x74, 0x65, 0x72, 0x00, 0x00,
+                0x20, 0x00, 0x04, 0x80, 0x08, 0x00, 0x01, 0x00, 0x00, 0x00,
+                0x00, 0x00, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
+                0x0c, 0x00, 0x04, 0x80, 0x08, 0x00, 0x02, 0x00, 0x65, 0x6e,
+                0x70, 0x00,
+            ],
+            vec![NfDeviceAttribute::Prefix("enp".to_string())],
+        ),
+    ];
+
+    for (raw, expected) in cases {
+        let message = __parse_nlmon(&raw);
+        let attributes = match message.inner {
+            NfMessageInner::Nftables(NftablesMessage::NewChain(
+                NfChainMessage { attributes },
+            )) => attributes,
+            inner => panic!("unexpected nftables message: {inner:?}"),
+        };
+        let devices = attributes.iter().find_map(|attr| match attr {
+            NfChainAttribute::Hook(hooks) => {
+                hooks.iter().find_map(|hook| match hook {
+                    NfHook::NetDevices(devices) => Some(devices),
+                    _ => None,
+                })
+            }
+            _ => None,
+        });
+        assert_eq!(devices, Some(&expected));
+    }
 }
 
 // libnftnl encodes multiple set elements in `NFTA_SET_ELEM_LIST_ELEMENTS`

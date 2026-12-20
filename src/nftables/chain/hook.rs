@@ -2,6 +2,7 @@
 
 use netlink_packet_core::EmitWriter;
 
+use crate::nftables::chain::NfDeviceAttribute;
 use netlink_packet_core::{append_bytes, EncodeError};
 use netlink_packet_core::{
     append_u32_be, parse_string, parse_u32_be, DecodeError, DefaultNla,
@@ -165,9 +166,8 @@ pub enum NfHook {
     Priority(u32),
     /// Single netdevice name (`NFTA_HOOK_DEV`).
     NetDeviceName(String),
-    /// List of netdevice names (`NFTA_HOOK_DEVS`), preserved as raw
-    /// attributes.
-    NetDevices(Vec<DefaultNla>),
+    /// List of netdevice selectors (`NFTA_HOOK_DEVS`).
+    NetDevices(Vec<NfDeviceAttribute>),
     /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
@@ -238,11 +238,14 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, HookType> for NfHook {
                 parse_string(payload).context("invalid NFTA_HOOK_DEV value")?,
             ),
             NFTA_HOOK_DEVS => {
-                let mut nlas = vec![];
+                let mut attributes = vec![];
                 for nla in NlasIterator::new(payload)? {
-                    nlas.push(DefaultNla::parse(&nla)?);
+                    attributes.push(
+                        NfDeviceAttribute::parse(&nla)
+                            .context("invalid NFTA_HOOK_DEVS value")?,
+                    );
                 }
-                Self::NetDevices(nlas)
+                Self::NetDevices(attributes)
             }
             _ => Self::Other(DefaultNla::parse(buf)?),
         })
