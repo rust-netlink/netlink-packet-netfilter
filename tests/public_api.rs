@@ -46,11 +46,12 @@ use netlink_packet_netfilter::{
         NfRuleMessage, NfSetAttribute, NfSetConcat, NfSetDescription,
         NfSetElementAttribute, NfSetElementFlags, NfSetElementList,
         NfSetElementMessage, NfSetField, NfSetFlags, NfSetMessage, NfSetPolicy,
-        NfTableAttribute, NfTableFlags, NfTableMessage, NfVerdict,
-        NfVerdictAttribute, NftablesMessage, NftablesMessageType,
+        NfTableAttribute, NfTableFlags, NfTableMessage, NfTraceAttribute,
+        NfTraceMessage, NfTraceType, NfVerdict, NfVerdictAttribute,
+        NftablesMessage, NftablesMessageType,
     },
     DefaultMessage, EthernetProtocol, NfDefaultMessage, NfHeader, NfMessage,
-    NfMessageInner, NfProtoFamily, NfSubsystem,
+    NfMessageInner, NfNlaList, NfProtoFamily, NfSubsystem,
 };
 
 fn assert_u8_roundtrip<T>(value: T, raw: u8)
@@ -1443,6 +1444,42 @@ fn public_values_are_constructible() {
     ));
     let _ = NfObjectData::Unknown(vec![other_nla.clone()].into());
 
+    let mut trace_message = NfTraceMessage::default();
+    trace_message.attributes = vec![
+        NfTraceAttribute::Unspecified,
+        NfTraceAttribute::Table("filter".to_string()),
+        NfTraceAttribute::Chain("input".to_string()),
+        NfTraceAttribute::RuleHandle(1),
+        NfTraceAttribute::Type(NfTraceType::Rule),
+        NfTraceAttribute::Verdict(
+            vec![NfVerdictAttribute::Code(NfVerdict::Accept)].into(),
+        ),
+        NfTraceAttribute::Id(1),
+        NfTraceAttribute::LlHeader(vec![0xaa]),
+        NfTraceAttribute::NetworkHeader(vec![0x45]),
+        NfTraceAttribute::TransportHeader(vec![0x06]),
+        NfTraceAttribute::Iif(1),
+        NfTraceAttribute::IifType(1),
+        NfTraceAttribute::Oif(1),
+        NfTraceAttribute::OifType(772),
+        NfTraceAttribute::Mark(1),
+        NfTraceAttribute::NfProto(2),
+        NfTraceAttribute::Policy(1),
+        NfTraceAttribute::CtId(1),
+        NfTraceAttribute::CtDirection(1),
+        NfTraceAttribute::CtStatus(1),
+        NfTraceAttribute::CtState(1),
+        NfTraceAttribute::Other(other_nla.clone()),
+    ]
+    .into();
+    let _ = [
+        NfTraceType::Unspecified,
+        NfTraceType::Policy,
+        NfTraceType::Return,
+        NfTraceType::Rule,
+        NfTraceType::Other(0xfe),
+    ];
+
     let _ = vec![
         NfSetElementAttribute::Unspecified,
         NfSetElementAttribute::Key(data.clone()),
@@ -1663,7 +1700,7 @@ fn message_variants_encode_expected_type() {
         ),
         (NftablesMessage::NewGen(NfGenMessage::default()), 0x0a0f),
         (NftablesMessage::GetGen(NfGenMessage::default()), 0x0a10),
-        (nftables_other(NftablesMessageType::Trace, vec![]), 0x0a11),
+        (NftablesMessage::Trace(NfTraceMessage::default()), 0x0a11),
         (
             NftablesMessage::NewObject(NfObjectMessage::default()),
             0x0a12,
@@ -2701,6 +2738,38 @@ fn nlmon_captured_messages_round_trip() {
                 ]
                 .into();
                 NftablesMessage::DestroyObject(message)
+            }
+            NftablesMessageType::Trace => {
+                let mut message = NfTraceMessage::default();
+                message.attributes = NfNlaList::with_raw_kinds(
+                    vec![
+                        NfTraceAttribute::NfProto(2),
+                        NfTraceAttribute::Type(NfTraceType::Rule),
+                        NfTraceAttribute::Id(0x6f3c_01c3),
+                        NfTraceAttribute::Chain("output".to_string()),
+                        NfTraceAttribute::Table("nfmon_test".to_string()),
+                        NfTraceAttribute::RuleHandle(2),
+                        NfTraceAttribute::Verdict(
+                            vec![NfVerdictAttribute::Code(NfVerdict::Continue)]
+                                .into(),
+                        ),
+                        NfTraceAttribute::Oif(1),
+                        NfTraceAttribute::OifType(772),
+                        NfTraceAttribute::NetworkHeader(vec![
+                            0x45, 0x00, 0x00, 0x54, 0x7b, 0xfa, 0x40, 0x00,
+                            0x40, 0x01, 0xc0, 0xac, 0x7f, 0x00, 0x00, 0x01,
+                            0x7f, 0x00, 0x00, 0x01,
+                        ]),
+                        NfTraceAttribute::TransportHeader(vec![
+                            0x08, 0x00, 0xfc, 0xf6, 0x72, 0x86, 0x00, 0x01,
+                            0x52, 0xcf, 0x24, 0x6b, 0x00, 0x00, 0x00, 0x00,
+                            0x49, 0x74, 0x09, 0x00,
+                        ]),
+                    ],
+                    vec![15, 4, 6, 2, 1, 3, 5, 12, 13, 8, 9],
+                )
+                .unwrap();
+                NftablesMessage::Trace(message)
             }
             expected_type => NftablesMessage::Other(NfDefaultMessage::new(
                 u8::from(expected_type),

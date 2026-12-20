@@ -42,6 +42,8 @@
   `NFT_MSG_NEWOBJ`, `NFT_MSG_GETOBJ`, `NFT_MSG_DELOBJ`,
   `NFT_MSG_GETOBJ_RESET`, and `NFT_MSG_DESTROYOBJ`, including counter
   object data.
+- Add typed nftables trace event messages and attributes, including
+  verdict, packet headers, interfaces, marks, and conntrack metadata.
 - Recognize every current `NFNL_SUBSYS_*` identifier and add
   `NfConntrackMessage` variants for counter-zero, statistics, dying, and
   unconfirmed queries.

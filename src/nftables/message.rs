@@ -6,6 +6,7 @@ use crate::nftables::{
     chain::NfChainMessage, flowtable::NfFlowTableMessage,
     object::NfObjectMessage, r#gen::NfGenMessage, rule::NfRuleMessage,
     set::NfSetMessage, set_element::NfSetElementMessage, table::NfTableMessage,
+    trace::NfTraceMessage,
 };
 use crate::{NfDefaultMessage, NfProtoFamily};
 
@@ -85,10 +86,11 @@ pub enum NftablesMessage {
     GetObjectReset(NfObjectMessage),
     /// Destroy a stateful object (`NFT_MSG_DESTROYOBJ`).
     DestroyObject(NfObjectMessage),
+    /// Trace event message (`NFT_MSG_TRACE`).
+    Trace(NfTraceMessage),
     /// An nftables message that is preserved as an opaque payload.
     ///
-    /// Trace messages are kept here until a typed representation is added,
-    /// together with message types unknown to this crate. The
+    /// Message types unknown to this crate are kept here. The
     /// subsystem-specific message type is available from
     /// [`NfDefaultMessage::message_type`].
     Other(NfDefaultMessage),
@@ -132,9 +134,6 @@ const NFT_MSG_GETSETELEM_RESET: u8 = 33;
 //const NFT_MSG_MAX: u8 = 34;
 
 /// nftables message type (`NFT_MSG_*`).
-///
-/// The trace message type is currently represented by
-/// [`NftablesMessage::Other`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NftablesMessageType {
@@ -336,6 +335,7 @@ impl NftablesMessage {
             Self::DeleteObject(_) => NftablesMessageType::DeleteObject,
             Self::GetObjectReset(_) => NftablesMessageType::GetObjectReset,
             Self::DestroyObject(_) => NftablesMessageType::DestroyObject,
+            Self::Trace(_) => NftablesMessageType::Trace,
             Self::Other(message) => message.message_type().into(),
         }
     }
@@ -441,6 +441,9 @@ impl Emitable for NftablesMessage {
                 attributes.emit_nested(out)?
             }
             NftablesMessage::DestroyObject(NfObjectMessage { attributes }) => {
+                attributes.emit_nested(out)?
+            }
+            NftablesMessage::Trace(NfTraceMessage { attributes }) => {
                 attributes.emit_nested(out)?
             }
             NftablesMessage::Other(message) => message.emit_nested(out)?,
@@ -570,14 +573,12 @@ impl NftablesMessage {
                 Self::DestroyObject(NfObjectMessage::parse(buf)?)
             }
 
-            // Trace messages are kept as opaque payloads until a typed
-            // representation is added.
-            NftablesMessageType::Trace | NftablesMessageType::Other(_) => {
-                NftablesMessage::Other(NfDefaultMessage::new(
-                    message_type,
-                    buf.to_vec(),
-                ))
+            NftablesMessageType::Trace => {
+                Self::Trace(NfTraceMessage::parse(buf)?)
             }
+            NftablesMessageType::Other(_) => NftablesMessage::Other(
+                NfDefaultMessage::new(message_type, buf.to_vec()),
+            ),
         })
     }
 }

@@ -29,8 +29,7 @@ returns the combined value and `NfMessage::subsystem()` returns the
 Unknown messages are preserved as opaque payloads rather than rejected:
 unknown and known-but-unimplemented subsystems are stored as
 `NfMessageInner::Other(DefaultMessage)`, while unknown message types inside a
-typed subsystem are stored as `Other(NfDefaultMessage)`. nftables trace
-messages are currently preserved through `NftablesMessage::Other`.
+typed subsystem are stored as `Other(NfDefaultMessage)`.
 Unknown attributes are stored as `Other(DefaultNla)`.
 
 Typed attribute lists use `NfNlaList`, which retains each raw NLA type word.

@@ -4,8 +4,7 @@
 //!
 //! This module covers the `NFNL_SUBSYS_NFTABLES` subsystem: tables, chains,
 //! rules, sets, set elements, generations, and selected expression families
-//! and verdict types. The trace message type remains available through
-//! [`NftablesMessage::Other`].
+//! and verdict types.
 
 // test data are using hard coded little endian byte order, not for big-endian
 #[cfg(all(test, not(target_endian = "big")))]
@@ -21,6 +20,7 @@ mod rule;
 mod set;
 mod set_element;
 mod table;
+mod trace;
 
 pub use self::{
     attributes::{
@@ -55,4 +55,5 @@ pub use self::{
         NfSetElementMessage,
     },
     table::{NfTableAttribute, NfTableFlags, NfTableMessage},
+    trace::{NfTraceAttribute, NfTraceMessage, NfTraceType},
 };
