@@ -112,7 +112,7 @@ fn test_ipip_conntrack_protocol() {
                 tuple,
                 NfTuple::Proto(protos)
                     if protos.contains(&NfProtoTuple::Protocol(
-                        NfProtocol::IpIp
+                        NfProtocol::Ipip
                     ))
             ))
     )));
@@ -123,7 +123,7 @@ fn test_ipip_conntrack_protocol() {
                 tuple,
                 NfTuple::Proto(protos)
                     if protos.contains(&NfProtoTuple::Protocol(
-                        NfProtocol::IpIp
+                        NfProtocol::Ipip
                     ))
             ))
     )));

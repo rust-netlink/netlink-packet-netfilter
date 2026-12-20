@@ -55,7 +55,7 @@ pub enum NfProtocol {
     /// IGMP (`IPPROTO_IGMP`).
     Igmp,
     /// IPv4-in-IP (`IPPROTO_IPIP`).
-    IpIp,
+    Ipip,
     /// TCP (`IPPROTO_TCP`).
     Tcp,
     /// Exterior Gateway Protocol (`IPPROTO_EGP`).
@@ -85,7 +85,7 @@ pub enum NfProtocol {
     /// IPsec AH (`IPPROTO_AH`).
     Ah,
     /// ICMPv6 (`IPPROTO_ICMPV6`).
-    Ipv6Icmp,
+    Icmpv6,
     /// IPv6 no-next-header (`IPPROTO_NONE`).
     NoNextHeader,
     /// IPv6 destination options (`IPPROTO_DSTOPTS`).
@@ -107,7 +107,7 @@ pub enum NfProtocol {
     /// IPv6 mobility header (`IPPROTO_MH`).
     MobilityHeader,
     /// UDP-Lite (`IPPROTO_UDPLITE`).
-    UdpLite,
+    Udplite,
     /// MPLS in IP (`IPPROTO_MPLS`).
     Mpls,
     /// Ethernet within IPv6 (`IPPROTO_ETHERNET`).
@@ -126,7 +126,7 @@ impl From<NfProtocol> for u8 {
             NfProtocol::Hopopts => IPPROTO_HOPOPTS,
             NfProtocol::Icmp => IPPROTO_ICMP,
             NfProtocol::Igmp => IPPROTO_IGMP,
-            NfProtocol::IpIp => IPPROTO_IPIP,
+            NfProtocol::Ipip => IPPROTO_IPIP,
             NfProtocol::Tcp => IPPROTO_TCP,
             NfProtocol::Egp => IPPROTO_EGP,
             NfProtocol::Pup => IPPROTO_PUP,
@@ -141,7 +141,7 @@ impl From<NfProtocol> for u8 {
             NfProtocol::Gre => IPPROTO_GRE,
             NfProtocol::Esp => IPPROTO_ESP,
             NfProtocol::Ah => IPPROTO_AH,
-            NfProtocol::Ipv6Icmp => IPPROTO_ICMPV6,
+            NfProtocol::Icmpv6 => IPPROTO_ICMPV6,
             NfProtocol::NoNextHeader => IPPROTO_NONE,
             NfProtocol::DstOpts => IPPROTO_DSTOPTS,
             NfProtocol::Mtp => IPPROTO_MTP,
@@ -152,7 +152,7 @@ impl From<NfProtocol> for u8 {
             NfProtocol::L2tp => IPPROTO_L2TP,
             NfProtocol::Sctp => IPPROTO_SCTP,
             NfProtocol::MobilityHeader => IPPROTO_MH,
-            NfProtocol::UdpLite => IPPROTO_UDPLITE,
+            NfProtocol::Udplite => IPPROTO_UDPLITE,
             NfProtocol::Mpls => IPPROTO_MPLS,
             NfProtocol::Ethernet => IPPROTO_ETHERNET,
             NfProtocol::AggFrag => IPPROTO_AGGFRAG,
@@ -168,7 +168,7 @@ impl From<u8> for NfProtocol {
             IPPROTO_HOPOPTS => NfProtocol::Hopopts,
             IPPROTO_ICMP => NfProtocol::Icmp,
             IPPROTO_IGMP => NfProtocol::Igmp,
-            IPPROTO_IPIP => NfProtocol::IpIp,
+            IPPROTO_IPIP => NfProtocol::Ipip,
             IPPROTO_TCP => NfProtocol::Tcp,
             IPPROTO_EGP => NfProtocol::Egp,
             IPPROTO_PUP => NfProtocol::Pup,
@@ -183,7 +183,7 @@ impl From<u8> for NfProtocol {
             IPPROTO_GRE => NfProtocol::Gre,
             IPPROTO_ESP => NfProtocol::Esp,
             IPPROTO_AH => NfProtocol::Ah,
-            IPPROTO_ICMPV6 => NfProtocol::Ipv6Icmp,
+            IPPROTO_ICMPV6 => NfProtocol::Icmpv6,
             IPPROTO_NONE => NfProtocol::NoNextHeader,
             IPPROTO_DSTOPTS => NfProtocol::DstOpts,
             IPPROTO_MTP => NfProtocol::Mtp,
@@ -194,7 +194,7 @@ impl From<u8> for NfProtocol {
             IPPROTO_L2TP => NfProtocol::L2tp,
             IPPROTO_SCTP => NfProtocol::Sctp,
             IPPROTO_MH => NfProtocol::MobilityHeader,
-            IPPROTO_UDPLITE => NfProtocol::UdpLite,
+            IPPROTO_UDPLITE => NfProtocol::Udplite,
             IPPROTO_MPLS => NfProtocol::Mpls,
             IPPROTO_ETHERNET => NfProtocol::Ethernet,
             IPPROTO_AGGFRAG => NfProtocol::AggFrag,
