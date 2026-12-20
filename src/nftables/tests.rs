@@ -10,11 +10,12 @@ use netlink_packet_core::{
 
 use crate::nftables::{
     attributes::list::NFTA_LIST_ELEM, NfBitwise, NfBitwiseOp, NfChainAttribute,
-    NfChainMessage, NfChecksumFlags, NfCmp, NfDataAttribute, NfDevHookNumber,
-    NfExpressionAttribute, NfExpressions, NfGenAttribute, NfGenMessage, NfHook,
-    NfHookNumber, NfImmediate, NfInetHookNumber, NfListAttribute, NfLookup,
-    NfLookupFlags, NfMeta, NfMetaKey, NfOperator, NfPayload, NfPayloadBase,
-    NfRegister, NfRuleAttribute, NfRuleMessage, NfSetAttribute, NfSetConcat,
+    NfChainMessage, NfChecksumFlags, NfCmp, NfCounterAttribute,
+    NfDataAttribute, NfDevHookNumber, NfExpressionAttribute, NfExpressions,
+    NfGenAttribute, NfGenMessage, NfHook, NfHookNumber, NfImmediate,
+    NfInetHookNumber, NfListAttribute, NfLookup, NfLookupFlags, NfMeta,
+    NfMetaKey, NfOperator, NfPayload, NfPayloadBase, NfRegister,
+    NfRuleAttribute, NfRuleMessage, NfSetAttribute, NfSetConcat,
     NfSetDescription, NfSetElementAttribute, NfSetElementList,
     NfSetElementMessage, NfSetField, NfSetFlags, NfSetMessage, NfSetPolicy,
     NfTableAttribute, NfTableFlags, NfTableMessage, NfVerdict,
@@ -1085,6 +1086,50 @@ fn test_nft_chain_hook_numbers() {
         });
         assert_eq!(hook_number, Some(expected));
     }
+}
+
+// nlmon capture on dev of the kernel reply for `nft list chain` after
+// adding a base chain with `NFTA_CHAIN_COUNTERS` set to 7 packets and 1234
+// bytes.
+#[test]
+fn test_nft_chain_counters() {
+    let raw: Vec<u8> = vec![
+        0x9c, 0x00, 0x00, 0x00, 0x03, 0x0a, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x2e, 0x8f, 0x00, 0x00, 0x02, 0x00, 0x00, 0x07, 0x12, 0x00, 0x01, 0x00,
+        0x6e, 0x66, 0x6d, 0x6f, 0x6e, 0x5f, 0x63, 0x6f, 0x75, 0x6e, 0x74, 0x65,
+        0x72, 0x00, 0x00, 0x00, 0x12, 0x00, 0x03, 0x00, 0x63, 0x6f, 0x75, 0x6e,
+        0x74, 0x65, 0x72, 0x5f, 0x63, 0x68, 0x61, 0x69, 0x6e, 0x00, 0x00, 0x00,
+        0x0c, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
+        0x14, 0x00, 0x04, 0x00, 0x08, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x01,
+        0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x05, 0x00,
+        0x00, 0x00, 0x00, 0x01, 0x0b, 0x00, 0x07, 0x00, 0x66, 0x69, 0x6c, 0x74,
+        0x65, 0x72, 0x00, 0x00, 0x1c, 0x00, 0x08, 0x00, 0x0c, 0x00, 0x02, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07, 0x0c, 0x00, 0x01, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0xd2, 0x08, 0x00, 0x0a, 0x00,
+        0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00,
+    ];
+
+    let parsed = NetlinkMessage::<NfMessage>::deserialize(&raw).unwrap();
+    let message = match &parsed.payload {
+        NetlinkPayload::InnerMessage(message) => message,
+        payload => panic!("unexpected payload: {payload:?}"),
+    };
+    assert_eq!(message.header, NfHeader::new(NfProtoFamily::Ipv4, 0, 7));
+    let attributes = match &message.inner {
+        NfMessageInner::Nftables(NftablesMessage::NewChain(
+            NfChainMessage { attributes },
+        )) => attributes,
+        inner => panic!("unexpected nftables message: {inner:?}"),
+    };
+    assert!(attributes.contains(&NfChainAttribute::Counter(vec![
+        NfCounterAttribute::Packets(7),
+        NfCounterAttribute::Bytes(1234),
+    ])));
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    let reparsed = NetlinkMessage::<NfMessage>::deserialize(&emitted).unwrap();
+    assert_eq!(reparsed, parsed);
 }
 
 // libnftnl encodes multiple set elements in `NFTA_SET_ELEM_LIST_ELEMENTS`
