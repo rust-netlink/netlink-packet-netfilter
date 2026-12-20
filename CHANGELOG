@@ -43,8 +43,9 @@
   sets, and set elements, reusing the existing message attribute types.
 - Add typed nftables stateful object messages and attributes for
   `NFT_MSG_NEWOBJ`, `NFT_MSG_GETOBJ`, `NFT_MSG_DELOBJ`,
-  `NFT_MSG_GETOBJ_RESET`, and `NFT_MSG_DESTROYOBJ`, including counter
-  object data.
+  `NFT_MSG_GETOBJ_RESET`, and `NFT_MSG_DESTROYOBJ`, including counter,
+  quota, limit, connection limit, conntrack helper/timeout/expectation,
+  security mark, and SYN proxy object data.
 - Add typed nftables trace event messages and attributes, including
   verdict, packet headers, interfaces, marks, and conntrack metadata.
 - Expose `parse_with_family` on `NfUlogMessage` and `NfPacketNla` for

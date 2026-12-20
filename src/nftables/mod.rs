@@ -41,7 +41,13 @@ pub use self::{
     },
     gen::{NfGenAttribute, NfGenMessage},
     message::{NftablesMessage, NftablesMessageType},
-    object::{NfObjectAttribute, NfObjectData, NfObjectMessage},
+    object::{
+        NfConnLimitAttribute, NfConnLimitFlags, NfCtExpectAttribute,
+        NfCtHelperAttribute, NfCtTimeoutAttribute, NfLimitAttribute,
+        NfLimitFlags, NfLimitType, NfObjectAttribute, NfObjectData,
+        NfObjectMessage, NfQuotaAttribute, NfQuotaFlags, NfSecmarkAttribute,
+        NfSynproxyAttribute, NfSynproxyFlags,
+    },
     rule::{
         NfRuleAttribute, NfRuleCompatAttribute, NfRuleCompatFlags,
         NfRuleCompatProtocol, NfRuleMessage,

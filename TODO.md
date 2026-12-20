@@ -4,8 +4,8 @@
 
 - Model the remaining nftables expression families, such as `ct`, `fib`,
   `hash`, `limit`, `log`, `nat`, `numgen`, `queue`, `quota`, `reject`, `rt`,
-  `socket`, `synproxy`, `tproxy`, `tunnel`, and `xt`, plus stateful object
-  attributes.
+  `socket`, `synproxy`, `tproxy`, `tunnel`, and `xt`.
+- Model the nested tunnel stateful object data key and option attributes.
 - Add typed modules for the named but opaque nfnetlink subsystems:
   `ConntrackExpectation`, `Queue`, `Osf`, `IpSet`, `Acct`,
   `ConntrackTimeout`, `ConntrackHelper`, `NftCompat`, and `Hook`.

@@ -1,23 +1,736 @@
 // SPDX-License-Identifier: MIT
 
+use bitflags::bitflags;
+use netlink_packet_core::EmitWriter;
+
 use netlink_packet_core::{
-    DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError, Parseable,
+    append_bytes, append_u16_be, append_u32_be, append_u64_be, append_u8,
+    parse_string, parse_u16_be, parse_u32_be, parse_u64_be, parse_u8,
+    DecodeError, DecodeErrorKind, DefaultNla, Emitable, EncodeError,
+    ErrorContext as _, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 
 use crate::nftables::attributes::NfCounterAttribute;
 use crate::nftables::NfObjectType;
-use crate::NfNlaList;
+use crate::nlas::validate_empty_payload;
+use crate::{NfNlaList, NfProtoFamily};
+
+const NFTA_QUOTA_UNSPEC: u16 = 0;
+const NFTA_QUOTA_BYTES: u16 = 1;
+const NFTA_QUOTA_FLAGS: u16 = 2;
+const NFTA_QUOTA_CONSUMED: u16 = 4;
+
+const NFTA_LIMIT_UNSPEC: u16 = 0;
+const NFTA_LIMIT_RATE: u16 = 1;
+const NFTA_LIMIT_UNIT: u16 = 2;
+const NFTA_LIMIT_BURST: u16 = 3;
+const NFTA_LIMIT_TYPE: u16 = 4;
+const NFTA_LIMIT_FLAGS: u16 = 5;
+
+const NFTA_CONNLIMIT_UNSPEC: u16 = 0;
+const NFTA_CONNLIMIT_COUNT: u16 = 1;
+const NFTA_CONNLIMIT_FLAGS: u16 = 2;
+
+const NFTA_CT_HELPER_UNSPEC: u16 = 0;
+const NFTA_CT_HELPER_NAME: u16 = 1;
+const NFTA_CT_HELPER_L3PROTO: u16 = 2;
+const NFTA_CT_HELPER_L4PROTO: u16 = 3;
+
+const NFTA_CT_TIMEOUT_UNSPEC: u16 = 0;
+const NFTA_CT_TIMEOUT_L3PROTO: u16 = 1;
+const NFTA_CT_TIMEOUT_L4PROTO: u16 = 2;
+const NFTA_CT_TIMEOUT_DATA: u16 = 3;
+
+const NFTA_CT_EXPECT_UNSPEC: u16 = 0;
+const NFTA_CT_EXPECT_L3PROTO: u16 = 1;
+const NFTA_CT_EXPECT_L4PROTO: u16 = 2;
+const NFTA_CT_EXPECT_DPORT: u16 = 3;
+const NFTA_CT_EXPECT_TIMEOUT: u16 = 4;
+const NFTA_CT_EXPECT_SIZE: u16 = 5;
+
+const NFTA_SECMARK_UNSPEC: u16 = 0;
+const NFTA_SECMARK_CTX: u16 = 1;
+
+const NFTA_SYNPROXY_UNSPEC: u16 = 0;
+const NFTA_SYNPROXY_MSS: u16 = 1;
+const NFTA_SYNPROXY_WSCALE: u16 = 2;
+const NFTA_SYNPROXY_FLAGS: u16 = 3;
+
+const NFT_LIMIT_PKTS: u32 = 0;
+const NFT_LIMIT_PKT_BYTES: u32 = 1;
+
+const NFT_LIMIT_F_INV: u32 = 1 << 0;
+const NFT_QUOTA_F_INV: u32 = 1 << 0;
+const NFT_QUOTA_F_DEPLETED: u32 = 1 << 1;
+const NFT_CONNLIMIT_F_INV: u32 = 1 << 0;
+
+const NF_SYNPROXY_OPT_MSS: u32 = 0x01;
+const NF_SYNPROXY_OPT_WSCALE: u32 = 0x02;
+const NF_SYNPROXY_OPT_SACK_PERM: u32 = 0x04;
+const NF_SYNPROXY_OPT_TIMESTAMP: u32 = 0x08;
+const NF_SYNPROXY_OPT_ECN: u32 = 0x10;
+
+bitflags! {
+    /// Flags of an nftables quota object (`NFT_QUOTA_F_*`).
+    #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+    #[non_exhaustive]
+    pub struct NfQuotaFlags: u32 {
+        /// Invert the quota result (`NFT_QUOTA_F_INV`).
+        const Invert = NFT_QUOTA_F_INV;
+        /// The quota has been exhausted (`NFT_QUOTA_F_DEPLETED`).
+        const Depleted = NFT_QUOTA_F_DEPLETED;
+        const _ = !0;
+    }
+}
+
+bitflags! {
+    /// Flags of an nftables limit object (`NFT_LIMIT_F_*`).
+    #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+    #[non_exhaustive]
+    pub struct NfLimitFlags: u32 {
+        /// Invert the limit result (`NFT_LIMIT_F_INV`).
+        const Invert = NFT_LIMIT_F_INV;
+        const _ = !0;
+    }
+}
+
+bitflags! {
+    /// Flags of an nftables connection limit object (`NFT_CONNLIMIT_F_*`).
+    #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+    #[non_exhaustive]
+    pub struct NfConnLimitFlags: u32 {
+        /// Invert the connection limit result (`NFT_CONNLIMIT_F_INV`).
+        const Invert = NFT_CONNLIMIT_F_INV;
+        const _ = !0;
+    }
+}
+
+bitflags! {
+    /// Options of an nftables SYN proxy object (`NF_SYNPROXY_OPT_*`).
+    #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+    #[non_exhaustive]
+    pub struct NfSynproxyFlags: u32 {
+        /// Advertise the configured MSS (`NF_SYNPROXY_OPT_MSS`).
+        const Mss = NF_SYNPROXY_OPT_MSS;
+        /// Advertise the configured window scale (`NF_SYNPROXY_OPT_WSCALE`).
+        const Wscale = NF_SYNPROXY_OPT_WSCALE;
+        /// Advertise SACK permitted (`NF_SYNPROXY_OPT_SACK_PERM`).
+        const SackPerm = NF_SYNPROXY_OPT_SACK_PERM;
+        /// Advertise TCP timestamps (`NF_SYNPROXY_OPT_TIMESTAMP`).
+        const Timestamp = NF_SYNPROXY_OPT_TIMESTAMP;
+        /// Negotiate ECN (`NF_SYNPROXY_OPT_ECN`).
+        const Ecn = NF_SYNPROXY_OPT_ECN;
+        const _ = !0;
+    }
+}
+
+/// Type of an nftables limit object (`enum nft_limit_type`).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum NfLimitType {
+    /// Limit packets (`NFT_LIMIT_PKTS`).
+    Packets,
+    /// Limit packet bytes (`NFT_LIMIT_PKT_BYTES`).
+    PacketBytes,
+    /// Unknown or unsupported limit type.
+    Other(u32),
+}
+
+impl From<NfLimitType> for u32 {
+    fn from(value: NfLimitType) -> Self {
+        match value {
+            NfLimitType::Packets => NFT_LIMIT_PKTS,
+            NfLimitType::PacketBytes => NFT_LIMIT_PKT_BYTES,
+            NfLimitType::Other(value) => value,
+        }
+    }
+}
+
+impl From<u32> for NfLimitType {
+    fn from(value: u32) -> Self {
+        match value {
+            NFT_LIMIT_PKTS => Self::Packets,
+            NFT_LIMIT_PKT_BYTES => Self::PacketBytes,
+            value => Self::Other(value),
+        }
+    }
+}
+
+/// Attribute of an nftables quota object (`NFTA_QUOTA_*`).
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum NfQuotaAttribute {
+    /// Unspecified attribute (`NFTA_QUOTA_UNSPEC`).
+    Unspecified,
+    /// Quota limit in bytes (`NFTA_QUOTA_BYTES`).
+    Bytes(u64),
+    /// Quota flags (`NFTA_QUOTA_FLAGS`).
+    Flags(NfQuotaFlags),
+    /// Bytes consumed from the quota (`NFTA_QUOTA_CONSUMED`).
+    Consumed(u64),
+    /// Unknown or unsupported attribute.
+    Other(DefaultNla),
+}
+
+impl Nla for NfQuotaAttribute {
+    fn kind(&self) -> u16 {
+        match self {
+            Self::Unspecified => NFTA_QUOTA_UNSPEC,
+            Self::Bytes(_) => NFTA_QUOTA_BYTES,
+            Self::Flags(_) => NFTA_QUOTA_FLAGS,
+            Self::Consumed(_) => NFTA_QUOTA_CONSUMED,
+            Self::Other(attr) => attr.kind(),
+        }
+    }
+
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match self {
+            Self::Unspecified => {}
+            Self::Bytes(value) | Self::Consumed(value) => {
+                append_u64_be(out, *value)
+            }
+            Self::Flags(flags) => append_u32_be(out, flags.bits()),
+            Self::Other(attr) => return attr.emit_value(out),
+        }
+        Ok(())
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for NfQuotaAttribute {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        let payload = buf.value();
+        Ok(match buf.kind_bare() {
+            NFTA_QUOTA_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_QUOTA_UNSPEC")?;
+                Self::Unspecified
+            }
+            NFTA_QUOTA_BYTES => Self::Bytes(
+                parse_u64_be(payload)
+                    .context("invalid NFTA_QUOTA_BYTES value")?,
+            ),
+            NFTA_QUOTA_FLAGS => Self::Flags(NfQuotaFlags::from_bits_retain(
+                parse_u32_be(payload)
+                    .context("invalid NFTA_QUOTA_FLAGS value")?,
+            )),
+            NFTA_QUOTA_CONSUMED => Self::Consumed(
+                parse_u64_be(payload)
+                    .context("invalid NFTA_QUOTA_CONSUMED value")?,
+            ),
+            _ => Self::Other(DefaultNla::parse(buf)?),
+        })
+    }
+}
+
+/// Attribute of an nftables limit object (`NFTA_LIMIT_*`).
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum NfLimitAttribute {
+    /// Unspecified attribute (`NFTA_LIMIT_UNSPEC`).
+    Unspecified,
+    /// Refill rate (`NFTA_LIMIT_RATE`).
+    Rate(u64),
+    /// Refill unit in seconds (`NFTA_LIMIT_UNIT`).
+    Unit(u64),
+    /// Burst size (`NFTA_LIMIT_BURST`).
+    Burst(u32),
+    /// Limit type (`NFTA_LIMIT_TYPE`).
+    Type(NfLimitType),
+    /// Limit flags (`NFTA_LIMIT_FLAGS`).
+    Flags(NfLimitFlags),
+    /// Unknown or unsupported attribute.
+    Other(DefaultNla),
+}
+
+impl Nla for NfLimitAttribute {
+    fn kind(&self) -> u16 {
+        match self {
+            Self::Unspecified => NFTA_LIMIT_UNSPEC,
+            Self::Rate(_) => NFTA_LIMIT_RATE,
+            Self::Unit(_) => NFTA_LIMIT_UNIT,
+            Self::Burst(_) => NFTA_LIMIT_BURST,
+            Self::Type(_) => NFTA_LIMIT_TYPE,
+            Self::Flags(_) => NFTA_LIMIT_FLAGS,
+            Self::Other(attr) => attr.kind(),
+        }
+    }
+
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match self {
+            Self::Unspecified => {}
+            Self::Rate(value) | Self::Unit(value) => append_u64_be(out, *value),
+            Self::Burst(value) => append_u32_be(out, *value),
+            Self::Type(value) => append_u32_be(out, (*value).into()),
+            Self::Flags(flags) => append_u32_be(out, flags.bits()),
+            Self::Other(attr) => return attr.emit_value(out),
+        }
+        Ok(())
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for NfLimitAttribute {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        let payload = buf.value();
+        Ok(match buf.kind_bare() {
+            NFTA_LIMIT_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_LIMIT_UNSPEC")?;
+                Self::Unspecified
+            }
+            NFTA_LIMIT_RATE => Self::Rate(
+                parse_u64_be(payload)
+                    .context("invalid NFTA_LIMIT_RATE value")?,
+            ),
+            NFTA_LIMIT_UNIT => Self::Unit(
+                parse_u64_be(payload)
+                    .context("invalid NFTA_LIMIT_UNIT value")?,
+            ),
+            NFTA_LIMIT_BURST => Self::Burst(
+                parse_u32_be(payload)
+                    .context("invalid NFTA_LIMIT_BURST value")?,
+            ),
+            NFTA_LIMIT_TYPE => Self::Type(
+                parse_u32_be(payload)
+                    .context("invalid NFTA_LIMIT_TYPE value")?
+                    .into(),
+            ),
+            NFTA_LIMIT_FLAGS => Self::Flags(NfLimitFlags::from_bits_retain(
+                parse_u32_be(payload)
+                    .context("invalid NFTA_LIMIT_FLAGS value")?,
+            )),
+            _ => Self::Other(DefaultNla::parse(buf)?),
+        })
+    }
+}
+
+/// Attribute of an nftables connection limit object (`NFTA_CONNLIMIT_*`).
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum NfConnLimitAttribute {
+    /// Unspecified attribute (`NFTA_CONNLIMIT_UNSPEC`).
+    Unspecified,
+    /// Maximum number of connections (`NFTA_CONNLIMIT_COUNT`).
+    Count(u32),
+    /// Connection limit flags (`NFTA_CONNLIMIT_FLAGS`).
+    Flags(NfConnLimitFlags),
+    /// Unknown or unsupported attribute.
+    Other(DefaultNla),
+}
+
+impl Nla for NfConnLimitAttribute {
+    fn kind(&self) -> u16 {
+        match self {
+            Self::Unspecified => NFTA_CONNLIMIT_UNSPEC,
+            Self::Count(_) => NFTA_CONNLIMIT_COUNT,
+            Self::Flags(_) => NFTA_CONNLIMIT_FLAGS,
+            Self::Other(attr) => attr.kind(),
+        }
+    }
+
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match self {
+            Self::Unspecified => {}
+            Self::Count(value) => append_u32_be(out, *value),
+            Self::Flags(flags) => append_u32_be(out, flags.bits()),
+            Self::Other(attr) => return attr.emit_value(out),
+        }
+        Ok(())
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for NfConnLimitAttribute {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        let payload = buf.value();
+        Ok(match buf.kind_bare() {
+            NFTA_CONNLIMIT_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_CONNLIMIT_UNSPEC")?;
+                Self::Unspecified
+            }
+            NFTA_CONNLIMIT_COUNT => Self::Count(
+                parse_u32_be(payload)
+                    .context("invalid NFTA_CONNLIMIT_COUNT value")?,
+            ),
+            NFTA_CONNLIMIT_FLAGS => {
+                Self::Flags(NfConnLimitFlags::from_bits_retain(
+                    parse_u32_be(payload)
+                        .context("invalid NFTA_CONNLIMIT_FLAGS value")?,
+                ))
+            }
+            _ => Self::Other(DefaultNla::parse(buf)?),
+        })
+    }
+}
+
+fn parse_l3proto(
+    payload: &[u8],
+    field: &'static str,
+) -> Result<NfProtoFamily, DecodeError> {
+    let value = parse_u16_be(payload).context(field)?;
+    let family = u8::try_from(value).map_err(|_| {
+        DecodeError::new(
+            DecodeErrorKind::InvalidValue,
+            format!("invalid {field}: expected an 8-bit protocol family, got {value}"),
+        )
+    })?;
+    Ok(family.into())
+}
+
+fn append_l3proto(out: &mut EmitWriter<'_>, family: NfProtoFamily) {
+    append_u16_be(out, u16::from(u8::from(family)));
+}
+
+/// Attribute of an nftables connection tracking helper object
+/// (`NFTA_CT_HELPER_*`).
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum NfCtHelperAttribute {
+    /// Unspecified attribute (`NFTA_CT_HELPER_UNSPEC`).
+    Unspecified,
+    /// Helper name (`NFTA_CT_HELPER_NAME`).
+    Name(String),
+    /// Layer 3 protocol family (`NFTA_CT_HELPER_L3PROTO`).
+    L3Proto(NfProtoFamily),
+    /// Layer 4 protocol number (`NFTA_CT_HELPER_L4PROTO`).
+    L4Proto(u8),
+    /// Unknown or unsupported attribute.
+    Other(DefaultNla),
+}
+
+impl Nla for NfCtHelperAttribute {
+    fn kind(&self) -> u16 {
+        match self {
+            Self::Unspecified => NFTA_CT_HELPER_UNSPEC,
+            Self::Name(_) => NFTA_CT_HELPER_NAME,
+            Self::L3Proto(_) => NFTA_CT_HELPER_L3PROTO,
+            Self::L4Proto(_) => NFTA_CT_HELPER_L4PROTO,
+            Self::Other(attr) => attr.kind(),
+        }
+    }
+
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match self {
+            Self::Unspecified => {}
+            Self::Name(name) => {
+                append_bytes(out, name.as_bytes());
+                out.push(0);
+            }
+            Self::L3Proto(family) => append_l3proto(out, *family),
+            Self::L4Proto(proto) => append_u8(out, *proto),
+            Self::Other(attr) => return attr.emit_value(out),
+        }
+        Ok(())
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for NfCtHelperAttribute {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        let payload = buf.value();
+        Ok(match buf.kind_bare() {
+            NFTA_CT_HELPER_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_CT_HELPER_UNSPEC")?;
+                Self::Unspecified
+            }
+            NFTA_CT_HELPER_NAME => Self::Name(
+                parse_string(payload)
+                    .context("invalid NFTA_CT_HELPER_NAME value")?,
+            ),
+            NFTA_CT_HELPER_L3PROTO => {
+                Self::L3Proto(parse_l3proto(payload, "NFTA_CT_HELPER_L3PROTO")?)
+            }
+            NFTA_CT_HELPER_L4PROTO => Self::L4Proto(
+                parse_u8(payload)
+                    .context("invalid NFTA_CT_HELPER_L4PROTO value")?,
+            ),
+            _ => Self::Other(DefaultNla::parse(buf)?),
+        })
+    }
+}
+
+/// Attribute of an nftables connection tracking timeout object
+/// (`NFTA_CT_TIMEOUT_*`).
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum NfCtTimeoutAttribute {
+    /// Unspecified attribute (`NFTA_CT_TIMEOUT_UNSPEC`).
+    Unspecified,
+    /// Layer 3 protocol family (`NFTA_CT_TIMEOUT_L3PROTO`).
+    L3Proto(NfProtoFamily),
+    /// Layer 4 protocol number (`NFTA_CT_TIMEOUT_L4PROTO`).
+    L4Proto(u8),
+    /// Protocol-specific timeout values (`NFTA_CT_TIMEOUT_DATA`).
+    Data(NfNlaList<DefaultNla>),
+    /// Unknown or unsupported attribute.
+    Other(DefaultNla),
+}
+
+impl Nla for NfCtTimeoutAttribute {
+    fn kind(&self) -> u16 {
+        match self {
+            Self::Unspecified => NFTA_CT_TIMEOUT_UNSPEC,
+            Self::L3Proto(_) => NFTA_CT_TIMEOUT_L3PROTO,
+            Self::L4Proto(_) => NFTA_CT_TIMEOUT_L4PROTO,
+            Self::Data(_) => NFTA_CT_TIMEOUT_DATA | NLA_F_NESTED,
+            Self::Other(attr) => attr.kind(),
+        }
+    }
+
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match self {
+            Self::Unspecified => {}
+            Self::L3Proto(family) => append_l3proto(out, *family),
+            Self::L4Proto(proto) => append_u8(out, *proto),
+            Self::Data(attributes) => attributes.emit_nested(out)?,
+            Self::Other(attr) => return attr.emit_value(out),
+        }
+        Ok(())
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for NfCtTimeoutAttribute {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        let payload = buf.value();
+        Ok(match buf.kind_bare() {
+            NFTA_CT_TIMEOUT_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_CT_TIMEOUT_UNSPEC")?;
+                Self::Unspecified
+            }
+            NFTA_CT_TIMEOUT_L3PROTO => Self::L3Proto(parse_l3proto(
+                payload,
+                "NFTA_CT_TIMEOUT_L3PROTO",
+            )?),
+            NFTA_CT_TIMEOUT_L4PROTO => Self::L4Proto(
+                parse_u8(payload)
+                    .context("invalid NFTA_CT_TIMEOUT_L4PROTO value")?,
+            ),
+            NFTA_CT_TIMEOUT_DATA => Self::Data(
+                NfNlaList::parse(payload)
+                    .context("invalid NFTA_CT_TIMEOUT_DATA value")?,
+            ),
+            _ => Self::Other(DefaultNla::parse(buf)?),
+        })
+    }
+}
+
+/// Attribute of an nftables connection tracking expectation object
+/// (`NFTA_CT_EXPECT_*`).
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum NfCtExpectAttribute {
+    /// Unspecified attribute (`NFTA_CT_EXPECT_UNSPEC`).
+    Unspecified,
+    /// Layer 3 protocol family (`NFTA_CT_EXPECT_L3PROTO`).
+    L3Proto(NfProtoFamily),
+    /// Layer 4 protocol number (`NFTA_CT_EXPECT_L4PROTO`).
+    L4Proto(u8),
+    /// Expected destination port (`NFTA_CT_EXPECT_DPORT`).
+    DestinationPort(u16),
+    /// Expectation timeout (`NFTA_CT_EXPECT_TIMEOUT`).
+    Timeout(u32),
+    /// Expectation size (`NFTA_CT_EXPECT_SIZE`).
+    Size(u8),
+    /// Unknown or unsupported attribute.
+    Other(DefaultNla),
+}
+
+impl Nla for NfCtExpectAttribute {
+    fn kind(&self) -> u16 {
+        match self {
+            Self::Unspecified => NFTA_CT_EXPECT_UNSPEC,
+            Self::L3Proto(_) => NFTA_CT_EXPECT_L3PROTO,
+            Self::L4Proto(_) => NFTA_CT_EXPECT_L4PROTO,
+            Self::DestinationPort(_) => NFTA_CT_EXPECT_DPORT,
+            Self::Timeout(_) => NFTA_CT_EXPECT_TIMEOUT,
+            Self::Size(_) => NFTA_CT_EXPECT_SIZE,
+            Self::Other(attr) => attr.kind(),
+        }
+    }
+
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match self {
+            Self::Unspecified => {}
+            Self::L3Proto(family) => append_l3proto(out, *family),
+            Self::L4Proto(proto) | Self::Size(proto) => append_u8(out, *proto),
+            Self::DestinationPort(port) => append_u16_be(out, *port),
+            Self::Timeout(timeout) => append_u32_be(out, *timeout),
+            Self::Other(attr) => return attr.emit_value(out),
+        }
+        Ok(())
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for NfCtExpectAttribute {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        let payload = buf.value();
+        Ok(match buf.kind_bare() {
+            NFTA_CT_EXPECT_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_CT_EXPECT_UNSPEC")?;
+                Self::Unspecified
+            }
+            NFTA_CT_EXPECT_L3PROTO => {
+                Self::L3Proto(parse_l3proto(payload, "NFTA_CT_EXPECT_L3PROTO")?)
+            }
+            NFTA_CT_EXPECT_L4PROTO => Self::L4Proto(
+                parse_u8(payload)
+                    .context("invalid NFTA_CT_EXPECT_L4PROTO value")?,
+            ),
+            NFTA_CT_EXPECT_DPORT => Self::DestinationPort(
+                parse_u16_be(payload)
+                    .context("invalid NFTA_CT_EXPECT_DPORT value")?,
+            ),
+            NFTA_CT_EXPECT_TIMEOUT => Self::Timeout(
+                parse_u32_be(payload)
+                    .context("invalid NFTA_CT_EXPECT_TIMEOUT value")?,
+            ),
+            NFTA_CT_EXPECT_SIZE => Self::Size(
+                parse_u8(payload)
+                    .context("invalid NFTA_CT_EXPECT_SIZE value")?,
+            ),
+            _ => Self::Other(DefaultNla::parse(buf)?),
+        })
+    }
+}
+
+/// Attribute of an nftables security mark object (`NFTA_SECMARK_*`).
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum NfSecmarkAttribute {
+    /// Unspecified attribute (`NFTA_SECMARK_UNSPEC`).
+    Unspecified,
+    /// Security context string (`NFTA_SECMARK_CTX`).
+    Context(String),
+    /// Unknown or unsupported attribute.
+    Other(DefaultNla),
+}
+
+impl Nla for NfSecmarkAttribute {
+    fn kind(&self) -> u16 {
+        match self {
+            Self::Unspecified => NFTA_SECMARK_UNSPEC,
+            Self::Context(_) => NFTA_SECMARK_CTX,
+            Self::Other(attr) => attr.kind(),
+        }
+    }
+
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match self {
+            Self::Unspecified => {}
+            Self::Context(context) => {
+                append_bytes(out, context.as_bytes());
+                out.push(0);
+            }
+            Self::Other(attr) => return attr.emit_value(out),
+        }
+        Ok(())
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for NfSecmarkAttribute {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        let payload = buf.value();
+        Ok(match buf.kind_bare() {
+            NFTA_SECMARK_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_SECMARK_UNSPEC")?;
+                Self::Unspecified
+            }
+            NFTA_SECMARK_CTX => Self::Context(
+                parse_string(payload)
+                    .context("invalid NFTA_SECMARK_CTX value")?,
+            ),
+            _ => Self::Other(DefaultNla::parse(buf)?),
+        })
+    }
+}
+
+/// Attribute of an nftables SYN proxy object (`NFTA_SYNPROXY_*`).
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum NfSynproxyAttribute {
+    /// Unspecified attribute (`NFTA_SYNPROXY_UNSPEC`).
+    Unspecified,
+    /// MSS advertised to the backend (`NFTA_SYNPROXY_MSS`).
+    Mss(u16),
+    /// Window scale advertised to the backend (`NFTA_SYNPROXY_WSCALE`).
+    Wscale(u8),
+    /// SYN proxy options (`NFTA_SYNPROXY_FLAGS`).
+    Flags(NfSynproxyFlags),
+    /// Unknown or unsupported attribute.
+    Other(DefaultNla),
+}
+
+impl Nla for NfSynproxyAttribute {
+    fn kind(&self) -> u16 {
+        match self {
+            Self::Unspecified => NFTA_SYNPROXY_UNSPEC,
+            Self::Mss(_) => NFTA_SYNPROXY_MSS,
+            Self::Wscale(_) => NFTA_SYNPROXY_WSCALE,
+            Self::Flags(_) => NFTA_SYNPROXY_FLAGS,
+            Self::Other(attr) => attr.kind(),
+        }
+    }
+
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match self {
+            Self::Unspecified => {}
+            Self::Mss(mss) => append_u16_be(out, *mss),
+            Self::Wscale(wscale) => append_u8(out, *wscale),
+            Self::Flags(flags) => append_u32_be(out, flags.bits()),
+            Self::Other(attr) => return attr.emit_value(out),
+        }
+        Ok(())
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for NfSynproxyAttribute {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        let payload = buf.value();
+        Ok(match buf.kind_bare() {
+            NFTA_SYNPROXY_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_SYNPROXY_UNSPEC")?;
+                Self::Unspecified
+            }
+            NFTA_SYNPROXY_MSS => Self::Mss(
+                parse_u16_be(payload)
+                    .context("invalid NFTA_SYNPROXY_MSS value")?,
+            ),
+            NFTA_SYNPROXY_WSCALE => Self::Wscale(
+                parse_u8(payload)
+                    .context("invalid NFTA_SYNPROXY_WSCALE value")?,
+            ),
+            NFTA_SYNPROXY_FLAGS => {
+                Self::Flags(NfSynproxyFlags::from_bits_retain(
+                    parse_u32_be(payload)
+                        .context("invalid NFTA_SYNPROXY_FLAGS value")?,
+                ))
+            }
+            _ => Self::Other(DefaultNla::parse(buf)?),
+        })
+    }
+}
 
 /// Payload of the `NFTA_OBJ_DATA` attribute.
 ///
 /// nftables uses a different nested attribute layout for every stateful
-/// object type. Counter data is decoded; other object-specific data is
-/// preserved as a typed raw attribute list.
+/// object type. Tunnel object data remains available through the typed raw
+/// attribute list until its nested key/options layout is modeled.
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NfObjectData {
     /// Stateful counter data (`NFT_OBJECT_COUNTER`).
     Counter(NfNlaList<NfCounterAttribute>),
+    /// Quota data (`NFT_OBJECT_QUOTA`).
+    Quota(NfNlaList<NfQuotaAttribute>),
+    /// Connection tracking helper data (`NFT_OBJECT_CT_HELPER`).
+    CtHelper(NfNlaList<NfCtHelperAttribute>),
+    /// Limit data (`NFT_OBJECT_LIMIT`).
+    Limit(NfNlaList<NfLimitAttribute>),
+    /// Connection limit data (`NFT_OBJECT_CONNLIMIT`).
+    ConnLimit(NfNlaList<NfConnLimitAttribute>),
+    /// Connection tracking timeout data (`NFT_OBJECT_CT_TIMEOUT`).
+    CtTimeout(NfNlaList<NfCtTimeoutAttribute>),
+    /// Security mark data (`NFT_OBJECT_SECMARK`).
+    Secmark(NfNlaList<NfSecmarkAttribute>),
+    /// Connection tracking expectation data (`NFT_OBJECT_CT_EXPECT`).
+    CtExpect(NfNlaList<NfCtExpectAttribute>),
+    /// SYN proxy data (`NFT_OBJECT_SYNPROXY`).
+    Synproxy(NfNlaList<NfSynproxyAttribute>),
     /// Object data for a type this crate does not decode.
     Unknown(NfNlaList<DefaultNla>),
 }
@@ -31,6 +744,30 @@ impl NfObjectData {
             Some(NfObjectType::Counter) => {
                 Self::Counter(NfNlaList::parse(payload)?)
             }
+            Some(NfObjectType::Quota) => {
+                Self::Quota(NfNlaList::parse(payload)?)
+            }
+            Some(NfObjectType::CtHelper) => {
+                Self::CtHelper(NfNlaList::parse(payload)?)
+            }
+            Some(NfObjectType::Limit) => {
+                Self::Limit(NfNlaList::parse(payload)?)
+            }
+            Some(NfObjectType::ConnLimit) => {
+                Self::ConnLimit(NfNlaList::parse(payload)?)
+            }
+            Some(NfObjectType::CtTimeout) => {
+                Self::CtTimeout(NfNlaList::parse(payload)?)
+            }
+            Some(NfObjectType::Secmark) => {
+                Self::Secmark(NfNlaList::parse(payload)?)
+            }
+            Some(NfObjectType::CtExpect) => {
+                Self::CtExpect(NfNlaList::parse(payload)?)
+            }
+            Some(NfObjectType::Synproxy) => {
+                Self::Synproxy(NfNlaList::parse(payload)?)
+            }
             _ => Self::Unknown(NfNlaList::parse(payload)?),
         })
     }
@@ -40,7 +777,145 @@ impl Emitable for NfObjectData {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Counter(attributes) => attributes.emit_nested(out),
+            Self::Quota(attributes) => attributes.emit_nested(out),
+            Self::CtHelper(attributes) => attributes.emit_nested(out),
+            Self::Limit(attributes) => attributes.emit_nested(out),
+            Self::ConnLimit(attributes) => attributes.emit_nested(out),
+            Self::CtTimeout(attributes) => attributes.emit_nested(out),
+            Self::Secmark(attributes) => attributes.emit_nested(out),
+            Self::CtExpect(attributes) => attributes.emit_nested(out),
+            Self::Synproxy(attributes) => attributes.emit_nested(out),
             Self::Unknown(attributes) => attributes.emit_nested(out),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use netlink_packet_core::{DefaultNla, Emitable};
+
+    use crate::nftables::NfObjectType;
+    use crate::NfNlaList;
+
+    use super::{
+        NfConnLimitAttribute, NfConnLimitFlags, NfCtExpectAttribute,
+        NfCtHelperAttribute, NfCtTimeoutAttribute, NfLimitAttribute,
+        NfLimitFlags, NfLimitType, NfObjectData, NfProtoFamily,
+        NfQuotaAttribute, NfQuotaFlags, NfSecmarkAttribute,
+        NfSynproxyAttribute, NfSynproxyFlags,
+    };
+
+    fn emitted<T: netlink_packet_core::Nla>(
+        attributes: &NfNlaList<T>,
+    ) -> Vec<u8> {
+        let mut raw = Vec::new();
+        attributes.emit(&mut raw).unwrap();
+        raw
+    }
+
+    #[test]
+    fn object_data_variants_round_trip() {
+        let quota = NfNlaList::from(vec![
+            NfQuotaAttribute::Bytes(1 << 20),
+            NfQuotaAttribute::Flags(
+                NfQuotaFlags::Invert | NfQuotaFlags::Depleted,
+            ),
+            NfQuotaAttribute::Consumed(512),
+        ]);
+        let ct_helper = NfNlaList::from(vec![
+            NfCtHelperAttribute::Name("ftp".to_string()),
+            NfCtHelperAttribute::L3Proto(NfProtoFamily::Ipv4),
+            NfCtHelperAttribute::L4Proto(6),
+        ]);
+        let limit = NfNlaList::from(vec![
+            NfLimitAttribute::Rate(10),
+            NfLimitAttribute::Unit(1),
+            NfLimitAttribute::Burst(5),
+            NfLimitAttribute::Type(NfLimitType::Packets),
+            NfLimitAttribute::Flags(NfLimitFlags::Invert),
+        ]);
+        let conn_limit = NfNlaList::from(vec![
+            NfConnLimitAttribute::Count(100),
+            NfConnLimitAttribute::Flags(NfConnLimitFlags::Invert),
+        ]);
+        let ct_timeout = NfNlaList::from(vec![
+            NfCtTimeoutAttribute::L3Proto(NfProtoFamily::Ipv6),
+            NfCtTimeoutAttribute::L4Proto(17),
+            NfCtTimeoutAttribute::Data(
+                vec![DefaultNla::new(1, vec![0, 0, 0, 30])].into(),
+            ),
+        ]);
+        let secmark = NfNlaList::from(vec![NfSecmarkAttribute::Context(
+            "system_u:object_r:foo_t:s0".to_string(),
+        )]);
+        let ct_expect = NfNlaList::from(vec![
+            NfCtExpectAttribute::L3Proto(NfProtoFamily::Ipv4),
+            NfCtExpectAttribute::L4Proto(6),
+            NfCtExpectAttribute::DestinationPort(21),
+            NfCtExpectAttribute::Timeout(300),
+            NfCtExpectAttribute::Size(1),
+        ]);
+        let synproxy = NfNlaList::from(vec![
+            NfSynproxyAttribute::Mss(1460),
+            NfSynproxyAttribute::Wscale(7),
+            NfSynproxyAttribute::Flags(
+                NfSynproxyFlags::Mss
+                    | NfSynproxyFlags::Wscale
+                    | NfSynproxyFlags::SackPerm
+                    | NfSynproxyFlags::Timestamp,
+            ),
+        ]);
+
+        let cases = vec![
+            (
+                NfObjectType::Quota,
+                emitted(&quota),
+                NfObjectData::Quota(quota),
+            ),
+            (
+                NfObjectType::CtHelper,
+                emitted(&ct_helper),
+                NfObjectData::CtHelper(ct_helper),
+            ),
+            (
+                NfObjectType::Limit,
+                emitted(&limit),
+                NfObjectData::Limit(limit),
+            ),
+            (
+                NfObjectType::ConnLimit,
+                emitted(&conn_limit),
+                NfObjectData::ConnLimit(conn_limit),
+            ),
+            (
+                NfObjectType::CtTimeout,
+                emitted(&ct_timeout),
+                NfObjectData::CtTimeout(ct_timeout),
+            ),
+            (
+                NfObjectType::Secmark,
+                emitted(&secmark),
+                NfObjectData::Secmark(secmark),
+            ),
+            (
+                NfObjectType::CtExpect,
+                emitted(&ct_expect),
+                NfObjectData::CtExpect(ct_expect),
+            ),
+            (
+                NfObjectType::Synproxy,
+                emitted(&synproxy),
+                NfObjectData::Synproxy(synproxy),
+            ),
+        ];
+
+        for (object_type, raw, expected) in cases {
+            let parsed = NfObjectData::parse(&raw, Some(object_type)).unwrap();
+            assert_eq!(parsed, expected);
+
+            let mut emitted = Vec::new();
+            expected.emit(&mut emitted).unwrap();
+            assert_eq!(emitted, raw);
         }
     }
 }

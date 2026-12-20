@@ -34,21 +34,24 @@ use netlink_packet_netfilter::{
     nftables::{
         NfArpHookNumber, NfBitwise, NfBitwiseOp, NfBridgeHookNumber,
         NfChainAttribute, NfChainFlags, NfChainMessage, NfChecksumFlags,
-        NfChecksumType, NfCmp, NfCounterAttribute, NfDataAttribute, NfDataType,
-        NfDevHookNumber, NfDeviceAttribute, NfExpression,
-        NfExpressionAttribute, NfExpressions, NfFlowTableAttribute,
-        NfFlowTableFlags, NfFlowTableHook, NfFlowTableMessage, NfGenAttribute,
-        NfGenMessage, NfHook, NfHookNumber, NfImmediate, NfInetHookNumber,
-        NfListAttribute, NfLookup, NfLookupFlags, NfMeta, NfMetaKey,
-        NfObjectAttribute, NfObjectData, NfObjectMessage, NfObjectType,
-        NfOperator, NfPayload, NfPayloadBase, NfRegister, NfRuleAttribute,
-        NfRuleCompatAttribute, NfRuleCompatFlags, NfRuleCompatProtocol,
-        NfRuleMessage, NfSetAttribute, NfSetConcat, NfSetDescription,
+        NfChecksumType, NfCmp, NfConnLimitAttribute, NfConnLimitFlags,
+        NfCounterAttribute, NfCtExpectAttribute, NfCtHelperAttribute,
+        NfCtTimeoutAttribute, NfDataAttribute, NfDataType, NfDevHookNumber,
+        NfDeviceAttribute, NfExpression, NfExpressionAttribute, NfExpressions,
+        NfFlowTableAttribute, NfFlowTableFlags, NfFlowTableHook,
+        NfFlowTableMessage, NfGenAttribute, NfGenMessage, NfHook, NfHookNumber,
+        NfImmediate, NfInetHookNumber, NfLimitAttribute, NfLimitFlags,
+        NfLimitType, NfListAttribute, NfLookup, NfLookupFlags, NfMeta,
+        NfMetaKey, NfObjectAttribute, NfObjectData, NfObjectMessage,
+        NfObjectType, NfOperator, NfPayload, NfPayloadBase, NfQuotaAttribute,
+        NfQuotaFlags, NfRegister, NfRuleAttribute, NfRuleCompatAttribute,
+        NfRuleCompatFlags, NfRuleCompatProtocol, NfRuleMessage,
+        NfSecmarkAttribute, NfSetAttribute, NfSetConcat, NfSetDescription,
         NfSetElementAttribute, NfSetElementFlags, NfSetElementList,
         NfSetElementMessage, NfSetField, NfSetFlags, NfSetMessage, NfSetPolicy,
-        NfTableAttribute, NfTableFlags, NfTableMessage, NfTraceAttribute,
-        NfTraceMessage, NfTraceType, NfVerdict, NfVerdictAttribute,
-        NftablesMessage, NftablesMessageType,
+        NfSynproxyAttribute, NfSynproxyFlags, NfTableAttribute, NfTableFlags,
+        NfTableMessage, NfTraceAttribute, NfTraceMessage, NfTraceType,
+        NfVerdict, NfVerdictAttribute, NftablesMessage, NftablesMessageType,
     },
     DefaultMessage, EthernetProtocol, NfDefaultMessage, NfHeader, NfMessage,
     NfMessageInner, NfNlaList, NfProtoFamily, NfSubsystem,
@@ -1438,6 +1441,100 @@ fn public_values_are_constructible() {
     ]
     .into();
     assert_eq!(object_message.object_type(), Some(NfObjectType::Counter));
+
+    let _ = vec![
+        NfObjectData::Quota(
+            vec![
+                NfQuotaAttribute::Unspecified,
+                NfQuotaAttribute::Bytes(1024),
+                NfQuotaAttribute::Flags(
+                    NfQuotaFlags::Invert | NfQuotaFlags::Depleted,
+                ),
+                NfQuotaAttribute::Consumed(512),
+                NfQuotaAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfObjectData::CtHelper(
+            vec![
+                NfCtHelperAttribute::Unspecified,
+                NfCtHelperAttribute::Name("ftp".to_string()),
+                NfCtHelperAttribute::L3Proto(NfProtoFamily::Ipv4),
+                NfCtHelperAttribute::L4Proto(6),
+                NfCtHelperAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfObjectData::Limit(
+            vec![
+                NfLimitAttribute::Unspecified,
+                NfLimitAttribute::Rate(10),
+                NfLimitAttribute::Unit(1),
+                NfLimitAttribute::Burst(5),
+                NfLimitAttribute::Type(NfLimitType::PacketBytes),
+                NfLimitAttribute::Flags(NfLimitFlags::Invert),
+                NfLimitAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfObjectData::ConnLimit(
+            vec![
+                NfConnLimitAttribute::Unspecified,
+                NfConnLimitAttribute::Count(100),
+                NfConnLimitAttribute::Flags(NfConnLimitFlags::Invert),
+                NfConnLimitAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfObjectData::CtTimeout(
+            vec![
+                NfCtTimeoutAttribute::Unspecified,
+                NfCtTimeoutAttribute::L3Proto(NfProtoFamily::Ipv6),
+                NfCtTimeoutAttribute::L4Proto(17),
+                NfCtTimeoutAttribute::Data(vec![].into()),
+                NfCtTimeoutAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfObjectData::Secmark(
+            vec![
+                NfSecmarkAttribute::Unspecified,
+                NfSecmarkAttribute::Context(
+                    "system_u:object_r:foo_t:s0".to_string(),
+                ),
+                NfSecmarkAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfObjectData::CtExpect(
+            vec![
+                NfCtExpectAttribute::Unspecified,
+                NfCtExpectAttribute::L3Proto(NfProtoFamily::Ipv4),
+                NfCtExpectAttribute::L4Proto(6),
+                NfCtExpectAttribute::DestinationPort(21),
+                NfCtExpectAttribute::Timeout(300),
+                NfCtExpectAttribute::Size(1),
+                NfCtExpectAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfObjectData::Synproxy(
+            vec![
+                NfSynproxyAttribute::Unspecified,
+                NfSynproxyAttribute::Mss(1460),
+                NfSynproxyAttribute::Wscale(7),
+                NfSynproxyAttribute::Flags(
+                    NfSynproxyFlags::Mss
+                        | NfSynproxyFlags::Wscale
+                        | NfSynproxyFlags::SackPerm
+                        | NfSynproxyFlags::Timestamp,
+                ),
+                NfSynproxyAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfObjectData::Unknown(vec![].into()),
+    ];
     assert!(matches!(
         object_message.data(),
         Some(NfObjectData::Counter(_))

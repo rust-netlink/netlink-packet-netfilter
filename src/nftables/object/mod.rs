@@ -7,5 +7,12 @@ mod data;
 mod message;
 
 pub use self::{
-    attribute::NfObjectAttribute, data::NfObjectData, message::NfObjectMessage,
+    attribute::NfObjectAttribute,
+    data::{
+        NfConnLimitAttribute, NfConnLimitFlags, NfCtExpectAttribute,
+        NfCtHelperAttribute, NfCtTimeoutAttribute, NfLimitAttribute,
+        NfLimitFlags, NfLimitType, NfObjectData, NfQuotaAttribute,
+        NfQuotaFlags, NfSecmarkAttribute, NfSynproxyAttribute, NfSynproxyFlags,
+    },
+    message::NfObjectMessage,
 };

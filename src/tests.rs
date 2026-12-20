@@ -23,12 +23,15 @@ use crate::{
     message::{NfProtoFamily, NfSubsystem},
     nflog::{NfPacketHook, NfPacketNla, NfUlogMessage, NfUlogMessageType},
     nftables::{
-        NfBitwise, NfChainAttribute, NfCmp, NfCounterAttribute,
-        NfDataAttribute, NfDeviceAttribute, NfExpressionAttribute,
-        NfGenAttribute, NfImmediate, NfInetHookNumber, NfListAttribute,
-        NfLookup, NfMeta, NfPayload, NfRuleAttribute, NfRuleCompatAttribute,
-        NfSetAttribute, NfSetDescription, NfSetElementAttribute,
-        NfSetElementList, NfSetField, NfTableAttribute, NfVerdictAttribute,
+        NfBitwise, NfChainAttribute, NfCmp, NfConnLimitAttribute,
+        NfCounterAttribute, NfCtExpectAttribute, NfCtHelperAttribute,
+        NfCtTimeoutAttribute, NfDataAttribute, NfDeviceAttribute,
+        NfExpressionAttribute, NfGenAttribute, NfImmediate, NfInetHookNumber,
+        NfLimitAttribute, NfListAttribute, NfLookup, NfMeta, NfPayload,
+        NfQuotaAttribute, NfRuleAttribute, NfRuleCompatAttribute,
+        NfSecmarkAttribute, NfSetAttribute, NfSetDescription,
+        NfSetElementAttribute, NfSetElementList, NfSetField,
+        NfSynproxyAttribute, NfTableAttribute, NfVerdictAttribute,
         NftablesMessage,
     },
     DefaultMessage, NfDefaultMessage, NfHeader, NfMessage, NfMessageInner,
@@ -1319,6 +1322,14 @@ fn test_empty_wire_attributes_preserve_exact_length() {
     assert_wire_attribute_empty_policy::<NfConntrackSynProxyAttribute>();
     assert_wire_attribute_empty_policy::<NfConntrackTimestampAttribute>();
     assert_wire_attribute_empty_policy::<NfCounterAttribute>();
+    assert_wire_attribute_empty_policy::<NfQuotaAttribute>();
+    assert_wire_attribute_empty_policy::<NfLimitAttribute>();
+    assert_wire_attribute_empty_policy::<NfConnLimitAttribute>();
+    assert_wire_attribute_empty_policy::<NfCtHelperAttribute>();
+    assert_wire_attribute_empty_policy::<NfCtTimeoutAttribute>();
+    assert_wire_attribute_empty_policy::<NfCtExpectAttribute>();
+    assert_wire_attribute_empty_policy::<NfSecmarkAttribute>();
+    assert_wire_attribute_empty_policy::<NfSynproxyAttribute>();
     assert_wire_attribute_empty_policy::<NfDataAttribute>();
     assert_wire_attribute_empty_policy::<NfListAttribute>();
     assert_wire_attribute_empty_policy::<ExpressionList>();
