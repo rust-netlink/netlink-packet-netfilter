@@ -16,6 +16,7 @@
 //!   attributes.
 //! - `conntrack`: connection tracking subsystem (`NFNL_SUBSYS_CTNETLINK`)
 //!   messages and attributes.
+//! - `conntrack_helper`: connection tracking helpers (`NFNL_SUBSYS_CTHELPER`).
 //! - `conntrack_timeout`: connection tracking timeout policies
 //!   (`NFNL_SUBSYS_CTNETLINK_TIMEOUT`).
 //! - `nflog`: NFLOG packet logging subsystem (`NFNL_SUBSYS_ULOG`) configuration
@@ -35,6 +36,7 @@
 //! - `acct`: netfilter accounting messages.
 //! - `control`: nfnetlink control and batch framing messages.
 //! - `conntrack`: connection tracking messages.
+//! - `conntrack-helper`: connection tracking helper messages.
 //! - `conntrack-timeout`: connection tracking timeout policy messages.
 //! - `nflog`: NFLOG configuration and packet messages.
 //! - `nftables`: nftables messages.
@@ -73,10 +75,10 @@
 //! - `ConntrackTimeout` (8), `ConntrackHelper` (9), `Nftables` (10)
 //! - `NftCompat` (11), and `Hook` (12)
 //!
-//! `Acct`, `Control`, `Conntrack`, `ConntrackTimeout`, `NftCompat`, `Ulog`, and
-//! `Nftables` have typed message modules. The other six subsystem IDs are named
-//! for dispatch, while their payloads remain opaque. [`NfSubsystem::Other`]
-//! preserves IDs unknown to this crate.
+//! `Acct`, `Control`, `Conntrack`, `ConntrackHelper`, `ConntrackTimeout`,
+//! `NftCompat`, `Ulog`, and `Nftables` have typed message modules. The other
+//! five subsystem IDs are named for dispatch, while their payloads remain
+//! opaque. [`NfSubsystem::Other`] preserves IDs unknown to this crate.
 //!
 //! # Unknown messages and attributes
 //!
@@ -179,6 +181,8 @@ mod tests;
 pub mod acct;
 #[cfg(feature = "conntrack")]
 pub mod conntrack;
+#[cfg(feature = "conntrack-helper")]
+pub mod conntrack_helper;
 #[cfg(feature = "conntrack-timeout")]
 pub mod conntrack_timeout;
 #[cfg(feature = "control")]

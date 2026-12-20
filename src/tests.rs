@@ -20,6 +20,11 @@ use crate::{
         NfProtoInfo, NfProtoInfoTcp, NfProtoTuple, NfProtocol, NfStatus,
         NfTcpFlag, NfTcpFlags, NfTcpState, NfTuple,
     },
+    conntrack_helper::{
+        NfConntrackHelperAttribute, NfConntrackHelperMessage,
+        NfCtHelperPolicyAttribute, NfCtHelperPolicySetAttribute,
+        NfCtHelperTupleAttribute,
+    },
     conntrack_timeout::{
         NfConntrackTimeoutAttribute, NfConntrackTimeoutMessage,
     },
@@ -1149,6 +1154,12 @@ fn test_unknown_subsystem_messages_preserve_raw_payload() {
             ))),
         ),
         (
+            0x09fe,
+            NfMessageInner::ConntrackHelper(NfConntrackHelperMessage::Other(
+                NfDefaultMessage::new(0xfe, payload.clone()),
+            )),
+        ),
+        (
             0x08fe,
             NfMessageInner::ConntrackTimeout(NfConntrackTimeoutMessage::Other(
                 NfDefaultMessage::new(0xfe, payload.clone()),
@@ -1193,7 +1204,6 @@ fn test_unimplemented_subsystem_messages_preserve_raw_payload() {
         (NfSubsystem::Queue, 3),
         (NfSubsystem::Osf, 5),
         (NfSubsystem::IpSet, 6),
-        (NfSubsystem::ConntrackHelper, 9),
         (NfSubsystem::Hook, 12),
     ];
     for (subsystem, id) in subsystems {
@@ -1341,6 +1351,10 @@ fn test_empty_wire_attributes_preserve_exact_length() {
     assert_wire_attribute_empty_policy::<NfAcctFilterAttribute>();
     assert_wire_attribute_empty_policy::<NfNftCompatAttribute>();
     assert_wire_attribute_empty_policy::<NfConntrackTimeoutAttribute>();
+    assert_wire_attribute_empty_policy::<NfConntrackHelperAttribute>();
+    assert_wire_attribute_empty_policy::<NfCtHelperTupleAttribute>();
+    assert_wire_attribute_empty_policy::<NfCtHelperPolicyAttribute>();
+    assert_wire_attribute_empty_policy::<NfCtHelperPolicySetAttribute>();
     assert_wire_attribute_empty_policy::<NfConntrackAttribute>();
     assert_wire_attribute_empty_policy::<NfIpTuple>();
     assert_wire_attribute_empty_policy::<NfTuple>();

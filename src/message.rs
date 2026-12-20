@@ -13,6 +13,8 @@ use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 use crate::acct::NfAcctMessage;
 #[cfg(feature = "conntrack")]
 use crate::conntrack::NfConntrackMessage;
+#[cfg(feature = "conntrack-helper")]
+use crate::conntrack_helper::NfConntrackHelperMessage;
 #[cfg(feature = "conntrack-timeout")]
 use crate::conntrack_timeout::NfConntrackTimeoutMessage;
 #[cfg(feature = "control")]
@@ -275,6 +277,9 @@ pub enum NfMessageInner {
     /// NFLOG message.
     #[cfg(feature = "nflog")]
     Ulog(NfUlogMessage),
+    /// Connection tracking helper message.
+    #[cfg(feature = "conntrack-helper")]
+    ConntrackHelper(NfConntrackHelperMessage),
     /// Connection tracking message.
     #[cfg(feature = "conntrack")]
     Conntrack(NfConntrackMessage),
@@ -317,6 +322,13 @@ impl From<NfConntrackMessage> for NfMessageInner {
     }
 }
 
+#[cfg(feature = "conntrack-helper")]
+impl From<NfConntrackHelperMessage> for NfMessageInner {
+    fn from(message: NfConntrackHelperMessage) -> Self {
+        Self::ConntrackHelper(message)
+    }
+}
+
 #[cfg(feature = "conntrack-timeout")]
 impl From<NfConntrackTimeoutMessage> for NfMessageInner {
     fn from(message: NfConntrackTimeoutMessage) -> Self {
@@ -354,6 +366,10 @@ impl Emitable for NfMessageInner {
             NfMessageInner::Control(message) => message.emit_nested(out)?,
             #[cfg(feature = "nflog")]
             NfMessageInner::Ulog(message) => message.emit_nested(out)?,
+            #[cfg(feature = "conntrack-helper")]
+            NfMessageInner::ConntrackHelper(message) => {
+                message.emit_nested(out)?
+            }
             #[cfg(feature = "conntrack")]
             NfMessageInner::Conntrack(message) => message.emit_nested(out)?,
             #[cfg(feature = "conntrack-timeout")]
@@ -403,6 +419,8 @@ impl NfMessage {
             NfMessageInner::Control(_) => NfSubsystem::Control,
             #[cfg(feature = "nflog")]
             NfMessageInner::Ulog(_) => NfSubsystem::Ulog,
+            #[cfg(feature = "conntrack-helper")]
+            NfMessageInner::ConntrackHelper(_) => NfSubsystem::ConntrackHelper,
             #[cfg(feature = "conntrack")]
             NfMessageInner::Conntrack(_) => NfSubsystem::Conntrack,
             #[cfg(feature = "conntrack-timeout")]
@@ -434,6 +452,10 @@ impl NfMessage {
             NfMessageInner::Control(message) => message.message_type().into(),
             #[cfg(feature = "nflog")]
             NfMessageInner::Ulog(message) => message.message_type().into(),
+            #[cfg(feature = "conntrack-helper")]
+            NfMessageInner::ConntrackHelper(message) => {
+                message.message_type().into()
+            }
             #[cfg(feature = "conntrack")]
             NfMessageInner::Conntrack(message) => message.message_type().into(),
             #[cfg(feature = "conntrack-timeout")]

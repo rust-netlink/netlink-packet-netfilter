@@ -30,6 +30,12 @@ use netlink_packet_netfilter::{
         NfProtoInfoSctp, NfProtoInfoTcp, NfProtoTuple, NfProtocol, NfSctpState,
         NfStatus, NfTcpFlag, NfTcpFlags, NfTcpState, NfTuple,
     },
+    conntrack_helper::{
+        NfConntrackHelperAttribute, NfConntrackHelperMessage,
+        NfConntrackHelperMessageType, NfCtHelperPolicyAttribute,
+        NfCtHelperPolicySetAttribute, NfCtHelperStatus,
+        NfCtHelperTupleAttribute,
+    },
     conntrack_timeout::{
         NfConntrackTimeoutAttribute, NfConntrackTimeoutMessage,
         NfConntrackTimeoutMessageType,
@@ -1160,6 +1166,43 @@ fn public_values_are_constructible() {
     ];
 
     let _ = vec![
+        NfConntrackHelperAttribute::Unspecified,
+        NfConntrackHelperAttribute::Name("ftp".to_string()),
+        NfConntrackHelperAttribute::Tuple(
+            vec![
+                NfCtHelperTupleAttribute::Unspecified,
+                NfCtHelperTupleAttribute::L3Proto(NfProtoFamily::Ipv4),
+                NfCtHelperTupleAttribute::L4Proto(6),
+                NfCtHelperTupleAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfConntrackHelperAttribute::QueueNumber(1),
+        NfConntrackHelperAttribute::Policy(
+            vec![
+                NfCtHelperPolicyAttribute::Unspecified,
+                NfCtHelperPolicyAttribute::SetCount(1),
+                NfCtHelperPolicyAttribute::Set {
+                    raw_kind: 2,
+                    attributes: vec![
+                        NfCtHelperPolicySetAttribute::Unspecified,
+                        NfCtHelperPolicySetAttribute::Name("ftp".to_string()),
+                        NfCtHelperPolicySetAttribute::ExpectMax(1),
+                        NfCtHelperPolicySetAttribute::ExpectTimeout(300),
+                        NfCtHelperPolicySetAttribute::Other(other_nla.clone()),
+                    ]
+                    .into(),
+                },
+                NfCtHelperPolicyAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfConntrackHelperAttribute::PrivateDataLength(16),
+        NfConntrackHelperAttribute::Status(NfCtHelperStatus::Enabled),
+        NfConntrackHelperAttribute::Other(other_nla.clone()),
+    ];
+
+    let _ = vec![
         NfConntrackTimeoutAttribute::Unspecified,
         NfConntrackTimeoutAttribute::Name("default".to_string()),
         NfConntrackTimeoutAttribute::L3Proto(NfProtoFamily::Ipv4),
@@ -2162,6 +2205,38 @@ fn message_variants_encode_expected_type() {
         let nf = NfMessage::new(nf_header(), message);
         assert_eq!(nf.message_type(), raw);
         assert_eq!(nf.subsystem(), NfSubsystem::Acct);
+    }
+
+    let conntrack_helper_msgs = [
+        (
+            NfConntrackHelperMessage::New(vec![].into()),
+            0x0900u16,
+            NfConntrackHelperMessageType::New,
+        ),
+        (
+            NfConntrackHelperMessage::Get(vec![].into()),
+            0x0901,
+            NfConntrackHelperMessageType::Get,
+        ),
+        (
+            NfConntrackHelperMessage::Delete(vec![].into()),
+            0x0902,
+            NfConntrackHelperMessageType::Delete,
+        ),
+        (
+            NfConntrackHelperMessage::Other(NfDefaultMessage::new(
+                0xfe,
+                vec![],
+            )),
+            0x09fe,
+            NfConntrackHelperMessageType::Other(0xfe),
+        ),
+    ];
+    for (message, raw, expected_type) in conntrack_helper_msgs {
+        assert_eq!(message.message_type(), expected_type);
+        let nf = NfMessage::new(nf_header(), message);
+        assert_eq!(nf.message_type(), raw);
+        assert_eq!(nf.subsystem(), NfSubsystem::ConntrackHelper);
     }
 
     let conntrack_timeout_msgs = [
