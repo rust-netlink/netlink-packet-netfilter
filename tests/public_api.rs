@@ -520,9 +520,10 @@ fn public_values_are_constructible() {
     assert_eq!(NfTimeout::from(Duration::from_millis(2500)), timeout);
 
     assert_eq!(u16::from(NfArpHwType::Netrom), 0);
+    assert_eq!(NfArpHwType::default(), NfArpHwType::Netrom);
     assert_eq!(u16::from(NfArpHwType::Ether), 1);
     assert_eq!(u16::from(NfArpHwType::Infiniband), 32);
-    assert_eq!(u16::from(NfArpHwType::SixLowPan), 825);
+    assert_eq!(u16::from(NfArpHwType::Sixlowpan), 825);
     assert_eq!(u16::from(NfArpHwType::None), 0xfffe);
     assert_eq!(u16::from(NfArpHwType::Void), 0xffff);
     assert_eq!(NfArpHwType::from(1), NfArpHwType::Ether);

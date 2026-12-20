@@ -69,10 +69,11 @@ const ARPHRD_NONE: u16 = 0xfffe;
 const ARPHRD_VOID: u16 = 0xffff;
 
 /// ARP hardware type (`ARPHRD_*`) carried by `NFULA_HWTYPE`.
-#[derive(Debug, Clone, Copy, Eq, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NfArpHwType {
     /// NET/ROM pseudo (`ARPHRD_NETROM`).
+    #[default]
     Netrom,
     /// Ethernet (`ARPHRD_ETHER`).
     Ether,
@@ -88,8 +89,8 @@ pub enum NfArpHwType {
     Ieee802,
     /// ARCnet (`ARPHRD_ARCNET`).
     Arcnet,
-    /// AppleTalk (`ARPHRD_APPLETLK`).
-    AppleTalk,
+    /// AppleTalk/LocalTalk (`ARPHRD_APPLETLK`).
+    Appletlk,
     /// Frame Relay DLCI (`ARPHRD_DLCI`).
     Dlci,
     /// ATM (`ARPHRD_ATM`).
@@ -105,11 +106,11 @@ pub enum NfArpHwType {
     /// SLIP (`ARPHRD_SLIP`).
     Slip,
     /// CSLIP (`ARPHRD_CSLIP`).
-    CSlip,
+    Cslip,
     /// SLIP6 (`ARPHRD_SLIP6`).
     Slip6,
     /// CSLIP6 (`ARPHRD_CSLIP6`).
-    CSlip6,
+    Cslip6,
     /// Reserved (`ARPHRD_RSRVD`).
     Rsrvd,
     /// Adapt (`ARPHRD_ADAPT`).
@@ -119,7 +120,7 @@ pub enum NfArpHwType {
     /// X.25 (`ARPHRD_X25`).
     X25,
     /// X.25 in firmware (`ARPHRD_HWX25`).
-    HwX25,
+    Hwx25,
     /// Controller Area Network (`ARPHRD_CAN`).
     Can,
     /// MCTP (`ARPHRD_MCTP`).
@@ -127,15 +128,15 @@ pub enum NfArpHwType {
     /// PPP (`ARPHRD_PPP`).
     Ppp,
     /// Cisco HDLC (`ARPHRD_CISCO`, also `ARPHRD_HDLC`).
-    Cisco,
+    Hdlc,
     /// LAPB (`ARPHRD_LAPB`).
     Lapb,
     /// DDCMP (`ARPHRD_DDCMP`).
     Ddcmp,
     /// Raw HDLC (`ARPHRD_RAWHDLC`).
-    RawHdlc,
+    Rawhdlc,
     /// Raw IP (`ARPHRD_RAWIP`).
-    RawIp,
+    Rawip,
     /// IPIP tunnel (`ARPHRD_TUNNEL`).
     Tunnel,
     /// IP6IP6 tunnel (`ARPHRD_TUNNEL6`).
@@ -155,11 +156,11 @@ pub enum NfArpHwType {
     /// IPv6-in-IPv4 (`ARPHRD_SIT`).
     Sit,
     /// IP over DDP tunnel (`ARPHRD_IPDDP`).
-    IpDdp,
+    Ipddp,
     /// GRE over IP (`ARPHRD_IPGRE`).
-    IpGre,
+    Ipgre,
     /// PIMSM register interface (`ARPHRD_PIMREG`).
-    PimReg,
+    Pimreg,
     /// High Performance Parallel Interface (`ARPHRD_HIPPI`).
     Hippi,
     /// Nexus 64Mbps Ash (`ARPHRD_ASH`).
@@ -169,13 +170,13 @@ pub enum NfArpHwType {
     /// Linux-IrDA (`ARPHRD_IRDA`).
     Irda,
     /// Point-to-point Fibre Channel (`ARPHRD_FCPP`).
-    FcPp,
+    Fcpp,
     /// Fibre Channel arbitrated loop (`ARPHRD_FCAL`).
-    FcAl,
+    Fcal,
     /// Fibre Channel public loop (`ARPHRD_FCPL`).
-    FcPl,
+    Fcpl,
     /// Fibre Channel fabric (`ARPHRD_FCFABRIC`).
-    FcFabric,
+    Fcfabric,
     /// IEEE 802.5 token ring (`ARPHRD_IEEE802_TR`).
     Ieee802Tr,
     /// IEEE 802.11 (`ARPHRD_IEEE80211`).
@@ -195,13 +196,13 @@ pub enum NfArpHwType {
     /// CAIF (`ARPHRD_CAIF`).
     Caif,
     /// GRE over IPv6 (`ARPHRD_IP6GRE`).
-    Ip6Gre,
+    Ip6gre,
     /// Netlink header (`ARPHRD_NETLINK`).
     Netlink,
     /// IPv6 over LoWPAN (`ARPHRD_6LOWPAN`).
-    SixLowPan,
+    Sixlowpan,
     /// AF_VSOCK monitor header (`ARPHRD_VSOCKMON`).
-    VsockMon,
+    Vsockmon,
     /// Zero-length header (`ARPHRD_NONE`).
     None,
     /// Unknown hardware type (`ARPHRD_VOID`).
@@ -221,7 +222,7 @@ impl From<NfArpHwType> for u16 {
             NfArpHwType::Chaos => ARPHRD_CHAOS,
             NfArpHwType::Ieee802 => ARPHRD_IEEE802,
             NfArpHwType::Arcnet => ARPHRD_ARCNET,
-            NfArpHwType::AppleTalk => ARPHRD_APPLETLK,
+            NfArpHwType::Appletlk => ARPHRD_APPLETLK,
             NfArpHwType::Dlci => ARPHRD_DLCI,
             NfArpHwType::Atm => ARPHRD_ATM,
             NfArpHwType::Metricom => ARPHRD_METRICOM,
@@ -229,22 +230,22 @@ impl From<NfArpHwType> for u16 {
             NfArpHwType::Eui64 => ARPHRD_EUI64,
             NfArpHwType::Infiniband => ARPHRD_INFINIBAND,
             NfArpHwType::Slip => ARPHRD_SLIP,
-            NfArpHwType::CSlip => ARPHRD_CSLIP,
+            NfArpHwType::Cslip => ARPHRD_CSLIP,
             NfArpHwType::Slip6 => ARPHRD_SLIP6,
-            NfArpHwType::CSlip6 => ARPHRD_CSLIP6,
+            NfArpHwType::Cslip6 => ARPHRD_CSLIP6,
             NfArpHwType::Rsrvd => ARPHRD_RSRVD,
             NfArpHwType::Adapt => ARPHRD_ADAPT,
             NfArpHwType::Rose => ARPHRD_ROSE,
             NfArpHwType::X25 => ARPHRD_X25,
-            NfArpHwType::HwX25 => ARPHRD_HWX25,
+            NfArpHwType::Hwx25 => ARPHRD_HWX25,
             NfArpHwType::Can => ARPHRD_CAN,
             NfArpHwType::Mctp => ARPHRD_MCTP,
             NfArpHwType::Ppp => ARPHRD_PPP,
-            NfArpHwType::Cisco => ARPHRD_CISCO,
+            NfArpHwType::Hdlc => ARPHRD_CISCO,
             NfArpHwType::Lapb => ARPHRD_LAPB,
             NfArpHwType::Ddcmp => ARPHRD_DDCMP,
-            NfArpHwType::RawHdlc => ARPHRD_RAWHDLC,
-            NfArpHwType::RawIp => ARPHRD_RAWIP,
+            NfArpHwType::Rawhdlc => ARPHRD_RAWHDLC,
+            NfArpHwType::Rawip => ARPHRD_RAWIP,
             NfArpHwType::Tunnel => ARPHRD_TUNNEL,
             NfArpHwType::Tunnel6 => ARPHRD_TUNNEL6,
             NfArpHwType::Frad => ARPHRD_FRAD,
@@ -254,17 +255,17 @@ impl From<NfArpHwType> for u16 {
             NfArpHwType::Fddi => ARPHRD_FDDI,
             NfArpHwType::Bif => ARPHRD_BIF,
             NfArpHwType::Sit => ARPHRD_SIT,
-            NfArpHwType::IpDdp => ARPHRD_IPDDP,
-            NfArpHwType::IpGre => ARPHRD_IPGRE,
-            NfArpHwType::PimReg => ARPHRD_PIMREG,
+            NfArpHwType::Ipddp => ARPHRD_IPDDP,
+            NfArpHwType::Ipgre => ARPHRD_IPGRE,
+            NfArpHwType::Pimreg => ARPHRD_PIMREG,
             NfArpHwType::Hippi => ARPHRD_HIPPI,
             NfArpHwType::Ash => ARPHRD_ASH,
             NfArpHwType::Econet => ARPHRD_ECONET,
             NfArpHwType::Irda => ARPHRD_IRDA,
-            NfArpHwType::FcPp => ARPHRD_FCPP,
-            NfArpHwType::FcAl => ARPHRD_FCAL,
-            NfArpHwType::FcPl => ARPHRD_FCPL,
-            NfArpHwType::FcFabric => ARPHRD_FCFABRIC,
+            NfArpHwType::Fcpp => ARPHRD_FCPP,
+            NfArpHwType::Fcal => ARPHRD_FCAL,
+            NfArpHwType::Fcpl => ARPHRD_FCPL,
+            NfArpHwType::Fcfabric => ARPHRD_FCFABRIC,
             NfArpHwType::Ieee802Tr => ARPHRD_IEEE802_TR,
             NfArpHwType::Ieee80211 => ARPHRD_IEEE80211,
             NfArpHwType::Ieee80211Prism => ARPHRD_IEEE80211_PRISM,
@@ -274,10 +275,10 @@ impl From<NfArpHwType> for u16 {
             NfArpHwType::Phonet => ARPHRD_PHONET,
             NfArpHwType::PhonetPipe => ARPHRD_PHONET_PIPE,
             NfArpHwType::Caif => ARPHRD_CAIF,
-            NfArpHwType::Ip6Gre => ARPHRD_IP6GRE,
+            NfArpHwType::Ip6gre => ARPHRD_IP6GRE,
             NfArpHwType::Netlink => ARPHRD_NETLINK,
-            NfArpHwType::SixLowPan => ARPHRD_6LOWPAN,
-            NfArpHwType::VsockMon => ARPHRD_VSOCKMON,
+            NfArpHwType::Sixlowpan => ARPHRD_6LOWPAN,
+            NfArpHwType::Vsockmon => ARPHRD_VSOCKMON,
             NfArpHwType::None => ARPHRD_NONE,
             NfArpHwType::Void => ARPHRD_VOID,
             NfArpHwType::Other(hw_type) => hw_type,
@@ -296,7 +297,7 @@ impl From<u16> for NfArpHwType {
             ARPHRD_CHAOS => Self::Chaos,
             ARPHRD_IEEE802 => Self::Ieee802,
             ARPHRD_ARCNET => Self::Arcnet,
-            ARPHRD_APPLETLK => Self::AppleTalk,
+            ARPHRD_APPLETLK => Self::Appletlk,
             ARPHRD_DLCI => Self::Dlci,
             ARPHRD_ATM => Self::Atm,
             ARPHRD_METRICOM => Self::Metricom,
@@ -304,22 +305,22 @@ impl From<u16> for NfArpHwType {
             ARPHRD_EUI64 => Self::Eui64,
             ARPHRD_INFINIBAND => Self::Infiniband,
             ARPHRD_SLIP => Self::Slip,
-            ARPHRD_CSLIP => Self::CSlip,
+            ARPHRD_CSLIP => Self::Cslip,
             ARPHRD_SLIP6 => Self::Slip6,
-            ARPHRD_CSLIP6 => Self::CSlip6,
+            ARPHRD_CSLIP6 => Self::Cslip6,
             ARPHRD_RSRVD => Self::Rsrvd,
             ARPHRD_ADAPT => Self::Adapt,
             ARPHRD_ROSE => Self::Rose,
             ARPHRD_X25 => Self::X25,
-            ARPHRD_HWX25 => Self::HwX25,
+            ARPHRD_HWX25 => Self::Hwx25,
             ARPHRD_CAN => Self::Can,
             ARPHRD_MCTP => Self::Mctp,
             ARPHRD_PPP => Self::Ppp,
-            ARPHRD_CISCO => Self::Cisco,
+            ARPHRD_CISCO => Self::Hdlc,
             ARPHRD_LAPB => Self::Lapb,
             ARPHRD_DDCMP => Self::Ddcmp,
-            ARPHRD_RAWHDLC => Self::RawHdlc,
-            ARPHRD_RAWIP => Self::RawIp,
+            ARPHRD_RAWHDLC => Self::Rawhdlc,
+            ARPHRD_RAWIP => Self::Rawip,
             ARPHRD_TUNNEL => Self::Tunnel,
             ARPHRD_TUNNEL6 => Self::Tunnel6,
             ARPHRD_FRAD => Self::Frad,
@@ -329,17 +330,17 @@ impl From<u16> for NfArpHwType {
             ARPHRD_FDDI => Self::Fddi,
             ARPHRD_BIF => Self::Bif,
             ARPHRD_SIT => Self::Sit,
-            ARPHRD_IPDDP => Self::IpDdp,
-            ARPHRD_IPGRE => Self::IpGre,
-            ARPHRD_PIMREG => Self::PimReg,
+            ARPHRD_IPDDP => Self::Ipddp,
+            ARPHRD_IPGRE => Self::Ipgre,
+            ARPHRD_PIMREG => Self::Pimreg,
             ARPHRD_HIPPI => Self::Hippi,
             ARPHRD_ASH => Self::Ash,
             ARPHRD_ECONET => Self::Econet,
             ARPHRD_IRDA => Self::Irda,
-            ARPHRD_FCPP => Self::FcPp,
-            ARPHRD_FCAL => Self::FcAl,
-            ARPHRD_FCPL => Self::FcPl,
-            ARPHRD_FCFABRIC => Self::FcFabric,
+            ARPHRD_FCPP => Self::Fcpp,
+            ARPHRD_FCAL => Self::Fcal,
+            ARPHRD_FCPL => Self::Fcpl,
+            ARPHRD_FCFABRIC => Self::Fcfabric,
             ARPHRD_IEEE802_TR => Self::Ieee802Tr,
             ARPHRD_IEEE80211 => Self::Ieee80211,
             ARPHRD_IEEE80211_PRISM => Self::Ieee80211Prism,
@@ -349,10 +350,10 @@ impl From<u16> for NfArpHwType {
             ARPHRD_PHONET => Self::Phonet,
             ARPHRD_PHONET_PIPE => Self::PhonetPipe,
             ARPHRD_CAIF => Self::Caif,
-            ARPHRD_IP6GRE => Self::Ip6Gre,
+            ARPHRD_IP6GRE => Self::Ip6gre,
             ARPHRD_NETLINK => Self::Netlink,
-            ARPHRD_6LOWPAN => Self::SixLowPan,
-            ARPHRD_VSOCKMON => Self::VsockMon,
+            ARPHRD_6LOWPAN => Self::Sixlowpan,
+            ARPHRD_VSOCKMON => Self::Vsockmon,
             ARPHRD_NONE => Self::None,
             ARPHRD_VOID => Self::Void,
             hw_type => Self::Other(hw_type),
