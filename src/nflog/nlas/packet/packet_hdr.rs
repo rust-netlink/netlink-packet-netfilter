@@ -34,6 +34,7 @@ pub(crate) struct PacketHdrBuffer {
 
 /// NFLOG packet header (`NFULA_PACKET_HDR`).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct NfPacketHdr {
     hw_protocol: EthernetProtocol,
     hook: NfPacketHook,

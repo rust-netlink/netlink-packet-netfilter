@@ -33,6 +33,7 @@ pub(crate) struct HwAddrBuffer {
 
 /// Hardware address in an NFLOG packet message (`NFULA_HWADDR`).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct NfHwAddr {
     len: u16,
     address: [u8; 8],

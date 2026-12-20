@@ -31,6 +31,7 @@ pub(crate) struct TimestampBuffer {
 
 /// NFLOG packet timestamp (`NFULA_TIMESTAMP`).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct NfTimestamp {
     sec: u64,
     usec: u64,

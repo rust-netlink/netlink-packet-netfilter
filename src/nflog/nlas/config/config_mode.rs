@@ -74,6 +74,7 @@ impl From<u8> for NfCopyMode {
 ///
 /// Selects how much of each logged packet is copied to userspace.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct NfConfigMode {
     copy_range: u32,
     copy_mode: NfCopyMode,

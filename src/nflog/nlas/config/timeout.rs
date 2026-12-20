@@ -11,6 +11,7 @@ const NFULA_CFG_TIMEOUT: u16 = libc::NFULA_CFG_TIMEOUT as u16;
 
 /// NFLOG timeout value in hundredths of a second (`NFULA_CFG_TIMEOUT`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct NfTimeout {
     hundredth: u32,
 }
