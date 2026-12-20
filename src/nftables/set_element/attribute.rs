@@ -108,17 +108,6 @@ impl Nla for NfSetElementAttribute {
         }
         Ok(())
     }
-
-    fn is_nested(&self) -> bool {
-        matches!(
-            self,
-            Self::Key(_)
-                | Self::Data(_)
-                | Self::Expression(_)
-                | Self::KeyEnd(_)
-                | Self::ListExpressions(_)
-        ) || (self.kind() & NLA_F_NESTED) != 0
-    }
 }
 
 impl<'a> Parseable<NlaBuffer<'a>> for NfSetElementAttribute {

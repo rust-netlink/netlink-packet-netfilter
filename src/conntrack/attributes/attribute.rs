@@ -203,27 +203,6 @@ impl Nla for NfConntrackAttribute {
         }
         Ok(())
     }
-
-    fn is_nested(&self) -> bool {
-        matches!(
-            self,
-            Self::TupleOrig(_)
-                | Self::TupleReply(_)
-                | Self::ProtoInfo(_)
-                | Self::Help(_)
-                | Self::NatSource(_)
-                | Self::CountersOrig(_)
-                | Self::CountersReply(_)
-                | Self::NatDestination(_)
-                | Self::TupleMaster(_)
-                | Self::SequenceAdjustOrig(_)
-                | Self::SequenceAdjustReply(_)
-                | Self::SecCtx(_)
-                | Self::Timestamp(_)
-                | Self::SynProxy(_)
-                | Self::Filter(_)
-        ) || matches!(self, Self::Other(attr) if attr.is_nested())
-    }
 }
 
 fn parse_nested<T>(

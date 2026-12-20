@@ -101,11 +101,6 @@ impl Nla for NfRuleAttribute {
         }
         Ok(())
     }
-
-    fn is_nested(&self) -> bool {
-        matches!(self, Self::Expressions(_) | Self::Compat(_))
-            || (self.kind() & NLA_F_NESTED) != 0
-    }
 }
 
 impl<'a> Parseable<NlaBuffer<'a>> for NfRuleAttribute {

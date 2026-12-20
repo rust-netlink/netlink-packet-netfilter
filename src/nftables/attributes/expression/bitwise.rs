@@ -136,11 +136,6 @@ impl Nla for NfBitwise {
         }
         Ok(())
     }
-
-    fn is_nested(&self) -> bool {
-        matches!(self, Self::Mask(_) | Self::Xor(_) | Self::Data(_))
-            || (self.kind() & NLA_F_NESTED) != 0
-    }
 }
 
 impl<'a> Parseable<NlaBuffer<'a>> for NfBitwise {

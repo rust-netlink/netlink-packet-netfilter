@@ -99,11 +99,6 @@ impl Nla for NfChainAttribute {
         }
         Ok(())
     }
-
-    fn is_nested(&self) -> bool {
-        matches!(self, Self::Hook(_) | Self::Counter(_))
-            || (self.kind() & NLA_F_NESTED) != 0
-    }
 }
 
 impl NfChainAttribute {

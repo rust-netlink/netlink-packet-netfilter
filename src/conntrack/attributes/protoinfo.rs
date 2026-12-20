@@ -39,9 +39,9 @@ impl Nla for NfProtoInfo {
     fn kind(&self) -> u16 {
         match self {
             NfProtoInfo::Unspecified => CTA_PROTOINFO_UNSPEC,
-            NfProtoInfo::Tcp(_) => CTA_PROTOINFO_TCP,
-            NfProtoInfo::Dccp(_) => CTA_PROTOINFO_DCCP,
-            NfProtoInfo::Sctp(_) => CTA_PROTOINFO_SCTP,
+            NfProtoInfo::Tcp(_) => CTA_PROTOINFO_TCP | NLA_F_NESTED,
+            NfProtoInfo::Dccp(_) => CTA_PROTOINFO_DCCP | NLA_F_NESTED,
+            NfProtoInfo::Sctp(_) => CTA_PROTOINFO_SCTP | NLA_F_NESTED,
             NfProtoInfo::Other(attr) => attr.kind(),
         }
     }
@@ -66,12 +66,6 @@ impl Nla for NfProtoInfo {
             NfProtoInfo::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
-    }
-    fn is_nested(&self) -> bool {
-        matches!(
-            self,
-            NfProtoInfo::Tcp(_) | NfProtoInfo::Dccp(_) | NfProtoInfo::Sctp(_)
-        ) || (self.kind() & NLA_F_NESTED) != 0
     }
 }
 

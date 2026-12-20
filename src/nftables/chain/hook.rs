@@ -315,10 +315,6 @@ impl Nla for NfHook {
         }
         Ok(())
     }
-
-    fn is_nested(&self) -> bool {
-        matches!(self, Self::NetDevices(_)) || (self.kind() & NLA_F_NESTED) != 0
-    }
 }
 
 impl<'a> ParseableParametrized<NlaBuffer<'a>, HookType> for NfHook {

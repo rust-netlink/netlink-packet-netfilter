@@ -2,7 +2,7 @@
 
 use netlink_packet_core::{
     DecodeError, EmitWriter, EncodeError, Nla, NlaBuffer, Parseable,
-    ParseableParametrized, NLA_F_NESTED, NLA_F_NET_BYTEORDER,
+    ParseableParametrized,
 };
 
 /// A typed netlink attribute together with its raw wire type.
@@ -22,14 +22,7 @@ fn canonical_kind<T>(value: &T) -> u16
 where
     T: Nla + ?Sized,
 {
-    let mut kind = value.kind_bare();
-    if value.is_network_byteorder() {
-        kind |= NLA_F_NET_BYTEORDER;
-    }
-    if value.is_nested() {
-        kind |= NLA_F_NESTED;
-    }
-    kind
+    value.kind()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -135,14 +128,6 @@ where
     fn kind(&self) -> u16 {
         self.raw_kind
     }
-
-    fn is_nested(&self) -> bool {
-        (self.raw_kind & NLA_F_NESTED) != 0
-    }
-
-    fn is_network_byteorder(&self) -> bool {
-        (self.raw_kind & NLA_F_NET_BYTEORDER) != 0
-    }
 }
 
 impl<'a, T> Parseable<NlaBuffer<'a>> for NfNla<T>
@@ -229,18 +214,15 @@ mod tests {
         }
 
         fn kind(&self) -> u16 {
-            0x34
-        }
-
-        fn is_nested(&self) -> bool {
-            true
+            0x8034
         }
     }
 
     #[test]
-    fn canonical_kind_includes_separate_nested_flag() {
+    fn canonical_kind_comes_from_nla_kind() {
         let attribute = NfNla::new(NestedOnly);
         assert_eq!(attribute.raw_kind(), 0x8034);
+        assert!(Nla::is_nested(&attribute));
 
         let list = NfNlaList::from(vec![NestedOnly]);
         assert_eq!(list.raw_kinds(), [0x8034]);
@@ -425,14 +407,6 @@ where
 
     fn kind(&self) -> u16 {
         self.raw_kind
-    }
-
-    fn is_nested(&self) -> bool {
-        (self.raw_kind & NLA_F_NESTED) != 0
-    }
-
-    fn is_network_byteorder(&self) -> bool {
-        (self.raw_kind & NLA_F_NET_BYTEORDER) != 0
     }
 }
 

@@ -52,10 +52,6 @@ impl Nla for NfDataAttribute {
         }
         Ok(())
     }
-
-    fn is_nested(&self) -> bool {
-        matches!(self, Self::Verdict(_)) || (self.kind() & NLA_F_NESTED) != 0
-    }
 }
 
 impl<'a> Parseable<NlaBuffer<'a>> for NfDataAttribute {

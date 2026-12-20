@@ -56,10 +56,6 @@ impl<T: Nla> Nla for NfListAttribute<T> {
         }
         Ok(())
     }
-    fn is_nested(&self) -> bool {
-        matches!(self, Self::Element { .. })
-            || (self.kind() & NLA_F_NESTED) != 0
-    }
 }
 
 impl<'a, T> Parseable<NlaBuffer<'a>> for NfListAttribute<T>

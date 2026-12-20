@@ -251,10 +251,6 @@ impl Nla for NfExpressionAttribute {
         }
         Ok(())
     }
-
-    fn is_nested(&self) -> bool {
-        matches!(self, Self::Data(_)) || (self.kind() & NLA_F_NESTED) != 0
-    }
 }
 
 impl<'a> ParseableParametrized<NlaBuffer<'a>, Option<String>>

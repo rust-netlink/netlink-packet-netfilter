@@ -39,8 +39,8 @@ impl Nla for NfTuple {
     fn kind(&self) -> u16 {
         match self {
             NfTuple::Unspecified => CTA_TUPLE_UNSPEC,
-            NfTuple::Ip(_) => CTA_TUPLE_IP,
-            NfTuple::Proto(_) => CTA_TUPLE_PROTO,
+            NfTuple::Ip(_) => CTA_TUPLE_IP | NLA_F_NESTED,
+            NfTuple::Proto(_) => CTA_TUPLE_PROTO | NLA_F_NESTED,
             NfTuple::Zone(_) => CTA_TUPLE_ZONE,
             NfTuple::Other(attr) => attr.kind(),
         }
@@ -62,10 +62,6 @@ impl Nla for NfTuple {
             NfTuple::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
-    }
-    fn is_nested(&self) -> bool {
-        matches!(self, NfTuple::Ip(_) | NfTuple::Proto(_))
-            || (self.kind() & NLA_F_NESTED) != 0
     }
 }
 impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfTuple {
