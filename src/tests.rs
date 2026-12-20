@@ -175,7 +175,7 @@ fn test_tcp_conntrack_state() {
         NfConntrackAttribute::ProtoInfo(infos)
             if infos.iter().any(|info| matches!(
                 info,
-                NfProtoInfo::TCP(tcp_attrs)
+                NfProtoInfo::Tcp(tcp_attrs)
                     if tcp_attrs.contains(&NfProtoInfoTcp::State(
                         NfTcpState::Established
                     ))
@@ -265,7 +265,7 @@ fn test_get_conntrack_tcp_ipv4() {
     let ip_tuple = NfTuple::Ip(vec![src_addr, dst_addr]);
     let proto_tuple = NfTuple::Proto(vec![proto_num, src_port, dst_port]);
 
-    let proto_info = NfProtoInfo::TCP(vec![
+    let proto_info = NfProtoInfo::Tcp(vec![
         NfProtoInfoTcp::OriginalFlags(NfTcpFlags::new(
             NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
             NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
@@ -416,7 +416,7 @@ fn test_delete_conntrack_tcp_ipv4() {
     let timeout = 431991;
     let mark = 0;
 
-    let proto_info = vec![NfProtoInfo::TCP(vec![
+    let proto_info = vec![NfProtoInfo::Tcp(vec![
         NfProtoInfoTcp::State(NfTcpState::Established),
         NfProtoInfoTcp::OriginalFlags(NfTcpFlags::new(
             NfTcpFlag::WindowScale
@@ -611,7 +611,7 @@ fn test_new_conntrack() {
 
     let timeout = 60;
 
-    let proto_info = NfProtoInfo::TCP(vec![
+    let proto_info = NfProtoInfo::Tcp(vec![
         NfProtoInfoTcp::State(NfTcpState::SynSent),
         NfProtoInfoTcp::OriginalFlags(NfTcpFlags::new(
             NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,

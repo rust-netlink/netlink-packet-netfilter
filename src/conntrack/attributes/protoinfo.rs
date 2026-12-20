@@ -17,20 +17,20 @@ const CTA_PROTOINFO_TCP: u16 = 1;
 #[non_exhaustive]
 pub enum NfProtoInfo {
     /// TCP connection tracking information (`CTA_PROTOINFO_TCP`).
-    TCP(Vec<NfProtoInfoTcp>),
+    Tcp(Vec<NfProtoInfoTcp>),
     /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 impl Nla for NfProtoInfo {
     fn kind(&self) -> u16 {
         match self {
-            NfProtoInfo::TCP(_) => CTA_PROTOINFO_TCP,
+            NfProtoInfo::Tcp(_) => CTA_PROTOINFO_TCP,
             NfProtoInfo::Other(attr) => attr.kind(),
         }
     }
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            NfProtoInfo::TCP(nlas) => {
+            NfProtoInfo::Tcp(nlas) => {
                 for op in nlas {
                     op.emit_nested(out)?;
                 }
@@ -40,7 +40,7 @@ impl Nla for NfProtoInfo {
         Ok(())
     }
     fn is_nested(&self) -> bool {
-        matches!(self, NfProtoInfo::TCP(_)) || (self.kind() & NLA_F_NESTED) != 0
+        matches!(self, NfProtoInfo::Tcp(_)) || (self.kind() & NLA_F_NESTED) != 0
     }
 }
 
@@ -55,7 +55,7 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfProtoInfo {
                     let nlas = &nlas;
                     proto_info_tcps.push(NfProtoInfoTcp::parse(nlas)?);
                 }
-                NfProtoInfo::TCP(proto_info_tcps)
+                NfProtoInfo::Tcp(proto_info_tcps)
             }
             _ => NfProtoInfo::Other(DefaultNla::parse(buf)?),
         };

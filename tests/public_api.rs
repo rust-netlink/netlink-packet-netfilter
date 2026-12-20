@@ -232,7 +232,7 @@ fn public_values_are_constructible() {
             NfProtoTuple::Other(other_nla.clone()),
         ])]),
         NfConntrackAttribute::ProtoInfo(vec![
-            NfProtoInfo::TCP(vec![
+            NfProtoInfo::Tcp(vec![
                 NfProtoInfoTcp::State(NfTcpState::SynSent),
                 NfProtoInfoTcp::OriginalWindowScale(7),
                 NfProtoInfoTcp::ReplyWindowScale(8),
@@ -1758,7 +1758,7 @@ fn nlmon_captured_messages_round_trip() {
                 nla,
                 NfPacketNla::Conntrack(attributes)
                     if attributes.contains(&NfConntrackAttribute::ProtoInfo(
-                        vec![NfProtoInfo::TCP(vec![
+                        vec![NfProtoInfo::Tcp(vec![
                             NfProtoInfoTcp::State(NfTcpState::TimeWait),
                             NfProtoInfoTcp::OriginalWindowScale(10),
                             NfProtoInfoTcp::ReplyWindowScale(10),
