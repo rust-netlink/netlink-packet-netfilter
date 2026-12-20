@@ -7,8 +7,8 @@ use netlink_packet_core::{
 };
 
 use crate::nflog::{NfConfigNla, NfPacketNla};
-use crate::nlas::parse_all_nlas;
-use crate::{NfDefaultMessage, NfProtoFamily};
+use crate::nlas::parse_nf_nla_list_with;
+use crate::{NfDefaultMessage, NfNlaList, NfProtoFamily};
 use netlink_packet_core::EncodeError;
 
 /// NFLOG (`NFNL_SUBSYS_ULOG`) message payload.
@@ -16,9 +16,9 @@ use netlink_packet_core::EncodeError;
 #[non_exhaustive]
 pub enum NfUlogMessage {
     /// NFLOG configuration message (`NFULNL_MSG_CONFIG`).
-    Config(Vec<NfConfigNla>),
+    Config(NfNlaList<NfConfigNla>),
     /// Logged packet message (`NFULNL_MSG_PACKET`).
-    Packet(Vec<NfPacketNla>),
+    Packet(NfNlaList<NfPacketNla>),
     /// A Ulog message whose type is unknown to this crate.
     Other(NfDefaultMessage),
 }
@@ -72,8 +72,8 @@ impl NfUlogMessage {
 impl Emitable for NfUlogMessage {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            NfUlogMessage::Config(nlas) => nlas.as_slice().emit_nested(out)?,
-            NfUlogMessage::Packet(nlas) => nlas.as_slice().emit_nested(out)?,
+            NfUlogMessage::Config(nlas) => nlas.emit_nested(out)?,
+            NfUlogMessage::Packet(nlas) => nlas.emit_nested(out)?,
             NfUlogMessage::Other(message) => message.emit_nested(out)?,
         };
         Ok(())
@@ -88,16 +88,12 @@ impl NfUlogMessage {
     ) -> Result<Self, DecodeError> {
         Ok(match NfUlogMessageType::from(message_type) {
             NfUlogMessageType::Config => {
-                let nlas = parse_all_nlas(buf, |nla_buf| {
-                    NfConfigNla::parse(&nla_buf)
-                })?;
-                NfUlogMessage::Config(nlas)
+                NfUlogMessage::Config(NfNlaList::parse(buf)?)
             }
             NfUlogMessageType::Packet => {
-                let nlas = parse_all_nlas(buf, |nla_buf| {
+                NfUlogMessage::Packet(parse_nf_nla_list_with(buf, |nla_buf| {
                     NfPacketNla::parse_with_family(&nla_buf, family)
-                })?;
-                NfUlogMessage::Packet(nlas)
+                })?)
             }
             NfUlogMessageType::Other(message_type) => NfUlogMessage::Other(
                 NfDefaultMessage::new(message_type, buf.to_vec()),

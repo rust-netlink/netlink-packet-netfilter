@@ -698,14 +698,17 @@ fn public_values_are_constructible() {
         NfPacketNla::HwType(NfArpHwType::Ether),
         NfPacketNla::HwHeader(vec![0xaa, 0xbb]),
         NfPacketNla::HwHeaderLen(2),
-        NfPacketNla::Conntrack(vec![NfConntrackAttribute::Timeout(30)]),
+        NfPacketNla::Conntrack(vec![NfConntrackAttribute::Timeout(30)].into()),
         NfPacketNla::ConntrackInfo(NfConntrackInfo::New),
-        NfPacketNla::Vlan(vec![
-            NfVlanAttribute::Unspecified,
-            NfVlanAttribute::Protocol(EthernetProtocol::E8021Q),
-            NfVlanAttribute::Tci(10),
-            NfVlanAttribute::Other(other_nla.clone()),
-        ]),
+        NfPacketNla::Vlan(
+            vec![
+                NfVlanAttribute::Unspecified,
+                NfVlanAttribute::Protocol(EthernetProtocol::E8021Q),
+                NfVlanAttribute::Tci(10),
+                NfVlanAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
         NfPacketNla::L2Header(vec![0xaa, 0xbb]),
         NfPacketNla::Other(other_nla.clone()),
     ];
@@ -732,10 +735,10 @@ fn public_values_are_constructible() {
     assert!(packet_nlas[20].is_l2_header());
     assert!(packet_nlas[21].is_other());
 
-    let _ = NfUlogMessage::Config(config_nlas.clone());
-    let _ = NfUlogMessage::Packet(packet_nlas);
+    let _ = NfUlogMessage::Config(config_nlas.clone().into());
+    let _ = NfUlogMessage::Packet(packet_nlas.into());
     let _ = NfUlogMessage::Other(NfDefaultMessage::new(0xfe, vec![]));
-    let request = config_request(NfProtoFamily::Ipv4, 1, config_nlas);
+    let request = config_request(NfProtoFamily::Ipv4, 1, config_nlas.into());
     assert_eq!(request.header.flags, NLM_F_REQUEST | NLM_F_ACK);
     assert!(matches!(
         request.payload,
@@ -1548,12 +1551,12 @@ fn message_variants_encode_expected_type() {
 
     let ulog_msgs = [
         (
-            NfUlogMessage::Config(vec![]),
+            NfUlogMessage::Config(vec![].into()),
             0x0401u16,
             NfUlogMessageType::Config,
         ),
         (
-            NfUlogMessage::Packet(vec![]),
+            NfUlogMessage::Packet(vec![].into()),
             0x0400,
             NfUlogMessageType::Packet,
         ),
@@ -2232,10 +2235,13 @@ fn nlmon_captured_messages_round_trip() {
                 NfPacketHook::Dev(NfDevHookNumber::Ingress),
             ))));
             assert!(nlas.contains(&NfPacketNla::HwType(NfArpHwType::Ether)));
-            assert!(nlas.contains(&NfPacketNla::Vlan(vec![
-                NfVlanAttribute::Tci(10),
-                NfVlanAttribute::Protocol(EthernetProtocol::E8021Q),
-            ])));
+            assert!(nlas.contains(&NfPacketNla::Vlan(
+                vec![
+                    NfVlanAttribute::Tci(10),
+                    NfVlanAttribute::Protocol(EthernetProtocol::E8021Q),
+                ]
+                .into()
+            )));
             assert!(nlas.contains(&NfPacketNla::L2Header(vec![
                 0x32, 0x65, 0x1f, 0xd9, 0xae, 0x02, 0x1a, 0x59, 0xad, 0xfa,
                 0xdb, 0xa1, 0x08, 0x00,

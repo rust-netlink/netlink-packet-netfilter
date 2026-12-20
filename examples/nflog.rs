@@ -43,7 +43,7 @@ fn main() {
     let packet = config_request(
         NfProtoFamily::Ipv4,
         0,
-        vec![NfConfigCmd::PfBind.into()],
+        vec![NfConfigCmd::PfBind.into()].into(),
     );
     let mut buf = Vec::new();
     packet.emit(&mut buf).unwrap();
@@ -72,7 +72,8 @@ fn main() {
             NfConfigFlags::SeqGlobal.into(),
             NfConfigMode::PACKET_MAX.into(),
             timeout.into(),
-        ],
+        ]
+        .into(),
     );
     let mut buf = Vec::new();
     packet.emit(&mut buf).unwrap();
