@@ -201,7 +201,7 @@ table ip6 foo_table {
 EOF
 */
 #[test]
-fn test_nft_load_examle_file() {
+fn test_nft_load_example_file() {
     let mut msgs = Vec::with_capacity(9);
 
     let raw_batch_begin: Vec<u8> = vec![
