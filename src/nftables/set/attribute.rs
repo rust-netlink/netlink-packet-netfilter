@@ -13,8 +13,8 @@ use crate::nftables::{
         list::VecListAttribute, NfExpressionAttribute, NfListAttribute,
     },
     set::{
-        description::VecSetDescription, NfDataType, NfSetDescription,
-        NfSetFlags, NfSetPolicy,
+        description::VecSetDescription, NfDataType, NfObjectType,
+        NfSetDescription, NfSetFlags, NfSetPolicy,
     },
 };
 use netlink_packet_core::{append_bytes, EncodeError};
@@ -77,7 +77,7 @@ pub enum NfSetAttribute {
     /// User data attached to the set (`NFTA_SET_USERDATA`).
     UserData(Vec<u8>),
     /// Stateful object type.
-    ObjectType(u32),
+    ObjectType(NfObjectType),
     /// Numeric handle of the set (`NFTA_SET_HANDLE`).
     Handle(u64),
     /// Set expression (`NFTA_SET_EXPR`).
@@ -135,8 +135,8 @@ impl Nla for NfSetAttribute {
             | Self::DataLen(value)
             | Self::Id(value)
             | Self::GarbageCollectionInterval(value)
-            | Self::ObjectType(value)
             | Self::Count(value) => append_u32_be(out, *value),
+            Self::ObjectType(value) => append_u32_be(out, (*value).into()),
             Self::Policy(policy) => append_u32_be(out, (*policy).into()),
             Self::Timeout(value) | Self::Handle(value) => {
                 append_u64_be(out, *value)
@@ -217,7 +217,8 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfSetAttribute {
             NFTA_SET_USERDATA => Self::UserData(payload.to_vec()),
             NFTA_SET_OBJ_TYPE => Self::ObjectType(
                 parse_u32_be(payload)
-                    .context("invalid NFTA_SET_OBJ_TYPE value")?,
+                    .context("invalid NFTA_SET_OBJ_TYPE value")?
+                    .into(),
             ),
             NFTA_SET_HANDLE => Self::Handle(
                 parse_u64_be(payload)

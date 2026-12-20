@@ -30,14 +30,14 @@ use netlink_packet_netfilter::{
         NfDataAttribute, NfDataType, NfDevHookNumber, NfDeviceAttribute,
         NfExpressionAttribute, NfExpressions, NfGenAttribute, NfGenMessage,
         NfHook, NfHookNumber, NfImmediate, NfInetHookNumber, NfListAttribute,
-        NfLookup, NfLookupFlags, NfMeta, NfMetaKey, NfOperator, NfPayload,
-        NfPayloadBase, NfRegister, NfRuleAttribute, NfRuleCompatAttribute,
-        NfRuleCompatFlags, NfRuleCompatProtocol, NfRuleMessage, NfSetAttribute,
-        NfSetConcat, NfSetDescription, NfSetElementAttribute,
-        NfSetElementFlags, NfSetElementList, NfSetElementMessage, NfSetField,
-        NfSetFlags, NfSetMessage, NfSetPolicy, NfTableAttribute, NfTableFlags,
-        NfTableMessage, NfVerdict, NfVerdictAttribute, NftablesMessage,
-        NftablesMessageType,
+        NfLookup, NfLookupFlags, NfMeta, NfMetaKey, NfObjectType, NfOperator,
+        NfPayload, NfPayloadBase, NfRegister, NfRuleAttribute,
+        NfRuleCompatAttribute, NfRuleCompatFlags, NfRuleCompatProtocol,
+        NfRuleMessage, NfSetAttribute, NfSetConcat, NfSetDescription,
+        NfSetElementAttribute, NfSetElementFlags, NfSetElementList,
+        NfSetElementMessage, NfSetField, NfSetFlags, NfSetMessage, NfSetPolicy,
+        NfTableAttribute, NfTableFlags, NfTableMessage, NfVerdict,
+        NfVerdictAttribute, NftablesMessage, NftablesMessageType,
     },
     DefaultMessage, NfDefaultMessage, NfHeader, NfMessage, NfMessageInner,
     NfProtoFamily, NfSubsystem,
@@ -480,6 +480,24 @@ fn public_values_are_constructible() {
         NfLookupFlags::Invert | NfLookupFlags::from_bits_retain(0x8000);
     assert_eq!(lookup_flags.bits(), 0x8001);
 
+    let object_types = [
+        (NfObjectType::Unspecified, 0u32),
+        (NfObjectType::Counter, 1),
+        (NfObjectType::Quota, 2),
+        (NfObjectType::CtHelper, 3),
+        (NfObjectType::Limit, 4),
+        (NfObjectType::ConnLimit, 5),
+        (NfObjectType::Tunnel, 6),
+        (NfObjectType::CtTimeout, 7),
+        (NfObjectType::Secmark, 8),
+        (NfObjectType::CtExpect, 9),
+        (NfObjectType::Synproxy, 10),
+        (NfObjectType::Other(0xfe), 0xfe),
+    ];
+    for (object_type, raw) in object_types {
+        assert_u32_roundtrip(object_type, raw);
+    }
+
     let data_types = [
         (NfDataType::Value(8), 8u32),
         (NfDataType::Verdict, 0xffff_ff00),
@@ -848,7 +866,7 @@ fn public_values_are_constructible() {
         NfSetAttribute::Timeout(10),
         NfSetAttribute::GarbageCollectionInterval(5),
         NfSetAttribute::UserData(vec![0xaa]),
-        NfSetAttribute::ObjectType(0),
+        NfSetAttribute::ObjectType(NfObjectType::Unspecified),
         NfSetAttribute::Handle(1),
         NfSetAttribute::Expression(expr_attr.clone()),
         NfSetAttribute::ListExpressions(expr_list_attrs.clone()),

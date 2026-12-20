@@ -5,6 +5,7 @@ mod data_type;
 mod description;
 mod flags;
 mod message;
+mod object_type;
 mod policy;
 
 pub use self::{
@@ -13,5 +14,6 @@ pub use self::{
     description::{NfSetConcat, NfSetDescription, NfSetField},
     flags::NfSetFlags,
     message::NfSetMessage,
+    object_type::NfObjectType,
     policy::NfSetPolicy,
 };

@@ -38,8 +38,8 @@ pub use self::{
         NfRuleCompatProtocol, NfRuleMessage,
     },
     set::{
-        NfDataType, NfSetAttribute, NfSetConcat, NfSetDescription, NfSetField,
-        NfSetFlags, NfSetMessage, NfSetPolicy,
+        NfDataType, NfObjectType, NfSetAttribute, NfSetConcat,
+        NfSetDescription, NfSetField, NfSetFlags, NfSetMessage, NfSetPolicy,
     },
     set_element::{
         NfSetElementAttribute, NfSetElementFlags, NfSetElementList,
