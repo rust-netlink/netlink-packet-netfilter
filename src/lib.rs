@@ -124,6 +124,7 @@
 mod default;
 mod message;
 pub(crate) mod nlas;
+mod typed_nla;
 
 // test data are using hard coded little endian byte order, not for big-endian
 #[cfg(all(test, not(target_endian = "big")))]
@@ -137,4 +138,5 @@ pub use self::default::NfDefaultMessage;
 pub use self::message::{
     NfHeader, NfMessage, NfMessageInner, NfProtoFamily, NfSubsystem,
 };
+pub use self::typed_nla::NfNla;
 pub use netlink_packet_core::{DefaultMessage, EthernetProtocol};
