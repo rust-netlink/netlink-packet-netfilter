@@ -2,8 +2,7 @@
 
 ## API coverage
 
-- Model the remaining less common nftables expression families: `dynset`,
-  `dup`, `flow`, `fwd`, `last`, `objref`, `osf`, and `xfrm`.
+- Model the remaining nftables `dynset` expression family.
 - Add typed modules for the named but opaque nfnetlink subsystems:
   `ConntrackExpectation`, `Queue`, `Osf`, `IpSet`, `Acct`,
   `ConntrackTimeout`, `ConntrackHelper`, `NftCompat`, and `Hook`.

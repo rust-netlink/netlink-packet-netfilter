@@ -26,20 +26,22 @@ use crate::{
         NfBitwise, NfChainAttribute, NfCmp, NfConnLimitAttribute,
         NfCounterAttribute, NfCtAttribute, NfCtExpectAttribute,
         NfCtHelperAttribute, NfCtTimeoutAttribute, NfDataAttribute,
-        NfDeviceAttribute, NfExpressionAttribute, NfFibAttribute,
-        NfGenAttribute, NfHashAttribute, NfImmediate, NfInetHookNumber,
+        NfDeviceAttribute, NfDupAttribute, NfExpressionAttribute,
+        NfFibAttribute, NfFlowAttribute, NfFwdAttribute, NfGenAttribute,
+        NfHashAttribute, NfImmediate, NfInetHookNumber, NfLastAttribute,
         NfLimitAttribute, NfListAttribute, NfLogAttribute, NfLookup,
-        NfMasqAttribute, NfMeta, NfNatAttribute, NfNumgenAttribute, NfPayload,
-        NfQueueAttribute, NfQuotaAttribute, NfRedirectAttribute,
-        NfRejectAttribute, NfRtAttribute, NfRuleAttribute,
-        NfRuleCompatAttribute, NfSecmarkAttribute, NfSetAttribute,
-        NfSetDescription, NfSetElementAttribute, NfSetElementList, NfSetField,
-        NfSocketAttribute, NfSynproxyAttribute, NfTableAttribute,
-        NfTproxyAttribute, NfTunnelAttribute, NfTunnelErspanAttribute,
+        NfMasqAttribute, NfMeta, NfNatAttribute, NfNumgenAttribute,
+        NfObjrefAttribute, NfOsfAttribute, NfPayload, NfQueueAttribute,
+        NfQuotaAttribute, NfRedirectAttribute, NfRejectAttribute,
+        NfRtAttribute, NfRuleAttribute, NfRuleCompatAttribute,
+        NfSecmarkAttribute, NfSetAttribute, NfSetDescription,
+        NfSetElementAttribute, NfSetElementList, NfSetField, NfSocketAttribute,
+        NfSynproxyAttribute, NfTableAttribute, NfTproxyAttribute,
+        NfTunnelAttribute, NfTunnelErspanAttribute,
         NfTunnelExpressionAttribute, NfTunnelGeneveAttribute,
         NfTunnelIp6Attribute, NfTunnelIpAttribute, NfTunnelOptionAttribute,
-        NfTunnelVxlanAttribute, NfVerdictAttribute, NfXtMatchAttribute,
-        NfXtTargetAttribute, NftablesMessage,
+        NfTunnelVxlanAttribute, NfVerdictAttribute, NfXfrmAttribute,
+        NfXtMatchAttribute, NfXtTargetAttribute, NftablesMessage,
     },
     DefaultMessage, NfDefaultMessage, NfHeader, NfMessage, NfMessageInner,
 };
@@ -1368,6 +1370,13 @@ fn test_empty_wire_attributes_preserve_exact_length() {
     assert_wire_attribute_empty_policy::<NfTunnelVxlanAttribute>();
     assert_wire_attribute_empty_policy::<NfTunnelErspanAttribute>();
     assert_wire_attribute_empty_policy::<NfTunnelGeneveAttribute>();
+    assert_wire_attribute_empty_policy::<NfDupAttribute>();
+    assert_wire_attribute_empty_policy::<NfFlowAttribute>();
+    assert_wire_attribute_empty_policy::<NfFwdAttribute>();
+    assert_wire_attribute_empty_policy::<NfLastAttribute>();
+    assert_wire_attribute_empty_policy::<NfObjrefAttribute>();
+    assert_wire_attribute_empty_policy::<NfOsfAttribute>();
+    assert_wire_attribute_empty_policy::<NfXfrmAttribute>();
     assert_wire_attribute_empty_policy::<NfXtMatchAttribute>();
     assert_wire_attribute_empty_policy::<NfXtTargetAttribute>();
     assert_wire_attribute_empty_policy::<NfChainAttribute>();

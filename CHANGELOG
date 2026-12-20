@@ -60,9 +60,10 @@
   unconfirmed queries.
 - Add typed nftables `ct`, `fib`, `hash`, `limit`, `log`, `masq`, `nat`,
   `numgen`, `queue`, `quota`, `redirect`, `reject`, `rt`, `socket`,
-  `synproxy`, `tproxy`, `tunnel`, and xtables `match`/`target` expressions,
-  plus typed `counter` expressions and complete `NfExpressions` decoding for
-  all currently modeled families.
+  `synproxy`, `tproxy`, `tunnel`, xtables `match`/`target`, `dup`, `flow`,
+  `fwd`, `last`, `objref`, `osf`, and `xfrm` expressions, plus typed
+  `counter` expressions and complete `NfExpressions` decoding for all
+  currently modeled families.
 - Expose family-aware parsing on `NfChainMessage` and `NftablesMessage` so
   chain hook numbers are interpreted with the correct protocol family.
 - Enumerate remaining IP protocol and nftables compatibility protocol values

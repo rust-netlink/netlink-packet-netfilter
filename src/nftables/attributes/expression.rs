@@ -8,14 +8,20 @@ use std::fmt::Debug;
 mod bitwise;
 mod cmp;
 mod ct;
+mod dup;
 mod fib;
+mod flow;
+mod fwd;
 mod hash;
 mod immediate;
+mod last;
 mod log;
 mod lookup;
 mod meta;
 mod nat;
 mod numgen;
+mod objref;
+mod osf;
 mod payload;
 mod queue;
 mod register;
@@ -24,6 +30,7 @@ mod rt;
 mod socket;
 mod tproxy;
 mod tunnel;
+mod xfrm;
 mod xt;
 
 use crate::nftables::attributes::counter::NfCounterAttribute;
@@ -40,9 +47,13 @@ pub use self::{
     cmp::NfCmp,
     cmp::NfOperator,
     ct::{NfCtAttribute, NfCtDirection, NfCtKey},
+    dup::NfDupAttribute,
     fib::{NfFibAttribute, NfFibFlags, NfFibResult},
+    flow::NfFlowAttribute,
+    fwd::NfFwdAttribute,
     hash::{NfHashAttribute, NfHashType},
     immediate::NfImmediate,
+    last::NfLastAttribute,
     log::{NfLogAttribute, NfLogFlags, NfLogLevel},
     lookup::{NfLookup, NfLookupFlags},
     meta::NfMeta,
@@ -52,6 +63,8 @@ pub use self::{
         NfRedirectAttribute,
     },
     numgen::{NfNumgenAttribute, NfNumgenType},
+    objref::NfObjrefAttribute,
+    osf::{NfOsfAttribute, NfOsfFlags},
     payload::NfChecksumFlags,
     payload::NfChecksumType,
     payload::NfPayload,
@@ -63,6 +76,7 @@ pub use self::{
     socket::{NfSocketAttribute, NfSocketKey},
     tproxy::NfTproxyAttribute,
     tunnel::{NfTunnelExpressionAttribute, NfTunnelKey, NfTunnelMode},
+    xfrm::{NfXfrmAttribute, NfXfrmDirection, NfXfrmKey},
     xt::{NfXtMatchAttribute, NfXtTargetAttribute},
 };
 
@@ -87,12 +101,20 @@ pub enum NfExpressions {
     Cmp(NfNlaList<NfCmp>),
     /// `ct` expression attributes.
     Ct(NfNlaList<NfCtAttribute>),
+    /// `dup` expression attributes.
+    Dup(NfNlaList<NfDupAttribute>),
     /// `fib` expression attributes.
     Fib(NfNlaList<NfFibAttribute>),
+    /// `flow` expression attributes.
+    Flow(NfNlaList<NfFlowAttribute>),
+    /// `fwd` expression attributes.
+    Fwd(NfNlaList<NfFwdAttribute>),
     /// `hash` expression attributes.
     Hash(NfNlaList<NfHashAttribute>),
     /// `immediate` expression attributes.
     Immediate(NfNlaList<NfImmediate>),
+    /// `last` expression attributes.
+    Last(NfNlaList<NfLastAttribute>),
     /// `limit` expression attributes.
     Limit(NfNlaList<NfLimitAttribute>),
     /// `log` expression attributes.
@@ -107,6 +129,10 @@ pub enum NfExpressions {
     Nat(NfNlaList<NfNatAttribute>),
     /// `numgen` expression attributes.
     Numgen(NfNlaList<NfNumgenAttribute>),
+    /// `objref` expression attributes.
+    Objref(NfNlaList<NfObjrefAttribute>),
+    /// `osf` expression attributes.
+    Osf(NfNlaList<NfOsfAttribute>),
     /// `payload` expression attributes.
     Payload(NfNlaList<NfPayload>),
     /// `queue` expression attributes.
@@ -127,6 +153,8 @@ pub enum NfExpressions {
     Tproxy(NfNlaList<NfTproxyAttribute>),
     /// `tunnel` expression attributes.
     Tunnel(NfNlaList<NfTunnelExpressionAttribute>),
+    /// `xfrm` expression attributes.
+    Xfrm(NfNlaList<NfXfrmAttribute>),
     /// xtables `match` expression attributes.
     Match(NfNlaList<NfXtMatchAttribute>),
     /// xtables `target` expression attributes.
@@ -198,9 +226,13 @@ impl From<NfExpressions> for NfExpression {
             NfExpressions::Counter(_) => Some("counter"),
             NfExpressions::Cmp(_) => Some("cmp"),
             NfExpressions::Ct(_) => Some("ct"),
+            NfExpressions::Dup(_) => Some("dup"),
             NfExpressions::Fib(_) => Some("fib"),
+            NfExpressions::Flow(_) => Some("flow"),
+            NfExpressions::Fwd(_) => Some("fwd"),
             NfExpressions::Hash(_) => Some("hash"),
             NfExpressions::Immediate(_) => Some("immediate"),
+            NfExpressions::Last(_) => Some("last"),
             NfExpressions::Limit(_) => Some("limit"),
             NfExpressions::Log(_) => Some("log"),
             NfExpressions::Lookup(_) => Some("lookup"),
@@ -208,6 +240,8 @@ impl From<NfExpressions> for NfExpression {
             NfExpressions::Meta(_) => Some("meta"),
             NfExpressions::Nat(_) => Some("nat"),
             NfExpressions::Numgen(_) => Some("numgen"),
+            NfExpressions::Objref(_) => Some("objref"),
+            NfExpressions::Osf(_) => Some("osf"),
             NfExpressions::Payload(_) => Some("payload"),
             NfExpressions::Queue(_) => Some("queue"),
             NfExpressions::Quota(_) => Some("quota"),
@@ -218,6 +252,7 @@ impl From<NfExpressions> for NfExpression {
             NfExpressions::Synproxy(_) => Some("synproxy"),
             NfExpressions::Tproxy(_) => Some("tproxy"),
             NfExpressions::Tunnel(_) => Some("tunnel"),
+            NfExpressions::Xfrm(_) => Some("xfrm"),
             NfExpressions::Match(_) => Some("match"),
             NfExpressions::Target(_) => Some("target"),
             NfExpressions::Unknown(_) => None,
@@ -282,9 +317,13 @@ impl Emitable for NfExpressions {
             Self::Counter(attrs) => attrs.emit_nested(out)?,
             Self::Cmp(attrs) => attrs.emit_nested(out)?,
             Self::Ct(attrs) => attrs.emit_nested(out)?,
+            Self::Dup(attrs) => attrs.emit_nested(out)?,
             Self::Fib(attrs) => attrs.emit_nested(out)?,
+            Self::Flow(attrs) => attrs.emit_nested(out)?,
+            Self::Fwd(attrs) => attrs.emit_nested(out)?,
             Self::Hash(attrs) => attrs.emit_nested(out)?,
             Self::Immediate(attrs) => attrs.emit_nested(out)?,
+            Self::Last(attrs) => attrs.emit_nested(out)?,
             Self::Limit(attrs) => attrs.emit_nested(out)?,
             Self::Log(attrs) => attrs.emit_nested(out)?,
             Self::Lookup(attrs) => attrs.emit_nested(out)?,
@@ -292,6 +331,8 @@ impl Emitable for NfExpressions {
             Self::Meta(attrs) => attrs.emit_nested(out)?,
             Self::Nat(attrs) => attrs.emit_nested(out)?,
             Self::Numgen(attrs) => attrs.emit_nested(out)?,
+            Self::Objref(attrs) => attrs.emit_nested(out)?,
+            Self::Osf(attrs) => attrs.emit_nested(out)?,
             Self::Payload(attrs) => attrs.emit_nested(out)?,
             Self::Queue(attrs) => attrs.emit_nested(out)?,
             Self::Quota(attrs) => attrs.emit_nested(out)?,
@@ -302,6 +343,7 @@ impl Emitable for NfExpressions {
             Self::Synproxy(attrs) => attrs.emit_nested(out)?,
             Self::Tproxy(attrs) => attrs.emit_nested(out)?,
             Self::Tunnel(attrs) => attrs.emit_nested(out)?,
+            Self::Xfrm(attrs) => attrs.emit_nested(out)?,
             Self::Match(attrs) => attrs.emit_nested(out)?,
             Self::Target(attrs) => attrs.emit_nested(out)?,
             Self::Unknown(attrs) => attrs.emit_nested(out)?,
@@ -325,9 +367,13 @@ impl<T: AsRef<[u8]> + ?Sized + Debug> ParseableParametrized<T, Option<String>>
                 "counter" => Self::Counter(NfNlaList::parse(buf.as_ref())?),
                 "cmp" => Self::Cmp(NfNlaList::parse(buf.as_ref())?),
                 "ct" => Self::Ct(NfNlaList::parse(buf.as_ref())?),
+                "dup" => Self::Dup(NfNlaList::parse(buf.as_ref())?),
                 "fib" => Self::Fib(NfNlaList::parse(buf.as_ref())?),
+                "flow" => Self::Flow(NfNlaList::parse(buf.as_ref())?),
+                "fwd" => Self::Fwd(NfNlaList::parse(buf.as_ref())?),
                 "hash" => Self::Hash(NfNlaList::parse(buf.as_ref())?),
                 "immediate" => Self::Immediate(NfNlaList::parse(buf.as_ref())?),
+                "last" => Self::Last(NfNlaList::parse(buf.as_ref())?),
                 "limit" => Self::Limit(NfNlaList::parse(buf.as_ref())?),
                 "log" => Self::Log(NfNlaList::parse(buf.as_ref())?),
                 "lookup" => Self::Lookup(NfNlaList::parse(buf.as_ref())?),
@@ -335,6 +381,8 @@ impl<T: AsRef<[u8]> + ?Sized + Debug> ParseableParametrized<T, Option<String>>
                 "meta" => Self::Meta(NfNlaList::parse(buf.as_ref())?),
                 "nat" => Self::Nat(NfNlaList::parse(buf.as_ref())?),
                 "numgen" => Self::Numgen(NfNlaList::parse(buf.as_ref())?),
+                "objref" => Self::Objref(NfNlaList::parse(buf.as_ref())?),
+                "osf" => Self::Osf(NfNlaList::parse(buf.as_ref())?),
                 "payload" => Self::Payload(NfNlaList::parse(buf.as_ref())?),
                 "queue" => Self::Queue(NfNlaList::parse(buf.as_ref())?),
                 "quota" => Self::Quota(NfNlaList::parse(buf.as_ref())?),
@@ -345,6 +393,7 @@ impl<T: AsRef<[u8]> + ?Sized + Debug> ParseableParametrized<T, Option<String>>
                 "synproxy" => Self::Synproxy(NfNlaList::parse(buf.as_ref())?),
                 "tproxy" => Self::Tproxy(NfNlaList::parse(buf.as_ref())?),
                 "tunnel" => Self::Tunnel(NfNlaList::parse(buf.as_ref())?),
+                "xfrm" => Self::Xfrm(NfNlaList::parse(buf.as_ref())?),
                 "match" => Self::Match(NfNlaList::parse(buf.as_ref())?),
                 "target" => Self::Target(NfNlaList::parse(buf.as_ref())?),
                 name => Self::Other {
@@ -594,6 +643,60 @@ mod tests {
                         NfRegister::Reg1,
                     ),
                     NfTunnelExpressionAttribute::Mode(NfTunnelMode::Rx),
+                ]
+                .into(),
+            ),
+            NfExpressions::Dup(
+                vec![
+                    NfDupAttribute::AddressSourceRegister(NfRegister::Reg1),
+                    NfDupAttribute::DeviceSourceRegister(NfRegister::Reg2),
+                ]
+                .into(),
+            ),
+            NfExpressions::Flow(
+                vec![NfFlowAttribute::TableName("ft".to_string())].into(),
+            ),
+            NfExpressions::Fwd(
+                vec![
+                    NfFwdAttribute::DeviceSourceRegister(NfRegister::Reg1),
+                    NfFwdAttribute::AddressSourceRegister(NfRegister::Reg2),
+                    NfFwdAttribute::Family(NfProtoFamily::Ipv4),
+                ]
+                .into(),
+            ),
+            NfExpressions::Last(
+                vec![
+                    NfLastAttribute::Set(1),
+                    NfLastAttribute::Milliseconds(1000),
+                ]
+                .into(),
+            ),
+            NfExpressions::Objref(
+                vec![
+                    NfObjrefAttribute::ImmediateType(
+                        crate::nftables::NfObjectType::Counter,
+                    ),
+                    NfObjrefAttribute::ImmediateName("counter".to_string()),
+                    NfObjrefAttribute::SetSourceRegister(NfRegister::Reg1),
+                    NfObjrefAttribute::SetName("map".to_string()),
+                    NfObjrefAttribute::SetId(1),
+                ]
+                .into(),
+            ),
+            NfExpressions::Osf(
+                vec![
+                    NfOsfAttribute::DestinationRegister(NfRegister::Reg1),
+                    NfOsfAttribute::Ttl(1),
+                    NfOsfAttribute::Flags(NfOsfFlags::Version),
+                ]
+                .into(),
+            ),
+            NfExpressions::Xfrm(
+                vec![
+                    NfXfrmAttribute::DestinationRegister(NfRegister::Reg1),
+                    NfXfrmAttribute::Key(NfXfrmKey::Spi),
+                    NfXfrmAttribute::Direction(NfXfrmDirection::In),
+                    NfXfrmAttribute::SecurityPathIndex(0),
                 ]
                 .into(),
             ),
