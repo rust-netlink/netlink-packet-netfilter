@@ -847,15 +847,31 @@ fn test_nft_set_policy() {
         0x00, 0x04, 0x04, 0x00, 0x00, 0x00, 0x01, 0x00,
     ];
 
-    let message = __parse_nlmon(&raw);
-    assert_eq!(message.header, NfHeader::new(NfProtoFamily::Inet, 0, 0));
-    let attributes = match message.inner {
-        NfMessageInner::Nftables(NftablesMessage::NewSet(NfSetMessage {
-            attributes,
-        })) => attributes,
-        inner => panic!("unexpected nftables message: {inner:?}"),
-    };
-    assert!(attributes.contains(&NfSetAttribute::Policy(NfSetPolicy::Memory)));
+    let mut expected = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Inet, 0, 0),
+        NftablesMessage::NewSet(NfSetMessage {
+            attributes: NfNlaList::with_raw_kinds(
+                vec![
+                    NfSetAttribute::Table("nfcheck".to_string()),
+                    NfSetAttribute::Name("ports".to_string()),
+                    NfSetAttribute::Flags(NfSetFlags::Interval),
+                    NfSetAttribute::KeyType(NfDataType::Value(7)),
+                    NfSetAttribute::KeyLen(4),
+                    NfSetAttribute::Id(1),
+                    NfSetAttribute::Policy(NfSetPolicy::Memory),
+                    NfSetAttribute::UserData(vec![
+                        0, 4, 2, 0, 0, 0, 3, 8, 0, 4, 4, 0, 0, 0, 1, 0,
+                    ]),
+                ],
+                vec![1, 2, 3, 4, 5, 10, 8, 13],
+            )
+            .unwrap(),
+        }),
+    ));
+    expected.header.flags = 0x0401;
+    expected.header.sequence_number = 4;
+
+    __test(expected, raw);
 }
 
 // nlmon capture on dev of the `iptables-nft` request for:
