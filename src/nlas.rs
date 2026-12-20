@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
 use netlink_packet_core::{
-    DecodeError, DecodeErrorKind, NlaBuffer, NlasIterator,
+    parse_u32_be, DecodeError, DecodeErrorKind, NlaBuffer, NlasIterator,
 };
 
-use crate::NfNlaList;
+use crate::{NfNlaList, NfProtoFamily};
 
 pub(crate) fn validate_fixed_payload_len(
     payload: &[u8],
@@ -47,4 +47,20 @@ where
         values.push(f(nla)?);
     }
     Ok(NfNlaList::from_raw_parts(values, raw_kinds))
+}
+
+pub(crate) fn parse_nfproto_u32(
+    payload: &[u8],
+    field: &'static str,
+) -> Result<NfProtoFamily, DecodeError> {
+    let value = parse_u32_be(payload)?;
+    let family = u8::try_from(value).map_err(|_| {
+        DecodeError::new(
+            DecodeErrorKind::InvalidValue,
+            format!(
+                "invalid {field}: expected an 8-bit protocol family, got {value}"
+            ),
+        )
+    })?;
+    Ok(family.into())
 }

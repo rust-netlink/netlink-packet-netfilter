@@ -35,23 +35,30 @@ use netlink_packet_netfilter::{
         NfArpHookNumber, NfBitwise, NfBitwiseOp, NfBridgeHookNumber,
         NfChainAttribute, NfChainFlags, NfChainMessage, NfChecksumFlags,
         NfChecksumType, NfCmp, NfConnLimitAttribute, NfConnLimitFlags,
-        NfCounterAttribute, NfCtExpectAttribute, NfCtHelperAttribute,
-        NfCtTimeoutAttribute, NfDataAttribute, NfDataType, NfDevHookNumber,
-        NfDeviceAttribute, NfExpression, NfExpressionAttribute, NfExpressions,
-        NfFlowTableAttribute, NfFlowTableFlags, NfFlowTableHook,
-        NfFlowTableMessage, NfGenAttribute, NfGenMessage, NfHook, NfHookNumber,
-        NfImmediate, NfInetHookNumber, NfLimitAttribute, NfLimitFlags,
-        NfLimitType, NfListAttribute, NfLookup, NfLookupFlags, NfMeta,
-        NfMetaKey, NfObjectAttribute, NfObjectData, NfObjectMessage,
-        NfObjectType, NfOperator, NfPayload, NfPayloadBase, NfQuotaAttribute,
-        NfQuotaFlags, NfRegister, NfRuleAttribute, NfRuleCompatAttribute,
-        NfRuleCompatFlags, NfRuleCompatProtocol, NfRuleMessage,
-        NfSecmarkAttribute, NfSetAttribute, NfSetConcat, NfSetDescription,
-        NfSetElementAttribute, NfSetElementFlags, NfSetElementList,
-        NfSetElementMessage, NfSetField, NfSetFlags, NfSetMessage, NfSetPolicy,
+        NfCounterAttribute, NfCtAttribute, NfCtDirection, NfCtExpectAttribute,
+        NfCtHelperAttribute, NfCtKey, NfCtTimeoutAttribute, NfDataAttribute,
+        NfDataType, NfDevHookNumber, NfDeviceAttribute, NfExpression,
+        NfExpressionAttribute, NfExpressions, NfFibAttribute, NfFibFlags,
+        NfFibResult, NfFlowTableAttribute, NfFlowTableFlags, NfFlowTableHook,
+        NfFlowTableMessage, NfGenAttribute, NfGenMessage, NfHashAttribute,
+        NfHashType, NfHook, NfHookNumber, NfImmediate, NfInetHookNumber,
+        NfLimitAttribute, NfLimitFlags, NfLimitType, NfListAttribute,
+        NfLogAttribute, NfLogFlags, NfLogLevel, NfLookup, NfLookupFlags,
+        NfMasqAttribute, NfMeta, NfMetaKey, NfNatAttribute, NfNatFlags,
+        NfNatType, NfNumgenAttribute, NfNumgenType, NfObjectAttribute,
+        NfObjectData, NfObjectMessage, NfObjectType, NfOperator, NfPayload,
+        NfPayloadBase, NfQueueAttribute, NfQueueFlags, NfQuotaAttribute,
+        NfQuotaFlags, NfRedirectAttribute, NfRegister, NfRejectAttribute,
+        NfRejectType, NfRtAttribute, NfRtKey, NfRuleAttribute,
+        NfRuleCompatAttribute, NfRuleCompatFlags, NfRuleCompatProtocol,
+        NfRuleMessage, NfSecmarkAttribute, NfSetAttribute, NfSetConcat,
+        NfSetDescription, NfSetElementAttribute, NfSetElementFlags,
+        NfSetElementList, NfSetElementMessage, NfSetField, NfSetFlags,
+        NfSetMessage, NfSetPolicy, NfSocketAttribute, NfSocketKey,
         NfSynproxyAttribute, NfSynproxyFlags, NfTableAttribute, NfTableFlags,
-        NfTableMessage, NfTraceAttribute, NfTraceMessage, NfTraceType,
-        NfVerdict, NfVerdictAttribute, NftablesMessage, NftablesMessageType,
+        NfTableMessage, NfTproxyAttribute, NfTraceAttribute, NfTraceMessage,
+        NfTraceType, NfVerdict, NfVerdictAttribute, NftablesMessage,
+        NftablesMessageType,
     },
     DefaultMessage, EthernetProtocol, NfDefaultMessage, NfHeader, NfMessage,
     NfMessageInner, NfNlaList, NfProtoFamily, NfSubsystem,
@@ -1218,6 +1225,205 @@ fn public_values_are_constructible() {
             attributes: vec![other_nla.clone()].into(),
         },
     ];
+    let additional_expressions = vec![
+        NfExpressions::Ct(
+            vec![
+                NfCtAttribute::Unspecified,
+                NfCtAttribute::DestinationRegister(NfRegister::Reg1),
+                NfCtAttribute::Key(NfCtKey::State),
+                NfCtAttribute::Direction(NfCtDirection::Original),
+                NfCtAttribute::SourceRegister(NfRegister::Reg2),
+                NfCtAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Fib(
+            vec![
+                NfFibAttribute::Unspecified,
+                NfFibAttribute::DestinationRegister(NfRegister::Reg1),
+                NfFibAttribute::Result(NfFibResult::OutputInterface),
+                NfFibAttribute::Flags(
+                    NfFibFlags::SourceAddress | NfFibFlags::Mark,
+                ),
+                NfFibAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Hash(
+            vec![
+                NfHashAttribute::Unspecified,
+                NfHashAttribute::SourceRegister(NfRegister::Reg1),
+                NfHashAttribute::DestinationRegister(NfRegister::Reg2),
+                NfHashAttribute::Length(4),
+                NfHashAttribute::Modulus(10),
+                NfHashAttribute::Seed(1),
+                NfHashAttribute::Offset(2),
+                NfHashAttribute::Type(NfHashType::Symmetric),
+                NfHashAttribute::SetName("map".to_string()),
+                NfHashAttribute::SetId(3),
+                NfHashAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Limit(
+            vec![
+                NfLimitAttribute::Unspecified,
+                NfLimitAttribute::Rate(10),
+                NfLimitAttribute::Unit(1),
+                NfLimitAttribute::Burst(5),
+                NfLimitAttribute::Type(NfLimitType::PacketBytes),
+                NfLimitAttribute::Flags(NfLimitFlags::Invert),
+                NfLimitAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Log(
+            vec![
+                NfLogAttribute::Unspecified,
+                NfLogAttribute::Group(1),
+                NfLogAttribute::Prefix("nft: ".to_string()),
+                NfLogAttribute::SnapLength(64),
+                NfLogAttribute::QueueThreshold(10),
+                NfLogAttribute::Level(NfLogLevel::Info),
+                NfLogAttribute::Flags(
+                    NfLogFlags::TcpSequence | NfLogFlags::MacDecode,
+                ),
+                NfLogAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Masq(
+            vec![
+                NfMasqAttribute::Unspecified,
+                NfMasqAttribute::Flags(NfNatFlags::ProtocolSpecified),
+                NfMasqAttribute::ProtocolMinRegister(NfRegister::Reg1),
+                NfMasqAttribute::ProtocolMaxRegister(NfRegister::Reg2),
+                NfMasqAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Nat(
+            vec![
+                NfNatAttribute::Unspecified,
+                NfNatAttribute::Type(NfNatType::Source),
+                NfNatAttribute::Family(NfProtoFamily::Ipv4),
+                NfNatAttribute::AddressMinRegister(NfRegister::Reg1),
+                NfNatAttribute::AddressMaxRegister(NfRegister::Reg2),
+                NfNatAttribute::ProtocolMinRegister(NfRegister::Reg3),
+                NfNatAttribute::ProtocolMaxRegister(NfRegister::Reg4),
+                NfNatAttribute::Flags(
+                    NfNatFlags::MapIps | NfNatFlags::Persistent,
+                ),
+                NfNatAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Numgen(
+            vec![
+                NfNumgenAttribute::Unspecified,
+                NfNumgenAttribute::DestinationRegister(NfRegister::Reg1),
+                NfNumgenAttribute::Modulus(10),
+                NfNumgenAttribute::Type(NfNumgenType::Random),
+                NfNumgenAttribute::Offset(2),
+                NfNumgenAttribute::SetName("map".to_string()),
+                NfNumgenAttribute::SetId(3),
+                NfNumgenAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Queue(
+            vec![
+                NfQueueAttribute::Unspecified,
+                NfQueueAttribute::Number(1),
+                NfQueueAttribute::Total(4),
+                NfQueueAttribute::Flags(
+                    NfQueueFlags::Bypass | NfQueueFlags::CpuFanout,
+                ),
+                NfQueueAttribute::SourceRegister(NfRegister::Reg1),
+                NfQueueAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Quota(
+            vec![
+                NfQuotaAttribute::Unspecified,
+                NfQuotaAttribute::Bytes(1024),
+                NfQuotaAttribute::Flags(
+                    NfQuotaFlags::Invert | NfQuotaFlags::Depleted,
+                ),
+                NfQuotaAttribute::Consumed(512),
+                NfQuotaAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Redirect(
+            vec![
+                NfRedirectAttribute::Unspecified,
+                NfRedirectAttribute::ProtocolMinRegister(NfRegister::Reg1),
+                NfRedirectAttribute::ProtocolMaxRegister(NfRegister::Reg2),
+                NfRedirectAttribute::Flags(NfNatFlags::Random),
+                NfRedirectAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Reject(
+            vec![
+                NfRejectAttribute::Unspecified,
+                NfRejectAttribute::Type(NfRejectType::TcpReset),
+                NfRejectAttribute::IcmpCode(3),
+                NfRejectAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Rt(
+            vec![
+                NfRtAttribute::Unspecified,
+                NfRtAttribute::DestinationRegister(NfRegister::Reg1),
+                NfRtAttribute::Key(NfRtKey::TcpMss),
+                NfRtAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Socket(
+            vec![
+                NfSocketAttribute::Unspecified,
+                NfSocketAttribute::Key(NfSocketKey::Mark),
+                NfSocketAttribute::DestinationRegister(NfRegister::Reg1),
+                NfSocketAttribute::Level(1),
+                NfSocketAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Synproxy(
+            vec![
+                NfSynproxyAttribute::Unspecified,
+                NfSynproxyAttribute::Mss(1460),
+                NfSynproxyAttribute::Wscale(7),
+                NfSynproxyAttribute::Flags(
+                    NfSynproxyFlags::Mss
+                        | NfSynproxyFlags::Wscale
+                        | NfSynproxyFlags::SackPerm,
+                ),
+                NfSynproxyAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Tproxy(
+            vec![
+                NfTproxyAttribute::Unspecified,
+                NfTproxyAttribute::Family(NfProtoFamily::Ipv4),
+                NfTproxyAttribute::AddressRegister(NfRegister::Reg1),
+                NfTproxyAttribute::PortRegister(NfRegister::Reg2),
+                NfTproxyAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+    ];
+    for expression in &additional_expressions {
+        let converted = NfExpression::from(expression.clone());
+        assert_eq!(converted.data(), Some(expression));
+    }
+
     let converted_expressions: Vec<NfExpression> = expressions
         .iter()
         .cloned()

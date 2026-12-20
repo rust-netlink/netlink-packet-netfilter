@@ -24,15 +24,18 @@ use crate::{
     nflog::{NfPacketHook, NfPacketNla, NfUlogMessage, NfUlogMessageType},
     nftables::{
         NfBitwise, NfChainAttribute, NfCmp, NfConnLimitAttribute,
-        NfCounterAttribute, NfCtExpectAttribute, NfCtHelperAttribute,
-        NfCtTimeoutAttribute, NfDataAttribute, NfDeviceAttribute,
-        NfExpressionAttribute, NfGenAttribute, NfImmediate, NfInetHookNumber,
-        NfLimitAttribute, NfListAttribute, NfLookup, NfMeta, NfPayload,
-        NfQuotaAttribute, NfRuleAttribute, NfRuleCompatAttribute,
-        NfSecmarkAttribute, NfSetAttribute, NfSetDescription,
-        NfSetElementAttribute, NfSetElementList, NfSetField,
-        NfSynproxyAttribute, NfTableAttribute, NfVerdictAttribute,
-        NftablesMessage,
+        NfCounterAttribute, NfCtAttribute, NfCtExpectAttribute,
+        NfCtHelperAttribute, NfCtTimeoutAttribute, NfDataAttribute,
+        NfDeviceAttribute, NfExpressionAttribute, NfFibAttribute,
+        NfGenAttribute, NfHashAttribute, NfImmediate, NfInetHookNumber,
+        NfLimitAttribute, NfListAttribute, NfLogAttribute, NfLookup,
+        NfMasqAttribute, NfMeta, NfNatAttribute, NfNumgenAttribute, NfPayload,
+        NfQueueAttribute, NfQuotaAttribute, NfRedirectAttribute,
+        NfRejectAttribute, NfRtAttribute, NfRuleAttribute,
+        NfRuleCompatAttribute, NfSecmarkAttribute, NfSetAttribute,
+        NfSetDescription, NfSetElementAttribute, NfSetElementList, NfSetField,
+        NfSocketAttribute, NfSynproxyAttribute, NfTableAttribute,
+        NfTproxyAttribute, NfVerdictAttribute, NftablesMessage,
     },
     DefaultMessage, NfDefaultMessage, NfHeader, NfMessage, NfMessageInner,
 };
@@ -1340,6 +1343,19 @@ fn test_empty_wire_attributes_preserve_exact_length() {
     assert_wire_attribute_empty_policy::<NfLookup>();
     assert_wire_attribute_empty_policy::<NfMeta>();
     assert_wire_attribute_empty_policy::<NfPayload>();
+    assert_wire_attribute_empty_policy::<NfCtAttribute>();
+    assert_wire_attribute_empty_policy::<NfFibAttribute>();
+    assert_wire_attribute_empty_policy::<NfHashAttribute>();
+    assert_wire_attribute_empty_policy::<NfLogAttribute>();
+    assert_wire_attribute_empty_policy::<NfMasqAttribute>();
+    assert_wire_attribute_empty_policy::<NfNatAttribute>();
+    assert_wire_attribute_empty_policy::<NfNumgenAttribute>();
+    assert_wire_attribute_empty_policy::<NfQueueAttribute>();
+    assert_wire_attribute_empty_policy::<NfRedirectAttribute>();
+    assert_wire_attribute_empty_policy::<NfRejectAttribute>();
+    assert_wire_attribute_empty_policy::<NfRtAttribute>();
+    assert_wire_attribute_empty_policy::<NfSocketAttribute>();
+    assert_wire_attribute_empty_policy::<NfTproxyAttribute>();
     assert_wire_attribute_empty_policy::<NfChainAttribute>();
     assert_wire_attribute_empty_policy::<NfDeviceAttribute>();
     assert_wire_attribute_empty_policy::<NfGenAttribute>();

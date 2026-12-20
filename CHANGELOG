@@ -53,8 +53,10 @@
 - Recognize every current `NFNL_SUBSYS_*` identifier and add
   `NfConntrackMessage` variants for counter-zero, statistics, dying, and
   unconfirmed queries.
-- Add typed nftables `counter` expressions and complete decoding of
-  `NfExpressions` for the currently supported expression families.
+- Add typed nftables `ct`, `fib`, `hash`, `limit`, `log`, `masq`, `nat`,
+  `numgen`, `queue`, `quota`, `redirect`, `reject`, `rt`, `socket`,
+  `synproxy`, and `tproxy` expressions, plus typed `counter` expressions and
+  complete `NfExpressions` decoding for all currently modeled families.
 - Expose family-aware parsing on `NfChainMessage` and `NftablesMessage` so
   chain hook numbers are interpreted with the correct protocol family.
 - Enumerate remaining IP protocol and nftables compatibility protocol values

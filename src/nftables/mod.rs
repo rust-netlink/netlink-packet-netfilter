@@ -25,10 +25,16 @@ mod trace;
 pub use self::{
     attributes::{
         NfBitwise, NfBitwiseOp, NfChecksumFlags, NfChecksumType, NfCmp,
-        NfCounterAttribute, NfDataAttribute, NfExpression,
-        NfExpressionAttribute, NfExpressions, NfImmediate, NfListAttribute,
-        NfLookup, NfLookupFlags, NfMeta, NfMetaKey, NfOperator, NfPayload,
-        NfPayloadBase, NfRegister, NfVerdict, NfVerdictAttribute,
+        NfCounterAttribute, NfCtAttribute, NfCtDirection, NfCtKey,
+        NfDataAttribute, NfExpression, NfExpressionAttribute, NfExpressions,
+        NfFibAttribute, NfFibFlags, NfFibResult, NfHashAttribute, NfHashType,
+        NfImmediate, NfListAttribute, NfLogAttribute, NfLogFlags, NfLogLevel,
+        NfLookup, NfLookupFlags, NfMasqAttribute, NfMeta, NfMetaKey,
+        NfNatAttribute, NfNatFlags, NfNatType, NfNumgenAttribute, NfNumgenType,
+        NfOperator, NfPayload, NfPayloadBase, NfQueueAttribute, NfQueueFlags,
+        NfRedirectAttribute, NfRegister, NfRejectAttribute, NfRejectType,
+        NfRtAttribute, NfRtKey, NfSocketAttribute, NfSocketKey,
+        NfTproxyAttribute, NfVerdict, NfVerdictAttribute,
     },
     chain::{
         NfArpHookNumber, NfBridgeHookNumber, NfChainAttribute, NfChainFlags,

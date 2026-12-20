@@ -2,9 +2,8 @@
 
 ## API coverage
 
-- Model the remaining nftables expression families, such as `ct`, `fib`,
-  `hash`, `limit`, `log`, `nat`, `numgen`, `queue`, `quota`, `reject`, `rt`,
-  `socket`, `synproxy`, `tproxy`, `tunnel`, and `xt`.
+- Model the remaining nftables expression families, including `tunnel`, `xt`,
+  and any other kernel expression types not yet represented.
 - Model the nested tunnel stateful object data key and option attributes.
 - Add typed modules for the named but opaque nfnetlink subsystems:
   `ConntrackExpectation`, `Queue`, `Osf`, `IpSet`, `Acct`,
