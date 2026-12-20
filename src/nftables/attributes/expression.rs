@@ -75,7 +75,7 @@ pub enum NfExpressions {
 #[non_exhaustive]
 pub enum NfExpressionAttribute {
     /// Unspecified attribute (`NFTA_EXPR_UNSPEC`).
-    Unspec,
+    Unspecified,
     /// Name of the expression type.
     Name(String),
     /// Type specific data.
@@ -285,7 +285,7 @@ impl<T: AsRef<[u8]> + ?Sized + Debug> ParseableParametrized<T, Option<String>>
 impl Nla for NfExpressionAttribute {
     fn kind(&self) -> u16 {
         match self {
-            Self::Unspec => NFTA_EXPR_UNSPEC,
+            Self::Unspecified => NFTA_EXPR_UNSPEC,
             Self::Name(_) => NFTA_EXPR_NAME,
             Self::Data(_) => NFTA_EXPR_DATA | NLA_F_NESTED,
             Self::Other(attr) => attr.kind(),
@@ -294,7 +294,7 @@ impl Nla for NfExpressionAttribute {
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Unspec => {}
+            Self::Unspecified => {}
             Self::Name(string) => {
                 append_bytes(out, string.as_bytes());
                 out.push(0);
@@ -321,7 +321,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, Option<String>>
         Ok(match buf.kind_bare() {
             NFTA_EXPR_UNSPEC => {
                 validate_empty_payload(payload, "NFTA_EXPR_UNSPEC")?;
-                Self::Unspec
+                Self::Unspecified
             }
             NFTA_EXPR_NAME => Self::Name(
                 parse_string(payload).context("invalid NFTA_EXPR_NAME")?,

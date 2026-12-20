@@ -1020,7 +1020,7 @@ fn public_values_are_constructible() {
         NfVerdictAttribute::Other(other_nla.clone()),
     ];
     let _ = vec![
-        NfDataAttribute::Unspec,
+        NfDataAttribute::Unspecified,
         data.clone(),
         NfDataAttribute::Verdict(verdict_attrs.clone()),
         NfDataAttribute::Other(other_nla.clone()),
@@ -1034,7 +1034,7 @@ fn public_values_are_constructible() {
         }),
     ]);
     let set_elem_list_attrs = vec![
-        NfListAttribute::Unspec,
+        NfListAttribute::Unspecified,
         NfListAttribute::Element {
             kind: 1,
             attributes: vec![NfSetElementAttribute::Unspecified],
@@ -1046,7 +1046,7 @@ fn public_values_are_constructible() {
         NfListAttribute::Other(other_nla.clone()),
     ];
     let expr_list_attrs = vec![
-        NfListAttribute::Unspec,
+        NfListAttribute::Unspecified,
         NfListAttribute::Element {
             kind: 1,
             attributes: vec![expr_attr.clone()],
@@ -1134,7 +1134,7 @@ fn public_values_are_constructible() {
         Some(&NfExpressions::Unknown(vec![other_nla.clone()]))
     );
     let _ = vec![
-        NfExpressionAttribute::Unspec,
+        NfExpressionAttribute::Unspecified,
         expr_attr.clone(),
         NfExpressionAttribute::Data(NfExpressions::Unknown(vec![])),
         NfExpressionAttribute::Other(other_nla.clone()),
@@ -1239,7 +1239,7 @@ fn public_values_are_constructible() {
         NfSetAttribute::DataLen(4),
         NfSetAttribute::Policy(NfSetPolicy::Performance),
         NfSetAttribute::Description(vec![
-            NfSetDescription::Unspec,
+            NfSetDescription::Unspecified,
             NfSetDescription::Size(16),
             NfSetDescription::Concat(vec![
                 NfSetConcat::Element {

@@ -20,7 +20,7 @@ pub(crate) const NFTA_LIST_ELEM: u16 = 1;
 #[non_exhaustive]
 pub enum NfListAttribute<T = DefaultNla> {
     /// Unspecified attribute (`NFTA_LIST_UNSPEC`).
-    Unspec,
+    Unspecified,
     /// Element of the list.
     Element {
         /// Bare wire attribute type of the element.
@@ -40,7 +40,7 @@ pub enum NfListAttribute<T = DefaultNla> {
 impl<T: Nla> Nla for NfListAttribute<T> {
     fn kind(&self) -> u16 {
         match self {
-            Self::Unspec => NFTA_LIST_UNSPEC,
+            Self::Unspecified => NFTA_LIST_UNSPEC,
             Self::Element { kind, .. } => kind | NLA_F_NESTED,
             Self::Other(attr) => attr.kind(),
         }
@@ -48,7 +48,7 @@ impl<T: Nla> Nla for NfListAttribute<T> {
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Unspec => {}
+            Self::Unspecified => {}
             Self::Element { attributes, .. } => {
                 attributes.as_slice().emit_nested(out)?
             }
@@ -71,7 +71,7 @@ where
         match buf.kind_bare() {
             NFTA_LIST_UNSPEC => {
                 validate_empty_payload(payload, "NFTA_LIST_UNSPEC")?;
-                Ok(Self::Unspec)
+                Ok(Self::Unspecified)
             }
             kind => {
                 let error_msg = "invalid list element";
@@ -92,7 +92,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfListAttribute<NfExpressionAttribute> {
         match buf.kind_bare() {
             NFTA_LIST_UNSPEC => {
                 validate_empty_payload(payload, "NFTA_LIST_UNSPEC")?;
-                Ok(Self::Unspec)
+                Ok(Self::Unspecified)
             }
             kind => {
                 let expression = NfExpression::parse(payload)

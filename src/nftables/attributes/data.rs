@@ -23,7 +23,7 @@ const NFTA_DATA_VERDICT: u16 = 2;
 #[non_exhaustive]
 pub enum NfDataAttribute {
     /// Unspecified data (`NFTA_DATA_UNSPEC`).
-    Unspec,
+    Unspecified,
     /// Generic data.
     Value(Vec<u8>),
     /// Verdict data (`NFTA_DATA_VERDICT`).
@@ -35,7 +35,7 @@ pub enum NfDataAttribute {
 impl Nla for NfDataAttribute {
     fn kind(&self) -> u16 {
         match self {
-            Self::Unspec => NFTA_DATA_UNSPEC,
+            Self::Unspecified => NFTA_DATA_UNSPEC,
             Self::Value(_) => NFTA_DATA_VALUE,
             Self::Verdict(_) => NFTA_DATA_VERDICT | NLA_F_NESTED,
             Self::Other(attr) => attr.kind(),
@@ -44,7 +44,7 @@ impl Nla for NfDataAttribute {
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Unspec => {}
+            Self::Unspecified => {}
             Self::Value(bytes) => append_bytes(out, bytes),
             Self::Verdict(attr) => attr.as_slice().emit_nested(out)?,
             Self::Other(attr) => return attr.emit_value(out),
@@ -63,7 +63,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfDataAttribute {
         Ok(match buf.kind_bare() {
             NFTA_DATA_UNSPEC => {
                 validate_empty_payload(payload, "NFTA_DATA_UNSPEC")?;
-                Self::Unspec
+                Self::Unspecified
             }
             NFTA_DATA_VALUE => Self::Value(payload.to_vec()),
             NFTA_DATA_VERDICT => {

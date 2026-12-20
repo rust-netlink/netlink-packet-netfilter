@@ -116,7 +116,7 @@ impl Nla for NfSetConcat {
 #[non_exhaustive]
 pub enum NfSetDescription {
     /// Unspecified attribute (`NFTA_SET_DESC_UNSPEC`).
-    Unspec,
+    Unspecified,
     /// Number of elements in the set
     Size(u32),
     /// Concatenation description (`NFTA_SET_DESC_CONCAT`).
@@ -128,7 +128,7 @@ pub enum NfSetDescription {
 impl Nla for NfSetDescription {
     fn kind(&self) -> u16 {
         match self {
-            Self::Unspec => NFTA_SET_DESC_UNSPEC,
+            Self::Unspecified => NFTA_SET_DESC_UNSPEC,
             Self::Size(_) => NFTA_SET_DESC_SIZE,
             Self::Concat(_) => NFTA_SET_DESC_CONCAT,
             Self::Other(attr) => attr.kind(),
@@ -137,7 +137,7 @@ impl Nla for NfSetDescription {
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Unspec => {}
+            Self::Unspecified => {}
             Self::Size(value) => append_u32_be(out, *value),
             Self::Concat(concat) => concat.as_slice().emit_nested(out)?,
             Self::Other(attr) => return attr.emit_value(out),
@@ -152,7 +152,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfSetDescription {
         Ok(match buf.kind_bare() {
             NFTA_SET_DESC_UNSPEC => {
                 validate_empty_payload(payload, "NFTA_SET_DESC_UNSPEC")?;
-                Self::Unspec
+                Self::Unspecified
             }
             NFTA_SET_DESC_SIZE => Self::Size(
                 parse_u32_be(payload).context("invalid NFTA_SET_DESC_SIZE")?,
