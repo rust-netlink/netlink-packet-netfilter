@@ -29,6 +29,7 @@ use crate::{
         NfConntrackTimeoutAttribute, NfConntrackTimeoutMessage,
     },
     control::NfControlMessage,
+    hook::{NfHookChainInfoAttribute, NfHookMessage, NfHookMessageAttribute},
     message::{NfProtoFamily, NfSubsystem},
     nflog::{NfPacketHook, NfPacketNla, NfUlogMessage, NfUlogMessageType},
     nft_compat::{NfNftCompatAttribute, NfNftCompatMessage},
@@ -1160,6 +1161,13 @@ fn test_unknown_subsystem_messages_preserve_raw_payload() {
             )),
         ),
         (
+            0x0cfe,
+            NfMessageInner::Hook(NfHookMessage::Other(NfDefaultMessage::new(
+                0xfe,
+                payload.clone(),
+            ))),
+        ),
+        (
             0x08fe,
             NfMessageInner::ConntrackTimeout(NfConntrackTimeoutMessage::Other(
                 NfDefaultMessage::new(0xfe, payload.clone()),
@@ -1204,7 +1212,6 @@ fn test_unimplemented_subsystem_messages_preserve_raw_payload() {
         (NfSubsystem::Queue, 3),
         (NfSubsystem::Osf, 5),
         (NfSubsystem::IpSet, 6),
-        (NfSubsystem::Hook, 12),
     ];
     for (subsystem, id) in subsystems {
         let message_type = (id << 8) | 0xfe;
@@ -1352,6 +1359,8 @@ fn test_empty_wire_attributes_preserve_exact_length() {
     assert_wire_attribute_empty_policy::<NfNftCompatAttribute>();
     assert_wire_attribute_empty_policy::<NfConntrackTimeoutAttribute>();
     assert_wire_attribute_empty_policy::<NfConntrackHelperAttribute>();
+    assert_wire_attribute_empty_policy::<NfHookMessageAttribute>();
+    assert_wire_attribute_empty_policy::<NfHookChainInfoAttribute>();
     assert_wire_attribute_empty_policy::<NfCtHelperTupleAttribute>();
     assert_wire_attribute_empty_policy::<NfCtHelperPolicyAttribute>();
     assert_wire_attribute_empty_policy::<NfCtHelperPolicySetAttribute>();

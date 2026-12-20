@@ -19,6 +19,8 @@ use crate::conntrack_helper::NfConntrackHelperMessage;
 use crate::conntrack_timeout::NfConntrackTimeoutMessage;
 #[cfg(feature = "control")]
 use crate::control::NfControlMessage;
+#[cfg(feature = "hook")]
+use crate::hook::NfHookMessage;
 #[cfg(feature = "nflog")]
 use crate::nflog::NfUlogMessage;
 #[cfg(feature = "nft-compat")]
@@ -274,6 +276,9 @@ pub enum NfMessageInner {
     /// nfnetlink control message.
     #[cfg(feature = "control")]
     Control(NfControlMessage),
+    /// Netfilter hook message.
+    #[cfg(feature = "hook")]
+    Hook(NfHookMessage),
     /// NFLOG message.
     #[cfg(feature = "nflog")]
     Ulog(NfUlogMessage),
@@ -305,6 +310,13 @@ pub enum NfMessageInner {
 impl From<NfAcctMessage> for NfMessageInner {
     fn from(message: NfAcctMessage) -> Self {
         Self::Acct(message)
+    }
+}
+
+#[cfg(feature = "hook")]
+impl From<NfHookMessage> for NfMessageInner {
+    fn from(message: NfHookMessage) -> Self {
+        Self::Hook(message)
     }
 }
 
@@ -364,6 +376,8 @@ impl Emitable for NfMessageInner {
             NfMessageInner::Acct(message) => message.emit_nested(out)?,
             #[cfg(feature = "control")]
             NfMessageInner::Control(message) => message.emit_nested(out)?,
+            #[cfg(feature = "hook")]
+            NfMessageInner::Hook(message) => message.emit_nested(out)?,
             #[cfg(feature = "nflog")]
             NfMessageInner::Ulog(message) => message.emit_nested(out)?,
             #[cfg(feature = "conntrack-helper")]
@@ -417,6 +431,8 @@ impl NfMessage {
             NfMessageInner::Acct(_) => NfSubsystem::Acct,
             #[cfg(feature = "control")]
             NfMessageInner::Control(_) => NfSubsystem::Control,
+            #[cfg(feature = "hook")]
+            NfMessageInner::Hook(_) => NfSubsystem::Hook,
             #[cfg(feature = "nflog")]
             NfMessageInner::Ulog(_) => NfSubsystem::Ulog,
             #[cfg(feature = "conntrack-helper")]
@@ -450,6 +466,8 @@ impl NfMessage {
             NfMessageInner::Acct(message) => message.message_type().into(),
             #[cfg(feature = "control")]
             NfMessageInner::Control(message) => message.message_type().into(),
+            #[cfg(feature = "hook")]
+            NfMessageInner::Hook(message) => message.message_type().into(),
             #[cfg(feature = "nflog")]
             NfMessageInner::Ulog(message) => message.message_type().into(),
             #[cfg(feature = "conntrack-helper")]
@@ -499,6 +517,14 @@ impl ParseableParametrized<[u8], u16> for NfMessage {
                 )
                 .context("failed to parse nfnetlink control message payload")?,
             ),
+            #[cfg(feature = "hook")]
+            NfSubsystem::Hook => NfMessageInner::Hook(
+                NfHookMessage::parse_with_param(
+                    &buf[NETFILTER_HEADER_LEN..],
+                    message_type,
+                )
+                .context("failed to parse netfilter hook payload")?,
+            ),
             #[cfg(feature = "nflog")]
             NfSubsystem::Ulog => NfMessageInner::Ulog(
                 NfUlogMessage::parse_with_family(
@@ -515,6 +541,14 @@ impl ParseableParametrized<[u8], u16> for NfMessage {
                     message_type,
                 )
                 .context("failed to parse conntrack payload")?,
+            ),
+            #[cfg(feature = "conntrack-helper")]
+            NfSubsystem::ConntrackHelper => NfMessageInner::ConntrackHelper(
+                NfConntrackHelperMessage::parse_with_param(
+                    &buf[NETFILTER_HEADER_LEN..],
+                    message_type,
+                )
+                .context("failed to parse conntrack helper payload")?,
             ),
             #[cfg(feature = "conntrack-timeout")]
             NfSubsystem::ConntrackTimeout => NfMessageInner::ConntrackTimeout(

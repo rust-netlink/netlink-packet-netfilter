@@ -3,7 +3,7 @@
 ## API coverage
 
 - Add typed modules for the named but opaque nfnetlink subsystems:
-  `ConntrackExpectation`, `Queue`, `Osf`, `IpSet`, and `Hook`.
+  `ConntrackExpectation`, `Queue`, `Osf`, and `IpSet`.
 - Decide whether to expand the abbreviated
   `NfConntrackMessage::GetCtrZero` name before API stabilization.
 

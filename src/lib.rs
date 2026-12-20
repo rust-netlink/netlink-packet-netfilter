@@ -38,6 +38,7 @@
 //! - `conntrack`: connection tracking messages.
 //! - `conntrack-helper`: connection tracking helper messages.
 //! - `conntrack-timeout`: connection tracking timeout policy messages.
+//! - `hook`: netfilter hook inspection messages.
 //! - `nflog`: NFLOG configuration and packet messages.
 //! - `nftables`: nftables messages.
 //! - `nft-compat`: nftables compatibility requests.
@@ -76,9 +77,9 @@
 //! - `NftCompat` (11), and `Hook` (12)
 //!
 //! `Acct`, `Control`, `Conntrack`, `ConntrackHelper`, `ConntrackTimeout`,
-//! `NftCompat`, `Ulog`, and `Nftables` have typed message modules. The other
-//! five subsystem IDs are named for dispatch, while their payloads remain
-//! opaque. [`NfSubsystem::Other`] preserves IDs unknown to this crate.
+//! `Hook`, `NftCompat`, `Ulog`, and `Nftables` have typed message modules. The
+//! other four subsystem IDs are named for dispatch, while their payloads
+//! remain opaque. [`NfSubsystem::Other`] preserves IDs unknown to this crate.
 //!
 //! # Unknown messages and attributes
 //!
@@ -187,6 +188,8 @@ pub mod conntrack_helper;
 pub mod conntrack_timeout;
 #[cfg(feature = "control")]
 pub mod control;
+#[cfg(feature = "hook")]
+pub mod hook;
 #[cfg(feature = "nflog")]
 pub mod nflog;
 #[cfg(feature = "nft-compat")]

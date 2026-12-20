@@ -41,6 +41,10 @@ use netlink_packet_netfilter::{
         NfConntrackTimeoutMessageType,
     },
     control::{NfBatchAttribute, NfControlMessage, NfControlMessageType},
+    hook::{
+        NfHookChainInfoAttribute, NfHookChainType, NfHookMessage,
+        NfHookMessageAttribute, NfHookMessageType,
+    },
     nflog::{
         config_request, NfArpHwType, NfConfigCmd, NfConfigFlags, NfConfigMode,
         NfConfigNla, NfConntrackInfo, NfCopyMode, NfHwAddr, NfPacketHdr,
@@ -1166,6 +1170,27 @@ fn public_values_are_constructible() {
     ];
 
     let _ = vec![
+        NfHookMessageAttribute::Unspecified,
+        NfHookMessageAttribute::HookNumber(1),
+        NfHookMessageAttribute::Priority(-100),
+        NfHookMessageAttribute::Device("eth0".to_string()),
+        NfHookMessageAttribute::FunctionName("hook_fn".to_string()),
+        NfHookMessageAttribute::ModuleName("nf_tables".to_string()),
+        NfHookMessageAttribute::ChainInfo(
+            vec![
+                NfHookChainInfoAttribute::Unspecified,
+                NfHookChainInfoAttribute::ChainType(NfHookChainType::Nftables),
+                NfHookChainInfoAttribute::Description(
+                    vec![DefaultNla::new(1, b"filter\0".to_vec())].into(),
+                ),
+                NfHookChainInfoAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfHookMessageAttribute::Other(other_nla.clone()),
+    ];
+
+    let _ = vec![
         NfConntrackHelperAttribute::Unspecified,
         NfConntrackHelperAttribute::Name("ftp".to_string()),
         NfConntrackHelperAttribute::Tuple(
@@ -2205,6 +2230,25 @@ fn message_variants_encode_expected_type() {
         let nf = NfMessage::new(nf_header(), message);
         assert_eq!(nf.message_type(), raw);
         assert_eq!(nf.subsystem(), NfSubsystem::Acct);
+    }
+
+    let hook_msgs = [
+        (
+            NfHookMessage::Get(vec![].into()),
+            0x0c00u16,
+            NfHookMessageType::Get,
+        ),
+        (
+            NfHookMessage::Other(NfDefaultMessage::new(0xfe, vec![])),
+            0x0cfe,
+            NfHookMessageType::Other(0xfe),
+        ),
+    ];
+    for (message, raw, expected_type) in hook_msgs {
+        assert_eq!(message.message_type(), expected_type);
+        let nf = NfMessage::new(nf_header(), message);
+        assert_eq!(nf.message_type(), raw);
+        assert_eq!(nf.subsystem(), NfSubsystem::Hook);
     }
 
     let conntrack_helper_msgs = [
