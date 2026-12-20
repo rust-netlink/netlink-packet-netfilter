@@ -9,6 +9,7 @@ use netlink_packet_core::{
 };
 
 use crate::{
+    acct::{NfAcctAttribute, NfAcctFilterAttribute, NfAcctMessage},
     conntrack::{
         NfConntrackAttribute, NfConntrackCounterAttribute,
         NfConntrackFilterAttribute, NfConntrackFilterFlags,
@@ -1122,33 +1123,39 @@ fn test_unknown_subsystem_messages_preserve_raw_payload() {
     let mut raw = vec![0x02, 0x00, 0x00, 0x00];
     raw.extend_from_slice(&payload);
 
-    let cases = vec![
-        (
-            0x01fe,
-            NfMessageInner::Conntrack(NfConntrackMessage::Other(
-                NfDefaultMessage::new(0xfe, payload.clone()),
-            )),
-        ),
-        (
-            0x04fe,
-            NfMessageInner::Ulog(NfUlogMessage::Other(NfDefaultMessage::new(
-                0xfe,
-                payload.clone(),
-            ))),
-        ),
-        (
-            0x0afe,
-            NfMessageInner::Nftables(NftablesMessage::Other(
-                NfDefaultMessage::new(0xfe, payload.clone()),
-            )),
-        ),
-        (
-            0x00fe,
-            NfMessageInner::Control(NfControlMessage::Other(
-                NfDefaultMessage::new(0xfe, payload.clone()),
-            )),
-        ),
-    ];
+    let cases =
+        vec![
+            (
+                0x07fe,
+                NfMessageInner::Acct(NfAcctMessage::Other(
+                    NfDefaultMessage::new(0xfe, payload.clone()),
+                )),
+            ),
+            (
+                0x01fe,
+                NfMessageInner::Conntrack(NfConntrackMessage::Other(
+                    NfDefaultMessage::new(0xfe, payload.clone()),
+                )),
+            ),
+            (
+                0x04fe,
+                NfMessageInner::Ulog(NfUlogMessage::Other(
+                    NfDefaultMessage::new(0xfe, payload.clone()),
+                )),
+            ),
+            (
+                0x0afe,
+                NfMessageInner::Nftables(NftablesMessage::Other(
+                    NfDefaultMessage::new(0xfe, payload.clone()),
+                )),
+            ),
+            (
+                0x00fe,
+                NfMessageInner::Control(NfControlMessage::Other(
+                    NfDefaultMessage::new(0xfe, payload.clone()),
+                )),
+            ),
+        ];
 
     for (message_type, inner) in cases {
         let expected =
@@ -1169,7 +1176,6 @@ fn test_unimplemented_subsystem_messages_preserve_raw_payload() {
         (NfSubsystem::Queue, 3),
         (NfSubsystem::Osf, 5),
         (NfSubsystem::IpSet, 6),
-        (NfSubsystem::Acct, 7),
         (NfSubsystem::ConntrackTimeout, 8),
         (NfSubsystem::ConntrackHelper, 9),
         (NfSubsystem::NftCompat, 11),
@@ -1316,6 +1322,8 @@ fn test_unknown_message_preserves_nla_padding() {
 fn test_empty_wire_attributes_preserve_exact_length() {
     type ExpressionList = NfListAttribute<NfExpressionAttribute>;
 
+    assert_wire_attribute_empty_policy::<NfAcctAttribute>();
+    assert_wire_attribute_empty_policy::<NfAcctFilterAttribute>();
     assert_wire_attribute_empty_policy::<NfConntrackAttribute>();
     assert_wire_attribute_empty_policy::<NfIpTuple>();
     assert_wire_attribute_empty_policy::<NfTuple>();

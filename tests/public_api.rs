@@ -14,6 +14,10 @@ use netlink_packet_core::{
     NLM_F_ACK, NLM_F_REQUEST,
 };
 use netlink_packet_netfilter::{
+    acct::{
+        NfAcctAttribute, NfAcctFilterAttribute, NfAcctFlags, NfAcctMessage,
+        NfAcctMessageType,
+    },
     conntrack::{
         NfConntrackAttribute, NfConntrackCounterAttribute,
         NfConntrackFilterAttribute, NfConntrackFilterFlags,
@@ -1147,6 +1151,28 @@ fn public_values_are_constructible() {
         NfListAttribute::Other(other_nla.clone()),
     ];
 
+    let _ = vec![
+        NfAcctAttribute::Unspecified,
+        NfAcctAttribute::Name("quota".to_string()),
+        NfAcctAttribute::Packets(10),
+        NfAcctAttribute::Bytes(1024),
+        NfAcctAttribute::Use(1),
+        NfAcctAttribute::Flags(
+            NfAcctFlags::QuotaBytes | NfAcctFlags::OverQuota,
+        ),
+        NfAcctAttribute::Quota(2048),
+        NfAcctAttribute::Filter(
+            vec![
+                NfAcctFilterAttribute::Unspecified,
+                NfAcctFilterAttribute::Mask(NfAcctFlags::QuotaBytes.bits()),
+                NfAcctFilterAttribute::Value(NfAcctFlags::OverQuota.bits()),
+                NfAcctFilterAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfAcctAttribute::Other(other_nla.clone()),
+    ];
+
     let expressions = vec![
         NfExpressions::Bitwise(
             vec![
@@ -2071,6 +2097,45 @@ fn public_values_are_constructible() {
 
 #[test]
 fn message_variants_encode_expected_type() {
+    let acct_msgs = [
+        (
+            NfAcctMessage::New(vec![].into()),
+            0x0700u16,
+            NfAcctMessageType::New,
+        ),
+        (
+            NfAcctMessage::Get(vec![].into()),
+            0x0701,
+            NfAcctMessageType::Get,
+        ),
+        (
+            NfAcctMessage::GetCounterZero(vec![].into()),
+            0x0702,
+            NfAcctMessageType::GetCounterZero,
+        ),
+        (
+            NfAcctMessage::Delete(vec![].into()),
+            0x0703,
+            NfAcctMessageType::Delete,
+        ),
+        (
+            NfAcctMessage::OverQuota(vec![].into()),
+            0x0704,
+            NfAcctMessageType::OverQuota,
+        ),
+        (
+            NfAcctMessage::Other(NfDefaultMessage::new(0xfe, vec![])),
+            0x07fe,
+            NfAcctMessageType::Other(0xfe),
+        ),
+    ];
+    for (message, raw, expected_type) in acct_msgs {
+        assert_eq!(message.message_type(), expected_type);
+        let nf = NfMessage::new(nf_header(), message);
+        assert_eq!(nf.message_type(), raw);
+        assert_eq!(nf.subsystem(), NfSubsystem::Acct);
+    }
+
     let control_msgs = [
         (
             NfControlMessage::BatchBegin(vec![].into()),

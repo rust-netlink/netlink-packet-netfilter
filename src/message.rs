@@ -9,6 +9,8 @@ use netlink_packet_core::{
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
+#[cfg(feature = "acct")]
+use crate::acct::NfAcctMessage;
 #[cfg(feature = "conntrack")]
 use crate::conntrack::NfConntrackMessage;
 #[cfg(feature = "control")]
@@ -260,6 +262,9 @@ impl From<NfSubsystem> for u8 {
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum NfMessageInner {
+    /// Netfilter accounting message.
+    #[cfg(feature = "acct")]
+    Acct(NfAcctMessage),
     /// nfnetlink control message.
     #[cfg(feature = "control")]
     Control(NfControlMessage),
@@ -279,6 +284,13 @@ pub enum NfMessageInner {
     /// raw bytes after the netfilter header. This includes known subsystem IDs
     /// that do not yet have a typed module and IDs unknown to this crate.
     Other(DefaultMessage),
+}
+
+#[cfg(feature = "acct")]
+impl From<NfAcctMessage> for NfMessageInner {
+    fn from(message: NfAcctMessage) -> Self {
+        Self::Acct(message)
+    }
 }
 
 #[cfg(feature = "nflog")]
@@ -312,6 +324,8 @@ impl From<NfControlMessage> for NfMessageInner {
 impl Emitable for NfMessageInner {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
+            #[cfg(feature = "acct")]
+            NfMessageInner::Acct(message) => message.emit_nested(out)?,
             #[cfg(feature = "control")]
             NfMessageInner::Control(message) => message.emit_nested(out)?,
             #[cfg(feature = "nflog")]
@@ -353,6 +367,8 @@ impl NfMessage {
     /// opaque message type.
     pub fn subsystem(&self) -> NfSubsystem {
         match &self.inner {
+            #[cfg(feature = "acct")]
+            NfMessageInner::Acct(_) => NfSubsystem::Acct,
             #[cfg(feature = "control")]
             NfMessageInner::Control(_) => NfSubsystem::Control,
             #[cfg(feature = "nflog")]
@@ -376,6 +392,8 @@ impl NfMessage {
 
     fn inner_message_type(&self) -> u8 {
         match &self.inner {
+            #[cfg(feature = "acct")]
+            NfMessageInner::Acct(message) => message.message_type().into(),
             #[cfg(feature = "control")]
             NfMessageInner::Control(message) => message.message_type().into(),
             #[cfg(feature = "nflog")]
@@ -401,6 +419,14 @@ impl ParseableParametrized<[u8], u16> for NfMessage {
         let message_type = raw_message_type as u8;
         let _ = message_type;
         let inner = match NfSubsystem::from(subsys) {
+            #[cfg(feature = "acct")]
+            NfSubsystem::Acct => NfMessageInner::Acct(
+                NfAcctMessage::parse_with_param(
+                    &buf[NETFILTER_HEADER_LEN..],
+                    message_type,
+                )
+                .context("failed to parse netfilter accounting payload")?,
+            ),
             #[cfg(feature = "control")]
             NfSubsystem::Control => NfMessageInner::Control(
                 NfControlMessage::parse_with_param(

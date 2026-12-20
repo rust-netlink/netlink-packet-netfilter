@@ -12,6 +12,8 @@
 //!
 //! # Module layout
 //!
+//! - `acct`: netfilter accounting subsystem (`NFNL_SUBSYS_ACCT`) messages and
+//!   attributes.
 //! - `conntrack`: connection tracking subsystem (`NFNL_SUBSYS_CTNETLINK`)
 //!   messages and attributes.
 //! - `nflog`: NFLOG packet logging subsystem (`NFNL_SUBSYS_ULOG`) configuration
@@ -26,6 +28,7 @@
 //! Every typed subsystem has a Cargo feature of the same name. All of them are
 //! enabled by default through the `all` feature:
 //!
+//! - `acct`: netfilter accounting messages.
 //! - `control`: nfnetlink control and batch framing messages.
 //! - `conntrack`: connection tracking messages.
 //! - `nflog`: NFLOG configuration and packet messages.
@@ -64,9 +67,10 @@
 //! - `ConntrackTimeout` (8), `ConntrackHelper` (9), `Nftables` (10)
 //! - `NftCompat` (11), and `Hook` (12)
 //!
-//! `Control`, `Conntrack`, `Ulog`, and `Nftables` have typed message modules.
-//! The other nine subsystem IDs are named for dispatch, while their payloads
-//! remain opaque. [`NfSubsystem::Other`] preserves IDs unknown to this crate.
+//! `Acct`, `Control`, `Conntrack`, `Ulog`, and `Nftables` have typed message
+//! modules. The other eight subsystem IDs are named for dispatch, while their
+//! payloads remain opaque. [`NfSubsystem::Other`] preserves IDs unknown to this
+//! crate.
 //!
 //! # Unknown messages and attributes
 //!
@@ -165,6 +169,8 @@ mod typed_nla;
 #[cfg(all(test, feature = "all", not(target_endian = "big")))]
 mod tests;
 
+#[cfg(feature = "acct")]
+pub mod acct;
 #[cfg(feature = "conntrack")]
 pub mod conntrack;
 #[cfg(feature = "control")]
