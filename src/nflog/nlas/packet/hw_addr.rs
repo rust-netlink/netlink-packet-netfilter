@@ -5,12 +5,13 @@ use netlink_packet_core::EmitWriter;
 use std::mem::size_of;
 
 use netlink_packet_core::{append_bytes, EncodeError};
-use netlink_packet_core::{DecodeError, Nla};
+use netlink_packet_core::{DecodeError, DecodeErrorKind, Nla};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 use crate::nlas::validate_fixed_payload_len;
 
 const NFULA_HWADDR: u16 = libc::NFULA_HWADDR as u16;
+const MAX_HW_ADDR_LEN: usize = 8;
 
 #[derive(
     Debug,
@@ -38,17 +39,24 @@ pub struct NfHwAddr {
 }
 
 impl NfHwAddr {
-    /// Create a hardware address from up to eight bytes.
-    ///
-    /// Longer slices are truncated to the eight-byte wire capacity.
-    pub fn new(address: &[u8]) -> Self {
-        let mut hw_addr = [0; 8];
-        let len = address.len().min(hw_addr.len());
+    /// Create a hardware address from zero to eight bytes.
+    pub fn new(address: &[u8]) -> Result<Self, DecodeError> {
+        if address.len() > MAX_HW_ADDR_LEN {
+            return Err(DecodeError::new(
+                DecodeErrorKind::InvalidLength,
+                format!(
+                    "hardware address is {} bytes; maximum is {MAX_HW_ADDR_LEN}",
+                    address.len()
+                ),
+            ));
+        }
+        let mut hw_addr = [0; MAX_HW_ADDR_LEN];
+        let len = address.len();
         hw_addr[..len].copy_from_slice(&address[..len]);
-        Self {
+        Ok(Self {
             len: len as u16,
             address: hw_addr,
-        }
+        })
     }
 
     /// Return the encoded hardware address length.
@@ -109,7 +117,8 @@ mod tests {
 
     #[test]
     fn constructor_and_accessors_round_trip() {
-        let address = NfHwAddr::new(&[0x02, 0xaa, 0xbb, 0xcc, 0xdd, 0xee]);
+        let address =
+            NfHwAddr::new(&[0x02, 0xaa, 0xbb, 0xcc, 0xdd, 0xee]).unwrap();
         let mut buffer = Vec::new();
 
         address
@@ -123,11 +132,9 @@ mod tests {
     }
 
     #[test]
-    fn constructor_truncates_to_wire_capacity() {
-        let address = NfHwAddr::new(&[0xff; 12]);
-
-        assert_eq!(address.len(), 8);
-        assert_eq!(address.address(), &[0xff; 8]);
+    fn constructor_rejects_oversized_addresses() {
+        let error = NfHwAddr::new(&[0xff; 9]).unwrap_err();
+        assert!(error.is_invalid_length());
     }
 
     #[test]
