@@ -87,7 +87,7 @@ where
 fn test_message_type_and_subsystem() {
     let message = NfMessage::new(
         NfHeader::new(NfProtoFamily::Unspec, 0, 0),
-        NfConntrackMessage::Get(vec![]),
+        NfConntrackMessage::Get(vec![].into()),
     );
     let expected_type = ((u8::from(NfSubsystem::Conntrack) as u16) << 8)
         | (u8::from(NfConntrackMessageType::Get) as u16);
@@ -104,7 +104,7 @@ fn test_dump_conntrack() {
 
     let expected: NfMessage = NfMessage::new(
         NfHeader::new(NfProtoFamily::Unspec, 0, 0),
-        NfConntrackMessage::Get(vec![]),
+        NfConntrackMessage::Get(vec![].into()),
     );
 
     let mut buffer = Vec::new();
@@ -309,28 +309,32 @@ fn test_get_conntrack_tcp_ipv4() {
     let src_port = NfProtoTuple::SourcePort(39600);
     let dst_port = NfProtoTuple::DestinationPort(443);
 
-    let ip_tuple = NfTuple::Ip(vec![src_addr, dst_addr]);
-    let proto_tuple = NfTuple::Proto(vec![proto_num, src_port, dst_port]);
+    let ip_tuple = NfTuple::Ip(vec![src_addr, dst_addr].into());
+    let proto_tuple =
+        NfTuple::Proto(vec![proto_num, src_port, dst_port].into());
 
-    let proto_info = NfProtoInfo::Tcp(vec![
-        NfProtoInfoTcp::OriginalFlags(NfTcpFlags::new(
-            NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
-            NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
-        )),
-        NfProtoInfoTcp::ReplyFlags(NfTcpFlags::new(
-            NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
-            NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
-        )),
-    ]);
+    let proto_info = NfProtoInfo::Tcp(
+        vec![
+            NfProtoInfoTcp::OriginalFlags(NfTcpFlags::new(
+                NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
+                NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
+            )),
+            NfProtoInfoTcp::ReplyFlags(NfTcpFlags::new(
+                NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
+                NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
+            )),
+        ]
+        .into(),
+    );
 
     let attributes = vec![
-        NfConntrackAttribute::TupleOrig(vec![ip_tuple, proto_tuple]),
-        NfConntrackAttribute::ProtoInfo(vec![proto_info]),
+        NfConntrackAttribute::TupleOrig(vec![ip_tuple, proto_tuple].into()),
+        NfConntrackAttribute::ProtoInfo(vec![proto_info].into()),
     ];
 
     let expected: NfMessage = NfMessage::new(
         NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
-        NfConntrackMessage::Get(attributes),
+        NfConntrackMessage::Get(attributes.into()),
     );
 
     let mut buffer = Vec::new();
@@ -374,15 +378,17 @@ fn test_get_conntrack_udp_ipv6() {
     let src_port = NfProtoTuple::SourcePort(58456);
     let dst_port = NfProtoTuple::DestinationPort(443);
 
-    let ip_tuple = NfTuple::Ip(vec![src_addr, dst_addr]);
-    let proto_tuple = NfTuple::Proto(vec![proto_num, src_port, dst_port]);
+    let ip_tuple = NfTuple::Ip(vec![src_addr, dst_addr].into());
+    let proto_tuple =
+        NfTuple::Proto(vec![proto_num, src_port, dst_port].into());
 
-    let attributes =
-        vec![NfConntrackAttribute::TupleOrig(vec![ip_tuple, proto_tuple])];
+    let attributes = vec![NfConntrackAttribute::TupleOrig(
+        vec![ip_tuple, proto_tuple].into(),
+    )];
 
     let expected: NfMessage = NfMessage::new(
         NfHeader::new(NfProtoFamily::Ipv6, 0, 0),
-        NfConntrackMessage::Get(attributes),
+        NfConntrackMessage::Get(attributes.into()),
     );
 
     let mut buffer = Vec::new();
@@ -436,9 +442,10 @@ fn test_delete_conntrack_tcp_ipv4() {
     let orig_src_port = NfProtoTuple::SourcePort(39640);
     let orig_dst_port = NfProtoTuple::DestinationPort(443);
 
-    let orig_ip_tuple = NfTuple::Ip(vec![orig_src_addr, orig_dst_addr]);
-    let orig_proto_tuple =
-        NfTuple::Proto(vec![orig_proto_num, orig_src_port, orig_dst_port]);
+    let orig_ip_tuple = NfTuple::Ip(vec![orig_src_addr, orig_dst_addr].into());
+    let orig_proto_tuple = NfTuple::Proto(
+        vec![orig_proto_num, orig_src_port, orig_dst_port].into(),
+    );
 
     let reply_src_addr =
         NfIpTuple::SourceAddress(IpAddr::V4("140.82.113.26".parse().unwrap()));
@@ -450,9 +457,11 @@ fn test_delete_conntrack_tcp_ipv4() {
     let reply_src_port = NfProtoTuple::SourcePort(443);
     let reply_dst_port = NfProtoTuple::DestinationPort(39640);
 
-    let reply_ip_tuple = NfTuple::Ip(vec![reply_src_addr, reply_dst_addr]);
-    let reply_proto_tuple =
-        NfTuple::Proto(vec![reply_proto_num, reply_src_port, reply_dst_port]);
+    let reply_ip_tuple =
+        NfTuple::Ip(vec![reply_src_addr, reply_dst_addr].into());
+    let reply_proto_tuple = NfTuple::Proto(
+        vec![reply_proto_num, reply_src_port, reply_dst_port].into(),
+    );
 
     let status = NfStatus::DstNatDone
         | NfStatus::SrcNatDone
@@ -463,39 +472,43 @@ fn test_delete_conntrack_tcp_ipv4() {
     let timeout = 431991;
     let mark = 0;
 
-    let proto_info = vec![NfProtoInfo::Tcp(vec![
-        NfProtoInfoTcp::State(NfTcpState::Established),
-        NfProtoInfoTcp::OriginalFlags(NfTcpFlags::new(
-            NfTcpFlag::WindowScale
-                | NfTcpFlag::SackPermitted
-                | NfTcpFlag::MaxackSet,
-            NfTcpFlag::empty(),
-        )),
-        NfProtoInfoTcp::ReplyFlags(NfTcpFlags::new(
-            NfTcpFlag::WindowScale
-                | NfTcpFlag::SackPermitted
-                | NfTcpFlag::MaxackSet,
-            NfTcpFlag::empty(),
-        )),
-        NfProtoInfoTcp::OriginalWindowScale(10),
-        NfProtoInfoTcp::ReplyWindowScale(10),
-    ])];
+    let proto_info = vec![NfProtoInfo::Tcp(
+        vec![
+            NfProtoInfoTcp::State(NfTcpState::Established),
+            NfProtoInfoTcp::OriginalFlags(NfTcpFlags::new(
+                NfTcpFlag::WindowScale
+                    | NfTcpFlag::SackPermitted
+                    | NfTcpFlag::MaxackSet,
+                NfTcpFlag::empty(),
+            )),
+            NfProtoInfoTcp::ReplyFlags(NfTcpFlags::new(
+                NfTcpFlag::WindowScale
+                    | NfTcpFlag::SackPermitted
+                    | NfTcpFlag::MaxackSet,
+                NfTcpFlag::empty(),
+            )),
+            NfProtoInfoTcp::OriginalWindowScale(10),
+            NfProtoInfoTcp::ReplyWindowScale(10),
+        ]
+        .into(),
+    )];
 
     let attributes = vec![
-        NfConntrackAttribute::TupleOrig(vec![orig_ip_tuple, orig_proto_tuple]),
-        NfConntrackAttribute::TupleReply(vec![
-            reply_ip_tuple,
-            reply_proto_tuple,
-        ]),
+        NfConntrackAttribute::TupleOrig(
+            vec![orig_ip_tuple, orig_proto_tuple].into(),
+        ),
+        NfConntrackAttribute::TupleReply(
+            vec![reply_ip_tuple, reply_proto_tuple].into(),
+        ),
         NfConntrackAttribute::Status(status),
         NfConntrackAttribute::Timeout(timeout),
         NfConntrackAttribute::Mark(mark),
-        NfConntrackAttribute::ProtoInfo(proto_info),
+        NfConntrackAttribute::ProtoInfo(proto_info.into()),
     ];
 
     let expected: NfMessage = NfMessage::new(
         NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
-        NfConntrackMessage::Delete(attributes),
+        NfConntrackMessage::Delete(attributes.into()),
     );
 
     let mut buffer = Vec::new();
@@ -549,9 +562,10 @@ fn test_delete_conntrack_udp_ipv6() {
     let orig_src_port = NfProtoTuple::SourcePort(36289);
     let orig_dst_port = NfProtoTuple::DestinationPort(443);
 
-    let orig_ip_tuple = NfTuple::Ip(vec![orig_src_addr, orig_dst_addr]);
-    let orig_proto_tuple =
-        NfTuple::Proto(vec![orig_proto_num, orig_src_port, orig_dst_port]);
+    let orig_ip_tuple = NfTuple::Ip(vec![orig_src_addr, orig_dst_addr].into());
+    let orig_proto_tuple = NfTuple::Proto(
+        vec![orig_proto_num, orig_src_port, orig_dst_port].into(),
+    );
 
     let reply_src_addr = NfIpTuple::SourceAddress(IpAddr::V6(
         "2404:6800:4007:839::200a".parse().unwrap(),
@@ -564,9 +578,11 @@ fn test_delete_conntrack_udp_ipv6() {
     let reply_src_port = NfProtoTuple::SourcePort(443);
     let reply_dst_port = NfProtoTuple::DestinationPort(36289);
 
-    let reply_ip_tuple = NfTuple::Ip(vec![reply_src_addr, reply_dst_addr]);
-    let reply_proto_tuple =
-        NfTuple::Proto(vec![reply_proto_num, reply_src_port, reply_dst_port]);
+    let reply_ip_tuple =
+        NfTuple::Ip(vec![reply_src_addr, reply_dst_addr].into());
+    let reply_proto_tuple = NfTuple::Proto(
+        vec![reply_proto_num, reply_src_port, reply_dst_port].into(),
+    );
 
     let status = NfStatus::DstNatDone
         | NfStatus::SrcNatDone
@@ -578,11 +594,12 @@ fn test_delete_conntrack_udp_ipv6() {
     let mark = 0;
 
     let attributes = vec![
-        NfConntrackAttribute::TupleOrig(vec![orig_ip_tuple, orig_proto_tuple]),
-        NfConntrackAttribute::TupleReply(vec![
-            reply_ip_tuple,
-            reply_proto_tuple,
-        ]),
+        NfConntrackAttribute::TupleOrig(
+            vec![orig_ip_tuple, orig_proto_tuple].into(),
+        ),
+        NfConntrackAttribute::TupleReply(
+            vec![reply_ip_tuple, reply_proto_tuple].into(),
+        ),
         NfConntrackAttribute::Status(status),
         NfConntrackAttribute::Timeout(timeout),
         NfConntrackAttribute::Mark(mark),
@@ -590,7 +607,7 @@ fn test_delete_conntrack_udp_ipv6() {
 
     let expected: NfMessage = NfMessage::new(
         NfHeader::new(NfProtoFamily::Ipv6, 0, 0),
-        NfConntrackMessage::Delete(attributes),
+        NfConntrackMessage::Delete(attributes.into()),
     );
 
     let mut buffer = Vec::new();
@@ -638,9 +655,10 @@ fn test_new_conntrack() {
     let orig_src_port = NfProtoTuple::SourcePort(12345);
     let orig_dst_port = NfProtoTuple::DestinationPort(80);
 
-    let orig_ip_tuple = NfTuple::Ip(vec![orig_src_addr, orig_dst_addr]);
-    let orig_proto_tuple =
-        NfTuple::Proto(vec![orig_proto_num, orig_src_port, orig_dst_port]);
+    let orig_ip_tuple = NfTuple::Ip(vec![orig_src_addr, orig_dst_addr].into());
+    let orig_proto_tuple = NfTuple::Proto(
+        vec![orig_proto_num, orig_src_port, orig_dst_port].into(),
+    );
 
     let reply_src_addr =
         NfIpTuple::SourceAddress(IpAddr::V4("10.0.0.1".parse().unwrap()));
@@ -652,37 +670,43 @@ fn test_new_conntrack() {
     let reply_src_port = NfProtoTuple::SourcePort(80);
     let reply_dst_port = NfProtoTuple::DestinationPort(12345);
 
-    let reply_ip_tuple = NfTuple::Ip(vec![reply_src_addr, reply_dst_addr]);
-    let reply_proto_tuple =
-        NfTuple::Proto(vec![reply_proto_num, reply_src_port, reply_dst_port]);
+    let reply_ip_tuple =
+        NfTuple::Ip(vec![reply_src_addr, reply_dst_addr].into());
+    let reply_proto_tuple = NfTuple::Proto(
+        vec![reply_proto_num, reply_src_port, reply_dst_port].into(),
+    );
 
     let timeout = 60;
 
-    let proto_info = NfProtoInfo::Tcp(vec![
-        NfProtoInfoTcp::State(NfTcpState::SynSent),
-        NfProtoInfoTcp::OriginalFlags(NfTcpFlags::new(
-            NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
-            NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
-        )),
-        NfProtoInfoTcp::ReplyFlags(NfTcpFlags::new(
-            NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
-            NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
-        )),
-    ]);
+    let proto_info = NfProtoInfo::Tcp(
+        vec![
+            NfProtoInfoTcp::State(NfTcpState::SynSent),
+            NfProtoInfoTcp::OriginalFlags(NfTcpFlags::new(
+                NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
+                NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
+            )),
+            NfProtoInfoTcp::ReplyFlags(NfTcpFlags::new(
+                NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
+                NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
+            )),
+        ]
+        .into(),
+    );
 
     let attributes = vec![
-        NfConntrackAttribute::TupleOrig(vec![orig_ip_tuple, orig_proto_tuple]),
-        NfConntrackAttribute::TupleReply(vec![
-            reply_ip_tuple,
-            reply_proto_tuple,
-        ]),
+        NfConntrackAttribute::TupleOrig(
+            vec![orig_ip_tuple, orig_proto_tuple].into(),
+        ),
+        NfConntrackAttribute::TupleReply(
+            vec![reply_ip_tuple, reply_proto_tuple].into(),
+        ),
         NfConntrackAttribute::Timeout(timeout),
-        NfConntrackAttribute::ProtoInfo(vec![proto_info]),
+        NfConntrackAttribute::ProtoInfo(vec![proto_info].into()),
     ];
 
     let expected: NfMessage = NfMessage::new(
         NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
-        NfConntrackMessage::New(attributes),
+        NfConntrackMessage::New(attributes.into()),
     );
 
     let mut buffer = Vec::new();
@@ -717,23 +741,30 @@ fn test_nested_in_other_conntrack_attr() {
         | NfConntrackFilterFlags::DestinationPort;
 
     let attributes = vec![
-        NfConntrackAttribute::TupleOrig(vec![
-            NfTuple::Ip(vec![NfIpTuple::DestinationAddress(IpAddr::V4(
-                dst_ip,
-            ))]),
-            NfTuple::Proto(vec![
-                NfProtoTuple::DestinationPort(dst_port),
-                NfProtoTuple::Protocol(NfProtocol::Tcp),
-            ]),
-        ]),
-        NfConntrackAttribute::Filter(vec![
-            NfConntrackFilterAttribute::OriginalFlags(flags),
-        ]),
+        NfConntrackAttribute::TupleOrig(
+            vec![
+                NfTuple::Ip(
+                    vec![NfIpTuple::DestinationAddress(IpAddr::V4(dst_ip))]
+                        .into(),
+                ),
+                NfTuple::Proto(
+                    vec![
+                        NfProtoTuple::DestinationPort(dst_port),
+                        NfProtoTuple::Protocol(NfProtocol::Tcp),
+                    ]
+                    .into(),
+                ),
+            ]
+            .into(),
+        ),
+        NfConntrackAttribute::Filter(
+            vec![NfConntrackFilterAttribute::OriginalFlags(flags)].into(),
+        ),
     ];
 
     let expected = NfMessage::new(
         NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
-        NfConntrackMessage::Delete(attributes),
+        NfConntrackMessage::Delete(attributes.into()),
     );
 
     let mut buffer = Vec::new();
@@ -794,26 +825,32 @@ fn test_conntrack_counters_timestamp_and_nat() {
         }
         inner => panic!("unexpected conntrack message: {inner:?}"),
     };
-    assert!(
-        attributes.contains(&NfConntrackAttribute::CountersOrig(vec![
+    assert!(attributes.contains(&NfConntrackAttribute::CountersOrig(
+        vec![
             NfConntrackCounterAttribute::Packets(0),
             NfConntrackCounterAttribute::Bytes(0),
-        ]))
-    );
-    assert!(
-        attributes.contains(&NfConntrackAttribute::CountersReply(vec![
+        ]
+        .into()
+    )));
+    assert!(attributes.contains(&NfConntrackAttribute::CountersReply(
+        vec![
             NfConntrackCounterAttribute::Packets(0),
             NfConntrackCounterAttribute::Bytes(0),
-        ]))
-    );
-    assert!(attributes.contains(&NfConntrackAttribute::Timestamp(vec![
-        NfConntrackTimestampAttribute::Start(0x18f2_d4df_ec04_d967),
-    ])));
-    assert!(attributes.contains(&NfConntrackAttribute::SynProxy(vec![
-        NfConntrackSynProxyAttribute::Isn(0),
-        NfConntrackSynProxyAttribute::Its(0),
-        NfConntrackSynProxyAttribute::Tsoff(0),
-    ])));
+        ]
+        .into()
+    )));
+    assert!(attributes.contains(&NfConntrackAttribute::Timestamp(
+        vec![NfConntrackTimestampAttribute::Start(0x18f2_d4df_ec04_d967),]
+            .into()
+    )));
+    assert!(attributes.contains(&NfConntrackAttribute::SynProxy(
+        vec![
+            NfConntrackSynProxyAttribute::Isn(0),
+            NfConntrackSynProxyAttribute::Its(0),
+            NfConntrackSynProxyAttribute::Tsoff(0),
+        ]
+        .into()
+    )));
     assert!(attributes.contains(&NfConntrackAttribute::Timeout(59)));
     assert!(attributes.contains(&NfConntrackAttribute::Use(1)));
     assert!(attributes.iter().any(|attr| matches!(
@@ -824,7 +861,7 @@ fn test_conntrack_counters_timestamp_and_nat() {
                 NfIpTuple::DestinationAddress(
                     "203.0.113.9".parse().unwrap()
                 ),
-            ]))
+            ].into()))
     )));
     let status = attributes
         .iter()
@@ -874,9 +911,12 @@ fn test_conntrack_counters_timestamp_and_nat() {
         }
         inner => panic!("unexpected conntrack message: {inner:?}"),
     };
-    assert!(attributes.contains(&NfConntrackAttribute::NatSource(vec![
-        NfConntrackNatAttribute::Ipv4Min("203.0.113.9".parse().unwrap()),
-    ])));
+    assert!(attributes.contains(&NfConntrackAttribute::NatSource(
+        vec![NfConntrackNatAttribute::Ipv4Min(
+            "203.0.113.9".parse().unwrap()
+        ),]
+        .into()
+    )));
 
     let mut emitted = Vec::new();
     parsed.emit(&mut emitted).unwrap();
@@ -968,11 +1008,14 @@ fn test_conntrack_zone_and_synproxy() {
         inner => panic!("unexpected conntrack message: {inner:?}"),
     };
     assert!(attributes.contains(&NfConntrackAttribute::Zone(5)));
-    assert!(attributes.contains(&NfConntrackAttribute::SynProxy(vec![
-        NfConntrackSynProxyAttribute::Isn(0),
-        NfConntrackSynProxyAttribute::Its(0),
-        NfConntrackSynProxyAttribute::Tsoff(0),
-    ])));
+    assert!(attributes.contains(&NfConntrackAttribute::SynProxy(
+        vec![
+            NfConntrackSynProxyAttribute::Isn(0),
+            NfConntrackSynProxyAttribute::Its(0),
+            NfConntrackSynProxyAttribute::Tsoff(0),
+        ]
+        .into()
+    )));
 
     let mut emitted = Vec::new();
     parsed.emit(&mut emitted).unwrap();
@@ -1102,14 +1145,18 @@ fn test_unknown_nested_attributes_preserve_nested_flag() {
         | (u8::from(NfConntrackMessageType::Delete) as u16);
 
     let cases = vec![
-        NfConntrackAttribute::TupleOrig(vec![NfTuple::Other(nested.clone())]),
-        NfConntrackAttribute::ProtoInfo(vec![NfProtoInfo::Other(nested)]),
+        NfConntrackAttribute::TupleOrig(
+            vec![NfTuple::Other(nested.clone())].into(),
+        ),
+        NfConntrackAttribute::ProtoInfo(
+            vec![NfProtoInfo::Other(nested)].into(),
+        ),
     ];
 
     for attribute in cases {
         let expected = NfMessage::new(
             NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
-            NfConntrackMessage::Delete(vec![attribute]),
+            NfConntrackMessage::Delete(vec![attribute].into()),
         );
 
         let mut raw = Vec::new();

@@ -6,8 +6,9 @@ use crate::conntrack::attributes::{
     NfConntrackAttribute, NfConntrackStatsCpuAttribute,
     NfConntrackStatsGlobalAttribute,
 };
-use crate::nlas::{parse_all_nlas, validate_fixed_payload_len};
+use crate::nlas::validate_fixed_payload_len;
 use crate::NfDefaultMessage;
+use crate::NfNlaList;
 use netlink_packet_core::EncodeError;
 use netlink_packet_core::{
     DecodeError, Emitable, Parseable, ParseableParametrized,
@@ -18,19 +19,19 @@ use netlink_packet_core::{
 #[non_exhaustive]
 pub enum NfConntrackMessage {
     /// Create or update a connection tracking entry.
-    New(Vec<NfConntrackAttribute>),
+    New(NfNlaList<NfConntrackAttribute>),
     /// Query connection tracking entries.
-    Get(Vec<NfConntrackAttribute>),
+    Get(NfNlaList<NfConntrackAttribute>),
     /// Delete a connection tracking entry.
-    Delete(Vec<NfConntrackAttribute>),
+    Delete(NfNlaList<NfConntrackAttribute>),
     /// Query entries and zero their counters (`IPCTNL_MSG_CT_GET_CTRZERO`).
-    GetCtrZero(Vec<NfConntrackAttribute>),
+    GetCtrZero(NfNlaList<NfConntrackAttribute>),
     /// Per-CPU connection tracking statistics
     /// (`IPCTNL_MSG_CT_GET_STATS_CPU`).
-    GetStatsCpu(Vec<NfConntrackStatsCpuAttribute>),
+    GetStatsCpu(NfNlaList<NfConntrackStatsCpuAttribute>),
     /// Global connection tracking statistics
     /// (`IPCTNL_MSG_CT_GET_STATS`).
-    GetStats(Vec<NfConntrackStatsGlobalAttribute>),
+    GetStats(NfNlaList<NfConntrackStatsGlobalAttribute>),
     /// Query dying connection tracking entries
     /// (`IPCTNL_MSG_CT_GET_DYING`).
     GetDying,
@@ -143,22 +144,22 @@ impl Emitable for NfConntrackMessage {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             NfConntrackMessage::New(attributes) => {
-                attributes.as_slice().emit_nested(out)?
+                attributes.emit_nested(out)?
             }
             NfConntrackMessage::Get(attributes) => {
-                attributes.as_slice().emit_nested(out)?
+                attributes.emit_nested(out)?
             }
             NfConntrackMessage::Delete(attributes) => {
-                attributes.as_slice().emit_nested(out)?
+                attributes.emit_nested(out)?
             }
             NfConntrackMessage::GetCtrZero(attributes) => {
-                attributes.as_slice().emit_nested(out)?
+                attributes.emit_nested(out)?
             }
             NfConntrackMessage::GetStatsCpu(attributes) => {
-                attributes.as_slice().emit_nested(out)?
+                attributes.emit_nested(out)?
             }
             NfConntrackMessage::GetStats(attributes) => {
-                attributes.as_slice().emit_nested(out)?
+                attributes.emit_nested(out)?
             }
             NfConntrackMessage::GetDying
             | NfConntrackMessage::GetUnconfirmed => {}
@@ -175,40 +176,22 @@ impl ParseableParametrized<[u8], u8> for NfConntrackMessage {
     ) -> Result<Self, DecodeError> {
         Ok(match NfConntrackMessageType::from(message_type) {
             NfConntrackMessageType::New => {
-                let attributes = parse_all_nlas(buf, |nla_buf| {
-                    NfConntrackAttribute::parse(&nla_buf)
-                })?;
-                NfConntrackMessage::New(attributes)
+                NfConntrackMessage::New(NfNlaList::parse(buf)?)
             }
             NfConntrackMessageType::Get => {
-                let attributes = parse_all_nlas(buf, |nla_buf| {
-                    NfConntrackAttribute::parse(&nla_buf)
-                })?;
-                NfConntrackMessage::Get(attributes)
+                NfConntrackMessage::Get(NfNlaList::parse(buf)?)
             }
             NfConntrackMessageType::Delete => {
-                let nlas = parse_all_nlas(buf, |nla_buf| {
-                    NfConntrackAttribute::parse(&nla_buf)
-                })?;
-                NfConntrackMessage::Delete(nlas)
+                NfConntrackMessage::Delete(NfNlaList::parse(buf)?)
             }
             NfConntrackMessageType::GetCtrZero => {
-                let attributes = parse_all_nlas(buf, |nla_buf| {
-                    NfConntrackAttribute::parse(&nla_buf)
-                })?;
-                NfConntrackMessage::GetCtrZero(attributes)
+                NfConntrackMessage::GetCtrZero(NfNlaList::parse(buf)?)
             }
             NfConntrackMessageType::GetStatsCpu => {
-                let attributes = parse_all_nlas(buf, |nla_buf| {
-                    NfConntrackStatsCpuAttribute::parse(&nla_buf)
-                })?;
-                NfConntrackMessage::GetStatsCpu(attributes)
+                NfConntrackMessage::GetStatsCpu(NfNlaList::parse(buf)?)
             }
             NfConntrackMessageType::GetStats => {
-                let attributes = parse_all_nlas(buf, |nla_buf| {
-                    NfConntrackStatsGlobalAttribute::parse(&nla_buf)
-                })?;
-                NfConntrackMessage::GetStats(attributes)
+                NfConntrackMessage::GetStats(NfNlaList::parse(buf)?)
             }
             NfConntrackMessageType::GetDying => {
                 validate_fixed_payload_len(buf, 0, "IPCTNL_MSG_CT_GET_DYING")?;

@@ -6,13 +6,14 @@ use std::net::{Ipv4Addr, Ipv6Addr};
 
 use netlink_packet_core::{
     append_u16_be, append_u32_be, parse_u16_be, parse_u32_be, DecodeError,
-    DefaultNla, Emitable as _, ErrorContext, Nla, NlaBuffer, NlasIterator,
-    Parseable, NLA_F_NESTED,
+    DefaultNla, Emitable as _, ErrorContext, Nla, NlaBuffer, Parseable,
+    NLA_F_NESTED,
 };
 
 use netlink_packet_core::{append_bytes, EncodeError};
 
 use crate::nlas::validate_empty_payload;
+use crate::NfNlaList;
 
 const CTA_NAT_UNSPEC: u16 = 0;
 const CTA_NAT_V4_MINIP: u16 = 1;
@@ -93,7 +94,7 @@ pub enum NfConntrackNatAttribute {
     /// Maximum IPv4 address (`CTA_NAT_V4_MAXIP`).
     Ipv4Max(Ipv4Addr),
     /// Protocol port range (`CTA_NAT_PROTO`).
-    Protocol(Vec<NfConntrackProtoNatAttribute>),
+    Protocol(NfNlaList<NfConntrackProtoNatAttribute>),
     /// Minimum IPv6 address (`CTA_NAT_V6_MINIP`).
     Ipv6Min(Ipv6Addr),
     /// Maximum IPv6 address (`CTA_NAT_V6_MAXIP`).
@@ -121,9 +122,7 @@ impl Nla for NfConntrackNatAttribute {
             Self::Ipv4Min(address) | Self::Ipv4Max(address) => {
                 append_u32_be(out, u32::from(*address))
             }
-            Self::Protocol(attributes) => {
-                attributes.as_slice().emit_nested(out)?
-            }
+            Self::Protocol(attributes) => attributes.emit_nested(out)?,
             Self::Ipv6Min(address) | Self::Ipv6Max(address) => {
                 append_bytes(out, address.octets().as_slice())
             }
@@ -153,16 +152,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfConntrackNatAttribute {
                 parse_u32_be(payload)
                     .context("invalid CTA_NAT_V4_MAXIP value")?,
             )),
-            CTA_NAT_PROTO => {
-                let mut attributes = vec![];
-                for nla in NlasIterator::new(payload)? {
-                    attributes.push(
-                        NfConntrackProtoNatAttribute::parse(&nla)
-                            .context("invalid CTA_NAT_PROTO value")?,
-                    );
-                }
-                Self::Protocol(attributes)
-            }
+            CTA_NAT_PROTO => Self::Protocol(
+                NfNlaList::parse(payload)
+                    .context("invalid CTA_NAT_PROTO value")?,
+            ),
             CTA_NAT_V6_MINIP => Self::Ipv6Min(parse_ipv6(
                 payload,
                 "invalid CTA_NAT_V6_MINIP value",

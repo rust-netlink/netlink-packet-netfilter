@@ -15,6 +15,20 @@ use netlink_packet_core::{
 /// Use [`NfNla::new`] for values constructed by this crate or by callers. It
 /// derives the canonical type word from the wrapped value. Use
 /// [`NfNla::with_raw_kind`] only when the exact wire type matters.
+fn canonical_kind<T>(value: &T) -> u16
+where
+    T: Nla + ?Sized,
+{
+    let mut kind = value.kind_bare();
+    if value.is_network_byteorder() {
+        kind |= NLA_F_NET_BYTEORDER;
+    }
+    if value.is_nested() {
+        kind |= NLA_F_NESTED;
+    }
+    kind
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct NfNla<T> {
@@ -29,7 +43,7 @@ impl<T> NfNla<T> {
         T: Nla,
     {
         Self {
-            raw_kind: value.kind(),
+            raw_kind: canonical_kind(&value),
             value,
         }
     }
@@ -200,6 +214,34 @@ mod tests {
             [0x05, 0x00, 0x34, 0x80, 0xaa, 0x00, 0x00, 0x00]
         );
     }
+
+    struct NestedOnly;
+
+    impl Nla for NestedOnly {
+        fn emit_value(
+            &self,
+            _out: &mut EmitWriter<'_>,
+        ) -> Result<(), EncodeError> {
+            Ok(())
+        }
+
+        fn kind(&self) -> u16 {
+            0x34
+        }
+
+        fn is_nested(&self) -> bool {
+            true
+        }
+    }
+
+    #[test]
+    fn canonical_kind_includes_separate_nested_flag() {
+        let attribute = NfNla::new(NestedOnly);
+        assert_eq!(attribute.raw_kind(), 0x8034);
+
+        let list = NfNlaList::from(vec![NestedOnly]);
+        assert_eq!(list.raw_kinds(), [0x8034]);
+    }
 }
 
 /// An ordered list of typed netlink attributes with their raw wire types.
@@ -225,7 +267,7 @@ impl<T> NfNlaList<T> {
     where
         T: Nla,
     {
-        let raw_kinds = values.iter().map(Nla::kind).collect();
+        let raw_kinds = values.iter().map(canonical_kind).collect();
         Self { values, raw_kinds }
     }
 
@@ -244,7 +286,7 @@ impl<T> NfNlaList<T> {
     where
         T: Nla,
     {
-        self.raw_kinds.push(value.kind());
+        self.raw_kinds.push(canonical_kind(&value));
         self.values.push(value);
     }
 

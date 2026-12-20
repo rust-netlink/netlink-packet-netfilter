@@ -3,7 +3,7 @@
 use netlink_packet_core::EmitWriter;
 
 use netlink_packet_core::{
-    DecodeError, DefaultNla, Nla, NlaBuffer, NlasIterator, Parseable,
+    DecodeError, DefaultNla, ErrorContext, Nla, NlaBuffer, Parseable,
     NLA_F_NESTED,
 };
 
@@ -12,6 +12,7 @@ use crate::conntrack::attributes::{
     protoinfotcp::NfProtoInfoTcp,
 };
 use crate::nlas::validate_empty_payload;
+use crate::NfNlaList;
 use netlink_packet_core::EncodeError;
 
 const CTA_PROTOINFO_UNSPEC: u16 = 0;
@@ -26,11 +27,11 @@ pub enum NfProtoInfo {
     /// Unspecified attribute (`CTA_PROTOINFO_UNSPEC`).
     Unspecified,
     /// TCP connection tracking information (`CTA_PROTOINFO_TCP`).
-    Tcp(Vec<NfProtoInfoTcp>),
+    Tcp(NfNlaList<NfProtoInfoTcp>),
     /// DCCP connection tracking information (`CTA_PROTOINFO_DCCP`).
-    Dccp(Vec<NfProtoInfoDccp>),
+    Dccp(NfNlaList<NfProtoInfoDccp>),
     /// SCTP connection tracking information (`CTA_PROTOINFO_SCTP`).
-    Sctp(Vec<NfProtoInfoSctp>),
+    Sctp(NfNlaList<NfProtoInfoSctp>),
     /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
@@ -83,28 +84,18 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfProtoInfo {
                 validate_empty_payload(payload, "CTA_PROTOINFO_UNSPEC")?;
                 NfProtoInfo::Unspecified
             }
-            CTA_PROTOINFO_TCP => {
-                let mut proto_info_tcps = Vec::new();
-                for nlas in NlasIterator::new(payload)? {
-                    let nlas = &nlas;
-                    proto_info_tcps.push(NfProtoInfoTcp::parse(nlas)?);
-                }
-                NfProtoInfo::Tcp(proto_info_tcps)
-            }
-            CTA_PROTOINFO_DCCP => {
-                let mut proto_info_dccps = Vec::new();
-                for nlas in NlasIterator::new(payload)? {
-                    proto_info_dccps.push(NfProtoInfoDccp::parse(&nlas)?);
-                }
-                NfProtoInfo::Dccp(proto_info_dccps)
-            }
-            CTA_PROTOINFO_SCTP => {
-                let mut proto_info_sctps = Vec::new();
-                for nlas in NlasIterator::new(payload)? {
-                    proto_info_sctps.push(NfProtoInfoSctp::parse(&nlas)?);
-                }
-                NfProtoInfo::Sctp(proto_info_sctps)
-            }
+            CTA_PROTOINFO_TCP => NfProtoInfo::Tcp(
+                NfNlaList::parse(payload)
+                    .context("invalid CTA_PROTOINFO_TCP value")?,
+            ),
+            CTA_PROTOINFO_DCCP => NfProtoInfo::Dccp(
+                NfNlaList::parse(payload)
+                    .context("invalid CTA_PROTOINFO_DCCP value")?,
+            ),
+            CTA_PROTOINFO_SCTP => NfProtoInfo::Sctp(
+                NfNlaList::parse(payload)
+                    .context("invalid CTA_PROTOINFO_SCTP value")?,
+            ),
             _ => NfProtoInfo::Other(DefaultNla::parse(buf)?),
         };
         Ok(nla)

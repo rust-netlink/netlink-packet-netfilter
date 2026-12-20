@@ -295,144 +295,206 @@ fn public_values_are_constructible() {
     let other_nla = DefaultNla::new(0x1234, vec![0xaa]);
     let conntrack_attrs = vec![
         NfConntrackAttribute::Unspecified,
-        NfConntrackAttribute::TupleOrig(vec![NfTuple::Ip(vec![
-            NfIpTuple::Unspecified,
-            NfIpTuple::SourceAddress(IpAddr::V4(Ipv4Addr::LOCALHOST)),
-            NfIpTuple::DestinationAddress(IpAddr::V6(Ipv6Addr::LOCALHOST)),
-            NfIpTuple::Other(other_nla.clone()),
-        ])]),
-        NfConntrackAttribute::TupleReply(vec![NfTuple::Proto(vec![
-            NfProtoTuple::Unspecified,
-            NfProtoTuple::Protocol(NfProtocol::Tcp),
-            NfProtoTuple::SourcePort(1234),
-            NfProtoTuple::DestinationPort(443),
-            NfProtoTuple::IcmpId(0x1234),
-            NfProtoTuple::IcmpType(8),
-            NfProtoTuple::IcmpCode(3),
-            NfProtoTuple::Icmpv6Id(0xbeef),
-            NfProtoTuple::Icmpv6Type(128),
-            NfProtoTuple::Icmpv6Code(4),
-            NfProtoTuple::Other(other_nla.clone()),
-        ])]),
-        NfConntrackAttribute::ProtoInfo(vec![
-            NfProtoInfo::Unspecified,
-            NfProtoInfo::Tcp(vec![
-                NfProtoInfoTcp::State(NfTcpState::SynSent),
-                NfProtoInfoTcp::OriginalWindowScale(7),
-                NfProtoInfoTcp::ReplyWindowScale(8),
-                NfProtoInfoTcp::OriginalFlags(tcp_flags.clone()),
-                NfProtoInfoTcp::ReplyFlags(tcp_flags),
-                NfProtoInfoTcp::Other(other_nla.clone()),
-            ]),
-            NfProtoInfo::Dccp(vec![
-                NfProtoInfoDccp::Unspecified,
-                NfProtoInfoDccp::State(NfDccpState::Request),
-                NfProtoInfoDccp::Role(NfDccpRole::Client),
-                NfProtoInfoDccp::HandshakeSequence(0x0102_0304_0506_0708),
-                NfProtoInfoDccp::Padding(vec![0]),
-                NfProtoInfoDccp::Other(other_nla.clone()),
-            ]),
-            NfProtoInfo::Sctp(vec![
-                NfProtoInfoSctp::Unspecified,
-                NfProtoInfoSctp::State(NfSctpState::Established),
-                NfProtoInfoSctp::OriginalVerificationTag(0x1234_5678),
-                NfProtoInfoSctp::ReplyVerificationTag(0x8765_4321),
-                NfProtoInfoSctp::Other(other_nla.clone()),
-            ]),
-            NfProtoInfo::Other(other_nla.clone()),
-        ]),
+        NfConntrackAttribute::TupleOrig(
+            vec![NfTuple::Ip(
+                vec![
+                    NfIpTuple::Unspecified,
+                    NfIpTuple::SourceAddress(IpAddr::V4(Ipv4Addr::LOCALHOST)),
+                    NfIpTuple::DestinationAddress(IpAddr::V6(
+                        Ipv6Addr::LOCALHOST,
+                    )),
+                    NfIpTuple::Other(other_nla.clone()),
+                ]
+                .into(),
+            )]
+            .into(),
+        ),
+        NfConntrackAttribute::TupleReply(
+            vec![NfTuple::Proto(
+                vec![
+                    NfProtoTuple::Unspecified,
+                    NfProtoTuple::Protocol(NfProtocol::Tcp),
+                    NfProtoTuple::SourcePort(1234),
+                    NfProtoTuple::DestinationPort(443),
+                    NfProtoTuple::IcmpId(0x1234),
+                    NfProtoTuple::IcmpType(8),
+                    NfProtoTuple::IcmpCode(3),
+                    NfProtoTuple::Icmpv6Id(0xbeef),
+                    NfProtoTuple::Icmpv6Type(128),
+                    NfProtoTuple::Icmpv6Code(4),
+                    NfProtoTuple::Other(other_nla.clone()),
+                ]
+                .into(),
+            )]
+            .into(),
+        ),
+        NfConntrackAttribute::ProtoInfo(
+            vec![
+                NfProtoInfo::Unspecified,
+                NfProtoInfo::Tcp(
+                    vec![
+                        NfProtoInfoTcp::State(NfTcpState::SynSent),
+                        NfProtoInfoTcp::OriginalWindowScale(7),
+                        NfProtoInfoTcp::ReplyWindowScale(8),
+                        NfProtoInfoTcp::OriginalFlags(tcp_flags.clone()),
+                        NfProtoInfoTcp::ReplyFlags(tcp_flags),
+                        NfProtoInfoTcp::Other(other_nla.clone()),
+                    ]
+                    .into(),
+                ),
+                NfProtoInfo::Dccp(
+                    vec![
+                        NfProtoInfoDccp::Unspecified,
+                        NfProtoInfoDccp::State(NfDccpState::Request),
+                        NfProtoInfoDccp::Role(NfDccpRole::Client),
+                        NfProtoInfoDccp::HandshakeSequence(
+                            0x0102_0304_0506_0708,
+                        ),
+                        NfProtoInfoDccp::Padding(vec![0]),
+                        NfProtoInfoDccp::Other(other_nla.clone()),
+                    ]
+                    .into(),
+                ),
+                NfProtoInfo::Sctp(
+                    vec![
+                        NfProtoInfoSctp::Unspecified,
+                        NfProtoInfoSctp::State(NfSctpState::Established),
+                        NfProtoInfoSctp::OriginalVerificationTag(0x1234_5678),
+                        NfProtoInfoSctp::ReplyVerificationTag(0x8765_4321),
+                        NfProtoInfoSctp::Other(other_nla.clone()),
+                    ]
+                    .into(),
+                ),
+                NfProtoInfo::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
         NfConntrackAttribute::Status(NfStatus::Confirmed),
-        NfConntrackAttribute::Help(vec![
-            NfConntrackHelpAttribute::Unspecified,
-            NfConntrackHelpAttribute::Name("ftp".to_string()),
-            NfConntrackHelpAttribute::Info(vec![0xaa]),
-            NfConntrackHelpAttribute::Other(other_nla.clone()),
-        ]),
-        NfConntrackAttribute::NatSource(vec![
-            NfConntrackNatAttribute::Unspecified,
-            NfConntrackNatAttribute::Ipv4Min(Ipv4Addr::LOCALHOST),
-            NfConntrackNatAttribute::Ipv4Max(Ipv4Addr::BROADCAST),
-            NfConntrackNatAttribute::Protocol(vec![
-                NfConntrackProtoNatAttribute::Unspecified,
-                NfConntrackProtoNatAttribute::PortMin(1024),
-                NfConntrackProtoNatAttribute::PortMax(65535),
-                NfConntrackProtoNatAttribute::Other(other_nla.clone()),
-            ]),
-            NfConntrackNatAttribute::Ipv6Min(Ipv6Addr::LOCALHOST),
-            NfConntrackNatAttribute::Ipv6Max(Ipv6Addr::UNSPECIFIED),
-            NfConntrackNatAttribute::Other(other_nla.clone()),
-        ]),
+        NfConntrackAttribute::Help(
+            vec![
+                NfConntrackHelpAttribute::Unspecified,
+                NfConntrackHelpAttribute::Name("ftp".to_string()),
+                NfConntrackHelpAttribute::Info(vec![0xaa]),
+                NfConntrackHelpAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfConntrackAttribute::NatSource(
+            vec![
+                NfConntrackNatAttribute::Unspecified,
+                NfConntrackNatAttribute::Ipv4Min(Ipv4Addr::LOCALHOST),
+                NfConntrackNatAttribute::Ipv4Max(Ipv4Addr::BROADCAST),
+                NfConntrackNatAttribute::Protocol(
+                    vec![
+                        NfConntrackProtoNatAttribute::Unspecified,
+                        NfConntrackProtoNatAttribute::PortMin(1024),
+                        NfConntrackProtoNatAttribute::PortMax(65535),
+                        NfConntrackProtoNatAttribute::Other(other_nla.clone()),
+                    ]
+                    .into(),
+                ),
+                NfConntrackNatAttribute::Ipv6Min(Ipv6Addr::LOCALHOST),
+                NfConntrackNatAttribute::Ipv6Max(Ipv6Addr::UNSPECIFIED),
+                NfConntrackNatAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
         NfConntrackAttribute::Timeout(30),
         NfConntrackAttribute::Mark(0x1234),
-        NfConntrackAttribute::CountersOrig(vec![
-            NfConntrackCounterAttribute::Unspecified,
-            NfConntrackCounterAttribute::Packets(7),
-            NfConntrackCounterAttribute::Bytes(1234),
-            NfConntrackCounterAttribute::Packets32(8),
-            NfConntrackCounterAttribute::Bytes32(1500),
-            NfConntrackCounterAttribute::Other(other_nla.clone()),
-        ]),
-        NfConntrackAttribute::CountersReply(vec![
-            NfConntrackCounterAttribute::Packets(9),
-            NfConntrackCounterAttribute::Bytes(2000),
-        ]),
+        NfConntrackAttribute::CountersOrig(
+            vec![
+                NfConntrackCounterAttribute::Unspecified,
+                NfConntrackCounterAttribute::Packets(7),
+                NfConntrackCounterAttribute::Bytes(1234),
+                NfConntrackCounterAttribute::Packets32(8),
+                NfConntrackCounterAttribute::Bytes32(1500),
+                NfConntrackCounterAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfConntrackAttribute::CountersReply(
+            vec![
+                NfConntrackCounterAttribute::Packets(9),
+                NfConntrackCounterAttribute::Bytes(2000),
+            ]
+            .into(),
+        ),
         NfConntrackAttribute::Use(1),
         NfConntrackAttribute::Id(0x1234_5678),
-        NfConntrackAttribute::NatDestination(vec![
-            NfConntrackNatAttribute::Ipv4Min(Ipv4Addr::LOCALHOST),
-        ]),
-        NfConntrackAttribute::TupleMaster(vec![
-            NfTuple::Unspecified,
-            NfTuple::Zone(5),
-            NfTuple::Other(other_nla.clone()),
-        ]),
-        NfConntrackAttribute::SequenceAdjustOrig(vec![
-            NfConntrackSequenceAdjustAttribute::Unspecified,
-            NfConntrackSequenceAdjustAttribute::CorrectionPosition(10),
-            NfConntrackSequenceAdjustAttribute::OffsetBefore(-5),
-            NfConntrackSequenceAdjustAttribute::OffsetAfter(5),
-            NfConntrackSequenceAdjustAttribute::Other(other_nla.clone()),
-        ]),
-        NfConntrackAttribute::SequenceAdjustReply(vec![
-            NfConntrackSequenceAdjustAttribute::CorrectionPosition(20),
-        ]),
+        NfConntrackAttribute::NatDestination(
+            vec![NfConntrackNatAttribute::Ipv4Min(Ipv4Addr::LOCALHOST)].into(),
+        ),
+        NfConntrackAttribute::TupleMaster(
+            vec![
+                NfTuple::Unspecified,
+                NfTuple::Zone(5),
+                NfTuple::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfConntrackAttribute::SequenceAdjustOrig(
+            vec![
+                NfConntrackSequenceAdjustAttribute::Unspecified,
+                NfConntrackSequenceAdjustAttribute::CorrectionPosition(10),
+                NfConntrackSequenceAdjustAttribute::OffsetBefore(-5),
+                NfConntrackSequenceAdjustAttribute::OffsetAfter(5),
+                NfConntrackSequenceAdjustAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfConntrackAttribute::SequenceAdjustReply(
+            vec![NfConntrackSequenceAdjustAttribute::CorrectionPosition(20)]
+                .into(),
+        ),
         NfConntrackAttribute::Secmark(42),
         NfConntrackAttribute::Zone(5),
-        NfConntrackAttribute::SecCtx(vec![
-            NfConntrackSecCtxAttribute::Unspecified,
-            NfConntrackSecCtxAttribute::Name(
-                "system_u:object_r:foo_t:s0".to_string(),
-            ),
-            NfConntrackSecCtxAttribute::Other(other_nla.clone()),
-        ]),
-        NfConntrackAttribute::Timestamp(vec![
-            NfConntrackTimestampAttribute::Unspecified,
-            NfConntrackTimestampAttribute::Start(1),
-            NfConntrackTimestampAttribute::Stop(2),
-            NfConntrackTimestampAttribute::Other(other_nla.clone()),
-        ]),
+        NfConntrackAttribute::SecCtx(
+            vec![
+                NfConntrackSecCtxAttribute::Unspecified,
+                NfConntrackSecCtxAttribute::Name(
+                    "system_u:object_r:foo_t:s0".to_string(),
+                ),
+                NfConntrackSecCtxAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfConntrackAttribute::Timestamp(
+            vec![
+                NfConntrackTimestampAttribute::Unspecified,
+                NfConntrackTimestampAttribute::Start(1),
+                NfConntrackTimestampAttribute::Stop(2),
+                NfConntrackTimestampAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
         NfConntrackAttribute::MarkMask(0xffff_ffff),
         NfConntrackAttribute::Labels(vec![1, 0, 0, 0]),
         NfConntrackAttribute::LabelsMask(vec![0xff, 0xff, 0xff, 0xff]),
-        NfConntrackAttribute::SynProxy(vec![
-            NfConntrackSynProxyAttribute::Unspecified,
-            NfConntrackSynProxyAttribute::Isn(1),
-            NfConntrackSynProxyAttribute::Its(2),
-            NfConntrackSynProxyAttribute::Tsoff(3),
-            NfConntrackSynProxyAttribute::Other(other_nla.clone()),
-        ]),
-        NfConntrackAttribute::Filter(vec![
-            NfConntrackFilterAttribute::Unspecified,
-            NfConntrackFilterAttribute::OriginalFlags(
-                NfConntrackFilterFlags::IpSrc
-                    | NfConntrackFilterFlags::DestinationPort,
-            ),
-            NfConntrackFilterAttribute::ReplyFlags(
-                NfConntrackFilterFlags::Protocol,
-            ),
-            NfConntrackFilterAttribute::Zone,
-            NfConntrackFilterAttribute::Other(other_nla.clone()),
-        ]),
+        NfConntrackAttribute::SynProxy(
+            vec![
+                NfConntrackSynProxyAttribute::Unspecified,
+                NfConntrackSynProxyAttribute::Isn(1),
+                NfConntrackSynProxyAttribute::Its(2),
+                NfConntrackSynProxyAttribute::Tsoff(3),
+                NfConntrackSynProxyAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfConntrackAttribute::Filter(
+            vec![
+                NfConntrackFilterAttribute::Unspecified,
+                NfConntrackFilterAttribute::OriginalFlags(
+                    NfConntrackFilterFlags::IpSrc
+                        | NfConntrackFilterFlags::DestinationPort,
+                ),
+                NfConntrackFilterAttribute::ReplyFlags(
+                    NfConntrackFilterFlags::Protocol,
+                ),
+                NfConntrackFilterAttribute::Zone,
+                NfConntrackFilterAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
         NfConntrackAttribute::StatusMask(NfStatus::Assured),
         NfConntrackAttribute::TimestampEvent(123),
         NfConntrackAttribute::Other(other_nla.clone()),
@@ -462,12 +524,12 @@ fn public_values_are_constructible() {
         NfConntrackStatsGlobalAttribute::MaxEntries(1024),
         NfConntrackStatsGlobalAttribute::Other(other_nla.clone()),
     ];
-    let _ = NfConntrackMessage::New(conntrack_attrs.clone());
-    let _ = NfConntrackMessage::Get(conntrack_attrs.clone());
-    let _ = NfConntrackMessage::Delete(conntrack_attrs.clone());
-    let _ = NfConntrackMessage::GetCtrZero(conntrack_attrs);
-    let _ = NfConntrackMessage::GetStatsCpu(cpu_stats);
-    let _ = NfConntrackMessage::GetStats(global_stats);
+    let _ = NfConntrackMessage::New(conntrack_attrs.clone().into());
+    let _ = NfConntrackMessage::Get(conntrack_attrs.clone().into());
+    let _ = NfConntrackMessage::Delete(conntrack_attrs.clone().into());
+    let _ = NfConntrackMessage::GetCtrZero(conntrack_attrs.into());
+    let _ = NfConntrackMessage::GetStatsCpu(cpu_stats.into());
+    let _ = NfConntrackMessage::GetStats(global_stats.into());
     let _ = NfConntrackMessage::GetDying;
     let _ = NfConntrackMessage::GetUnconfirmed;
     let _ = NfConntrackMessage::Other(NfDefaultMessage::new(0xfe, vec![]));
@@ -1432,32 +1494,32 @@ fn message_variants_encode_expected_type() {
 
     let conntrack_msgs = [
         (
-            NfConntrackMessage::New(vec![]),
+            NfConntrackMessage::New(vec![].into()),
             0x0100u16,
             NfConntrackMessageType::New,
         ),
         (
-            NfConntrackMessage::Get(vec![]),
+            NfConntrackMessage::Get(vec![].into()),
             0x0101,
             NfConntrackMessageType::Get,
         ),
         (
-            NfConntrackMessage::Delete(vec![]),
+            NfConntrackMessage::Delete(vec![].into()),
             0x0102,
             NfConntrackMessageType::Delete,
         ),
         (
-            NfConntrackMessage::GetCtrZero(vec![]),
+            NfConntrackMessage::GetCtrZero(vec![].into()),
             0x0103,
             NfConntrackMessageType::GetCtrZero,
         ),
         (
-            NfConntrackMessage::GetStatsCpu(vec![]),
+            NfConntrackMessage::GetStatsCpu(vec![].into()),
             0x0104,
             NfConntrackMessageType::GetStatsCpu,
         ),
         (
-            NfConntrackMessage::GetStats(vec![]),
+            NfConntrackMessage::GetStats(vec![].into()),
             0x0105,
             NfConntrackMessageType::GetStats,
         ),
@@ -1693,7 +1755,7 @@ fn nlmon_captured_messages_round_trip() {
                 0x14, 0x00, 0x00, 0x00, 0x03, 0x01, 0x01, 0x03, 0x9c, 0x36,
                 0x25, 0x6b, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
             ],
-            NfConntrackMessage::GetCtrZero(vec![]),
+            NfConntrackMessage::GetCtrZero(vec![].into()),
         ),
         (
             &[
@@ -1708,7 +1770,7 @@ fn nlmon_captured_messages_round_trip() {
                 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x0e, 0x00, 0x00, 0x00,
                 0x00, 0x00, 0x08, 0x00, 0x0f, 0x00, 0x00, 0x00, 0x00, 0x00,
             ],
-            NfConntrackMessage::GetStatsCpu(cpu_stats),
+            NfConntrackMessage::GetStatsCpu(cpu_stats.into()),
         ),
         (
             &[
@@ -1717,7 +1779,7 @@ fn nlmon_captured_messages_round_trip() {
                 0x08, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00,
                 0x02, 0x00, 0x00, 0x04, 0x00, 0x00,
             ],
-            NfConntrackMessage::GetStats(global_stats),
+            NfConntrackMessage::GetStats(global_stats.into()),
         ),
         (
             &[
@@ -1763,39 +1825,53 @@ fn nlmon_captured_messages_round_trip() {
         NfMessageInner::Conntrack(NfConntrackMessage::New(attributes)) => {
             assert!(attributes.contains(&NfConntrackAttribute::TupleOrig(
                 vec![
-                    NfTuple::Ip(vec![
-                        NfIpTuple::SourceAddress(IpAddr::V4(Ipv4Addr::new(
-                            192, 0, 2, 101
-                        ))),
-                        NfIpTuple::DestinationAddress(IpAddr::V4(
-                            Ipv4Addr::new(192, 0, 2, 102)
-                        )),
-                    ]),
-                    NfTuple::Proto(vec![
-                        NfProtoTuple::Protocol(NfProtocol::Icmp),
-                        NfProtoTuple::IcmpCode(3),
-                        NfProtoTuple::IcmpType(8),
-                        NfProtoTuple::IcmpId(0x1234),
-                    ]),
+                    NfTuple::Ip(
+                        vec![
+                            NfIpTuple::SourceAddress(IpAddr::V4(
+                                Ipv4Addr::new(192, 0, 2, 101)
+                            )),
+                            NfIpTuple::DestinationAddress(IpAddr::V4(
+                                Ipv4Addr::new(192, 0, 2, 102)
+                            )),
+                        ]
+                        .into()
+                    ),
+                    NfTuple::Proto(
+                        vec![
+                            NfProtoTuple::Protocol(NfProtocol::Icmp),
+                            NfProtoTuple::IcmpCode(3),
+                            NfProtoTuple::IcmpType(8),
+                            NfProtoTuple::IcmpId(0x1234),
+                        ]
+                        .into()
+                    ),
                 ]
+                .into()
             )));
             assert!(attributes.contains(&NfConntrackAttribute::TupleReply(
                 vec![
-                    NfTuple::Ip(vec![
-                        NfIpTuple::SourceAddress(IpAddr::V4(Ipv4Addr::new(
-                            192, 0, 2, 102
-                        ))),
-                        NfIpTuple::DestinationAddress(IpAddr::V4(
-                            Ipv4Addr::new(192, 0, 2, 101)
-                        )),
-                    ]),
-                    NfTuple::Proto(vec![
-                        NfProtoTuple::Protocol(NfProtocol::Icmp),
-                        NfProtoTuple::IcmpCode(3),
-                        NfProtoTuple::IcmpType(0),
-                        NfProtoTuple::IcmpId(0x1234),
-                    ]),
+                    NfTuple::Ip(
+                        vec![
+                            NfIpTuple::SourceAddress(IpAddr::V4(
+                                Ipv4Addr::new(192, 0, 2, 102)
+                            )),
+                            NfIpTuple::DestinationAddress(IpAddr::V4(
+                                Ipv4Addr::new(192, 0, 2, 101)
+                            )),
+                        ]
+                        .into()
+                    ),
+                    NfTuple::Proto(
+                        vec![
+                            NfProtoTuple::Protocol(NfProtocol::Icmp),
+                            NfProtoTuple::IcmpCode(3),
+                            NfProtoTuple::IcmpType(0),
+                            NfProtoTuple::IcmpId(0x1234),
+                        ]
+                        .into()
+                    ),
                 ]
+                .into()
             )));
         }
         inner => panic!("unexpected ICMPv4 conntrack message: {inner:?}"),
@@ -1825,43 +1901,61 @@ fn nlmon_captured_messages_round_trip() {
         NfMessageInner::Conntrack(NfConntrackMessage::New(attributes)) => {
             assert!(attributes.contains(&NfConntrackAttribute::TupleOrig(
                 vec![
-                    NfTuple::Ip(vec![
-                        NfIpTuple::SourceAddress(IpAddr::V6(Ipv6Addr::new(
-                            0x2001, 0x0db8, 0, 0, 0, 0, 0, 0x0101
-                        ))),
-                        NfIpTuple::DestinationAddress(IpAddr::V6(
-                            Ipv6Addr::new(
-                                0x2001, 0x0db8, 0, 0, 0, 0, 0, 0x0102
-                            )
-                        )),
-                    ]),
-                    NfTuple::Proto(vec![
-                        NfProtoTuple::Protocol(NfProtocol::Icmpv6),
-                        NfProtoTuple::Icmpv6Code(4),
-                        NfProtoTuple::Icmpv6Type(128),
-                        NfProtoTuple::Icmpv6Id(0xbeef),
-                    ]),
+                    NfTuple::Ip(
+                        vec![
+                            NfIpTuple::SourceAddress(IpAddr::V6(
+                                Ipv6Addr::new(
+                                    0x2001, 0x0db8, 0, 0, 0, 0, 0, 0x0101
+                                )
+                            )),
+                            NfIpTuple::DestinationAddress(IpAddr::V6(
+                                Ipv6Addr::new(
+                                    0x2001, 0x0db8, 0, 0, 0, 0, 0, 0x0102
+                                )
+                            )),
+                        ]
+                        .into()
+                    ),
+                    NfTuple::Proto(
+                        vec![
+                            NfProtoTuple::Protocol(NfProtocol::Icmpv6),
+                            NfProtoTuple::Icmpv6Code(4),
+                            NfProtoTuple::Icmpv6Type(128),
+                            NfProtoTuple::Icmpv6Id(0xbeef),
+                        ]
+                        .into()
+                    ),
                 ]
+                .into()
             )));
             assert!(attributes.contains(&NfConntrackAttribute::TupleReply(
                 vec![
-                    NfTuple::Ip(vec![
-                        NfIpTuple::SourceAddress(IpAddr::V6(Ipv6Addr::new(
-                            0x2001, 0x0db8, 0, 0, 0, 0, 0, 0x0102
-                        ))),
-                        NfIpTuple::DestinationAddress(IpAddr::V6(
-                            Ipv6Addr::new(
-                                0x2001, 0x0db8, 0, 0, 0, 0, 0, 0x0101
-                            )
-                        )),
-                    ]),
-                    NfTuple::Proto(vec![
-                        NfProtoTuple::Protocol(NfProtocol::Icmpv6),
-                        NfProtoTuple::Icmpv6Code(4),
-                        NfProtoTuple::Icmpv6Type(129),
-                        NfProtoTuple::Icmpv6Id(0xbeef),
-                    ]),
+                    NfTuple::Ip(
+                        vec![
+                            NfIpTuple::SourceAddress(IpAddr::V6(
+                                Ipv6Addr::new(
+                                    0x2001, 0x0db8, 0, 0, 0, 0, 0, 0x0102
+                                )
+                            )),
+                            NfIpTuple::DestinationAddress(IpAddr::V6(
+                                Ipv6Addr::new(
+                                    0x2001, 0x0db8, 0, 0, 0, 0, 0, 0x0101
+                                )
+                            )),
+                        ]
+                        .into()
+                    ),
+                    NfTuple::Proto(
+                        vec![
+                            NfProtoTuple::Protocol(NfProtocol::Icmpv6),
+                            NfProtoTuple::Icmpv6Code(4),
+                            NfProtoTuple::Icmpv6Type(129),
+                            NfProtoTuple::Icmpv6Id(0xbeef),
+                        ]
+                        .into()
+                    ),
                 ]
+                .into()
             )));
         }
         inner => panic!("unexpected ICMPv6 conntrack message: {inner:?}"),
@@ -1889,10 +1983,14 @@ fn nlmon_captured_messages_round_trip() {
     match parsed.inner {
         NfMessageInner::Conntrack(NfConntrackMessage::New(attributes)) => {
             assert!(attributes.contains(&NfConntrackAttribute::ProtoInfo(
-                vec![NfProtoInfo::Dccp(vec![
-                    NfProtoInfoDccp::State(NfDccpState::Request),
-                    NfProtoInfoDccp::Role(NfDccpRole::Client),
-                ])]
+                vec![NfProtoInfo::Dccp(
+                    vec![
+                        NfProtoInfoDccp::State(NfDccpState::Request),
+                        NfProtoInfoDccp::Role(NfDccpRole::Client),
+                    ]
+                    .into()
+                )]
+                .into()
             )));
         }
         inner => panic!("unexpected DCCP conntrack message: {inner:?}"),
@@ -1918,11 +2016,15 @@ fn nlmon_captured_messages_round_trip() {
     match parsed.inner {
         NfMessageInner::Conntrack(NfConntrackMessage::New(attributes)) => {
             assert!(attributes.contains(&NfConntrackAttribute::ProtoInfo(
-                vec![NfProtoInfo::Sctp(vec![
-                    NfProtoInfoSctp::State(NfSctpState::Established),
-                    NfProtoInfoSctp::OriginalVerificationTag(0x7856_3412),
-                    NfProtoInfoSctp::ReplyVerificationTag(0x2143_6587),
-                ])]
+                vec![NfProtoInfo::Sctp(
+                    vec![
+                        NfProtoInfoSctp::State(NfSctpState::Established),
+                        NfProtoInfoSctp::OriginalVerificationTag(0x7856_3412),
+                        NfProtoInfoSctp::ReplyVerificationTag(0x2143_6587),
+                    ]
+                    .into()
+                )]
+                .into()
             )));
         }
         inner => panic!("unexpected SCTP conntrack message: {inner:?}"),
@@ -2092,7 +2194,7 @@ fn nlmon_captured_messages_round_trip() {
                                     | NfTcpFlag::MaxackSet,
                                 NfTcpFlag::empty(),
                             )),
-                        ])]
+                        ].into())].into()
                     ))
             )));
         }

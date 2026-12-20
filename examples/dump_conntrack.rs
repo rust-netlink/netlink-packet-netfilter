@@ -22,7 +22,7 @@ fn main() {
         nl_hdr,
         NetlinkPayload::from(NfMessage::new(
             NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
-            NfConntrackMessage::Get(vec![]),
+            NfConntrackMessage::Get(vec![].into()),
         )),
     );
 

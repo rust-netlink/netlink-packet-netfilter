@@ -5,7 +5,7 @@ use netlink_packet_core::EmitWriter;
 use netlink_packet_core::{
     append_bytes, append_u16_be, append_u32_be, append_u64_be, parse_u16_be,
     parse_u32_be, parse_u64_be, DecodeError, DefaultNla, Emitable as _,
-    ErrorContext, Nla, NlaBuffer, NlasIterator, Parseable, NLA_F_NESTED,
+    ErrorContext, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 
 use crate::conntrack::attributes::{
@@ -16,7 +16,8 @@ use crate::conntrack::attributes::{
     synproxy::NfConntrackSynProxyAttribute,
     timestamp::NfConntrackTimestampAttribute, tuple::NfTuple,
 };
-use crate::nlas::validate_empty_payload;
+use crate::nlas::{parse_nf_nla_list_with, validate_empty_payload};
+use crate::NfNlaList;
 use netlink_packet_core::EncodeError;
 
 const CTA_UNSPEC: u16 = 0;
@@ -55,45 +56,45 @@ pub enum NfConntrackAttribute {
     /// Unspecified attribute (`CTA_UNSPEC`).
     Unspecified,
     /// Tuple for the original direction (`CTA_TUPLE_ORIG`).
-    TupleOrig(Vec<NfTuple>),
+    TupleOrig(NfNlaList<NfTuple>),
     /// Tuple for the reply direction (`CTA_TUPLE_REPLY`).
-    TupleReply(Vec<NfTuple>),
+    TupleReply(NfNlaList<NfTuple>),
     /// Protocol-specific connection tracking information (`CTA_PROTOINFO`).
-    ProtoInfo(Vec<NfProtoInfo>),
+    ProtoInfo(NfNlaList<NfProtoInfo>),
     /// Connection tracking status flags (`CTA_STATUS`).
     Status(NfStatus),
     /// Helper information (`CTA_HELP`).
-    Help(Vec<NfConntrackHelpAttribute>),
+    Help(NfNlaList<NfConntrackHelpAttribute>),
     /// Source NAT range (`CTA_NAT_SRC`).
-    NatSource(Vec<NfConntrackNatAttribute>),
+    NatSource(NfNlaList<NfConntrackNatAttribute>),
     /// Timeout in seconds (`CTA_TIMEOUT`).
     Timeout(u32),
     /// Connection tracking mark (`CTA_MARK`).
     Mark(u32),
     /// Original-direction counters (`CTA_COUNTERS_ORIG`).
-    CountersOrig(Vec<NfConntrackCounterAttribute>),
+    CountersOrig(NfNlaList<NfConntrackCounterAttribute>),
     /// Reply-direction counters (`CTA_COUNTERS_REPLY`).
-    CountersReply(Vec<NfConntrackCounterAttribute>),
+    CountersReply(NfNlaList<NfConntrackCounterAttribute>),
     /// Reference count (`CTA_USE`).
     Use(u32),
     /// Connection tracking entry ID (`CTA_ID`).
     Id(u32),
     /// Destination NAT range (`CTA_NAT_DST`).
-    NatDestination(Vec<NfConntrackNatAttribute>),
+    NatDestination(NfNlaList<NfConntrackNatAttribute>),
     /// Master tuple of an expectation (`CTA_TUPLE_MASTER`).
-    TupleMaster(Vec<NfTuple>),
+    TupleMaster(NfNlaList<NfTuple>),
     /// Original-direction sequence adjustment (`CTA_SEQ_ADJ_ORIG`).
-    SequenceAdjustOrig(Vec<NfConntrackSequenceAdjustAttribute>),
+    SequenceAdjustOrig(NfNlaList<NfConntrackSequenceAdjustAttribute>),
     /// Reply-direction sequence adjustment (`CTA_SEQ_ADJ_REPLY`).
-    SequenceAdjustReply(Vec<NfConntrackSequenceAdjustAttribute>),
+    SequenceAdjustReply(NfNlaList<NfConntrackSequenceAdjustAttribute>),
     /// Obsolete security mark (`CTA_SECMARK`).
     Secmark(u32),
     /// Connection tracking zone (`CTA_ZONE`).
     Zone(u16),
     /// Security context (`CTA_SECCTX`).
-    SecCtx(Vec<NfConntrackSecCtxAttribute>),
+    SecCtx(NfNlaList<NfConntrackSecCtxAttribute>),
     /// Connection tracking timestamps (`CTA_TIMESTAMP`).
-    Timestamp(Vec<NfConntrackTimestampAttribute>),
+    Timestamp(NfNlaList<NfConntrackTimestampAttribute>),
     /// Mark comparison mask (`CTA_MARK_MASK`).
     MarkMask(u32),
     /// Connection tracking labels (`CTA_LABELS`).
@@ -101,9 +102,9 @@ pub enum NfConntrackAttribute {
     /// Connection tracking labels mask (`CTA_LABELS_MASK`).
     LabelsMask(Vec<u8>),
     /// SYN proxy state (`CTA_SYNPROXY`).
-    SynProxy(Vec<NfConntrackSynProxyAttribute>),
+    SynProxy(NfNlaList<NfConntrackSynProxyAttribute>),
     /// Tuple filter (`CTA_FILTER`).
-    Filter(Vec<NfConntrackFilterAttribute>),
+    Filter(NfNlaList<NfConntrackFilterAttribute>),
     /// Status comparison mask (`CTA_STATUS_MASK`).
     StatusMask(NfStatus),
     /// Event timestamp in nanoseconds (`CTA_TIMESTAMP_EVENT`).
@@ -153,19 +154,19 @@ impl Nla for NfConntrackAttribute {
             Self::TupleOrig(attributes)
             | Self::TupleReply(attributes)
             | Self::TupleMaster(attributes) => {
-                attributes.as_slice().emit_nested(out)?;
+                attributes.emit_nested(out)?;
             }
             Self::ProtoInfo(attributes) => {
-                attributes.as_slice().emit_nested(out)?;
+                attributes.emit_nested(out)?;
             }
             Self::Status(status) | Self::StatusMask(status) => {
                 append_u32_be(out, status.bits());
             }
             Self::Help(attributes) => {
-                attributes.as_slice().emit_nested(out)?;
+                attributes.emit_nested(out)?;
             }
             Self::NatSource(attributes) | Self::NatDestination(attributes) => {
-                attributes.as_slice().emit_nested(out)?;
+                attributes.emit_nested(out)?;
             }
             Self::Timeout(value)
             | Self::Mark(value)
@@ -175,27 +176,27 @@ impl Nla for NfConntrackAttribute {
             | Self::MarkMask(value) => append_u32_be(out, *value),
             Self::CountersOrig(attributes)
             | Self::CountersReply(attributes) => {
-                attributes.as_slice().emit_nested(out)?;
+                attributes.emit_nested(out)?;
             }
             Self::SequenceAdjustOrig(attributes)
             | Self::SequenceAdjustReply(attributes) => {
-                attributes.as_slice().emit_nested(out)?;
+                attributes.emit_nested(out)?;
             }
             Self::Zone(zone) => append_u16_be(out, *zone),
             Self::SecCtx(attributes) => {
-                attributes.as_slice().emit_nested(out)?;
+                attributes.emit_nested(out)?;
             }
             Self::Timestamp(attributes) => {
-                attributes.as_slice().emit_nested(out)?;
+                attributes.emit_nested(out)?;
             }
             Self::Labels(labels) | Self::LabelsMask(labels) => {
                 append_bytes(out, labels)
             }
             Self::SynProxy(attributes) => {
-                attributes.as_slice().emit_nested(out)?;
+                attributes.emit_nested(out)?;
             }
             Self::Filter(attributes) => {
-                attributes.as_slice().emit_nested(out)?;
+                attributes.emit_nested(out)?;
             }
             Self::TimestampEvent(value) => append_u64_be(out, *value),
             Self::Other(attr) => return attr.emit_value(out),
@@ -228,15 +229,11 @@ impl Nla for NfConntrackAttribute {
 fn parse_nested<T>(
     payload: &[u8],
     error_msg: &'static str,
-) -> Result<Vec<T>, DecodeError>
+) -> Result<NfNlaList<T>, DecodeError>
 where
     for<'a> T: Parseable<NlaBuffer<'a>>,
 {
-    let mut attributes = vec![];
-    for nla in NlasIterator::new(payload)? {
-        attributes.push(T::parse(&nla).context(error_msg)?);
-    }
-    Ok(attributes)
+    parse_nf_nla_list_with(payload, |nla| T::parse(&nla).context(error_msg))
 }
 
 impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfConntrackAttribute {
