@@ -26,7 +26,11 @@ const NFTA_SET_FIELD_LEN: u16 = 1;
 pub enum NfSetField {
     /// Unspecified attribute (`NFTA_SET_FIELD_UNSPEC`).
     Unspecified,
-    /// Length of this concatenation field in bits (`NFTA_SET_FIELD_LEN`).
+    /// Length of this concatenation field in bytes (`NFTA_SET_FIELD_LEN`).
+    ///
+    /// The Linux UAPI comment says "bits", but the kernel validates and
+    /// compares these values as byte lengths. For example, an IPv4 address
+    /// field uses four and a TCP port field uses two.
     Length(u32),
     /// Unknown or unsupported attribute.
     Other(DefaultNla),
