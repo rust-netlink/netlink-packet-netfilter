@@ -25,19 +25,20 @@ use netlink_packet_netfilter::{
         NfVlanAttribute,
     },
     nftables::{
-        NfBitwise, NfBitwiseOp, NfChainAttribute, NfChainFlags, NfChainMessage,
-        NfChecksumFlags, NfChecksumType, NfCmp, NfCounterAttribute,
-        NfDataAttribute, NfDataType, NfDevHookNumber, NfDeviceAttribute,
-        NfExpressionAttribute, NfExpressions, NfGenAttribute, NfGenMessage,
-        NfHook, NfHookNumber, NfImmediate, NfInetHookNumber, NfListAttribute,
-        NfLookup, NfLookupFlags, NfMeta, NfMetaKey, NfObjectType, NfOperator,
-        NfPayload, NfPayloadBase, NfRegister, NfRuleAttribute,
-        NfRuleCompatAttribute, NfRuleCompatFlags, NfRuleCompatProtocol,
-        NfRuleMessage, NfSetAttribute, NfSetConcat, NfSetDescription,
-        NfSetElementAttribute, NfSetElementFlags, NfSetElementList,
-        NfSetElementMessage, NfSetField, NfSetFlags, NfSetMessage, NfSetPolicy,
-        NfTableAttribute, NfTableFlags, NfTableMessage, NfVerdict,
-        NfVerdictAttribute, NftablesMessage, NftablesMessageType,
+        NfArpHookNumber, NfBitwise, NfBitwiseOp, NfBridgeHookNumber,
+        NfChainAttribute, NfChainFlags, NfChainMessage, NfChecksumFlags,
+        NfChecksumType, NfCmp, NfCounterAttribute, NfDataAttribute, NfDataType,
+        NfDevHookNumber, NfDeviceAttribute, NfExpressionAttribute,
+        NfExpressions, NfGenAttribute, NfGenMessage, NfHook, NfHookNumber,
+        NfImmediate, NfInetHookNumber, NfListAttribute, NfLookup,
+        NfLookupFlags, NfMeta, NfMetaKey, NfObjectType, NfOperator, NfPayload,
+        NfPayloadBase, NfRegister, NfRuleAttribute, NfRuleCompatAttribute,
+        NfRuleCompatFlags, NfRuleCompatProtocol, NfRuleMessage, NfSetAttribute,
+        NfSetConcat, NfSetDescription, NfSetElementAttribute,
+        NfSetElementFlags, NfSetElementList, NfSetElementMessage, NfSetField,
+        NfSetFlags, NfSetMessage, NfSetPolicy, NfTableAttribute, NfTableFlags,
+        NfTableMessage, NfVerdict, NfVerdictAttribute, NftablesMessage,
+        NftablesMessageType,
     },
     DefaultMessage, NfDefaultMessage, NfHeader, NfMessage, NfMessageInner,
     NfProtoFamily, NfSubsystem,
@@ -465,11 +466,39 @@ fn public_values_are_constructible() {
     for (hook, raw) in dev_hooks {
         assert_u32_roundtrip(hook, raw);
     }
+    let bridge_hooks = [
+        (NfBridgeHookNumber::PreRouting, 0u32),
+        (NfBridgeHookNumber::LocalIn, 1),
+        (NfBridgeHookNumber::Forward, 2),
+        (NfBridgeHookNumber::LocalOut, 3),
+        (NfBridgeHookNumber::PostRouting, 4),
+        (NfBridgeHookNumber::Brouting, 5),
+        (NfBridgeHookNumber::Other(0xfe), 0xfe),
+    ];
+    for (hook, raw) in bridge_hooks {
+        assert_u32_roundtrip(hook, raw);
+    }
+    let arp_hooks = [
+        (NfArpHookNumber::In, 0u32),
+        (NfArpHookNumber::Out, 1),
+        (NfArpHookNumber::Forward, 2),
+        (NfArpHookNumber::Other(0xfe), 0xfe),
+    ];
+    for (hook, raw) in arp_hooks {
+        assert_u32_roundtrip(hook, raw);
+    }
     let _ = NfHookNumber::Inet(NfInetHookNumber::Forward);
     let _ = NfHookNumber::Dev(NfDevHookNumber::Ingress);
+    let _ = NfHookNumber::Bridge(NfBridgeHookNumber::Brouting);
+    let _ = NfHookNumber::Arp(NfArpHookNumber::Forward);
     let _ = NfHookNumber::Other(0xfe);
     assert_eq!(u32::from(NfHookNumber::Inet(NfInetHookNumber::Forward)), 2);
     assert_eq!(u32::from(NfHookNumber::Dev(NfDevHookNumber::Egress)), 1);
+    assert_eq!(
+        u32::from(NfHookNumber::Bridge(NfBridgeHookNumber::Brouting)),
+        5
+    );
+    assert_eq!(u32::from(NfHookNumber::Arp(NfArpHookNumber::Out)), 1);
     assert_eq!(u32::from(NfHookNumber::Other(0xfe)), 0xfe);
 
     let operators = [

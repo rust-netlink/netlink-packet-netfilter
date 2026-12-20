@@ -100,6 +100,101 @@ impl From<u32> for NfDevHookNumber {
     }
 }
 
+const NF_BR_PRE_ROUTING: u32 = 0;
+const NF_BR_LOCAL_IN: u32 = 1;
+const NF_BR_FORWARD: u32 = 2;
+const NF_BR_LOCAL_OUT: u32 = 3;
+const NF_BR_POST_ROUTING: u32 = 4;
+const NF_BR_BROUTING: u32 = 5;
+
+/// Bridge family hook number (`NF_BR_*`).
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[non_exhaustive]
+pub enum NfBridgeHookNumber {
+    /// Prerouting hook (`NF_BR_PRE_ROUTING`).
+    PreRouting,
+    /// Local input hook (`NF_BR_LOCAL_IN`).
+    LocalIn,
+    /// Forward hook (`NF_BR_FORWARD`).
+    Forward,
+    /// Local output hook (`NF_BR_LOCAL_OUT`).
+    LocalOut,
+    /// Postrouting hook (`NF_BR_POST_ROUTING`).
+    PostRouting,
+    /// Bridged routing hook (`NF_BR_BROUTING`).
+    Brouting,
+    /// Unknown or unsupported hook number.
+    Other(u32),
+}
+
+impl From<NfBridgeHookNumber> for u32 {
+    fn from(hook_nr: NfBridgeHookNumber) -> Self {
+        match hook_nr {
+            NfBridgeHookNumber::PreRouting => NF_BR_PRE_ROUTING,
+            NfBridgeHookNumber::LocalIn => NF_BR_LOCAL_IN,
+            NfBridgeHookNumber::Forward => NF_BR_FORWARD,
+            NfBridgeHookNumber::LocalOut => NF_BR_LOCAL_OUT,
+            NfBridgeHookNumber::PostRouting => NF_BR_POST_ROUTING,
+            NfBridgeHookNumber::Brouting => NF_BR_BROUTING,
+            NfBridgeHookNumber::Other(nr) => nr,
+        }
+    }
+}
+
+impl From<u32> for NfBridgeHookNumber {
+    fn from(value: u32) -> Self {
+        match value {
+            NF_BR_PRE_ROUTING => Self::PreRouting,
+            NF_BR_LOCAL_IN => Self::LocalIn,
+            NF_BR_FORWARD => Self::Forward,
+            NF_BR_LOCAL_OUT => Self::LocalOut,
+            NF_BR_POST_ROUTING => Self::PostRouting,
+            NF_BR_BROUTING => Self::Brouting,
+            _ => Self::Other(value),
+        }
+    }
+}
+
+const NF_ARP_IN: u32 = 0;
+const NF_ARP_OUT: u32 = 1;
+const NF_ARP_FORWARD: u32 = 2;
+
+/// ARP family hook number (`NF_ARP_*`).
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[non_exhaustive]
+pub enum NfArpHookNumber {
+    /// Input hook (`NF_ARP_IN`).
+    In,
+    /// Output hook (`NF_ARP_OUT`).
+    Out,
+    /// Forward hook (`NF_ARP_FORWARD`).
+    Forward,
+    /// Unknown or unsupported hook number.
+    Other(u32),
+}
+
+impl From<NfArpHookNumber> for u32 {
+    fn from(hook_nr: NfArpHookNumber) -> Self {
+        match hook_nr {
+            NfArpHookNumber::In => NF_ARP_IN,
+            NfArpHookNumber::Out => NF_ARP_OUT,
+            NfArpHookNumber::Forward => NF_ARP_FORWARD,
+            NfArpHookNumber::Other(nr) => nr,
+        }
+    }
+}
+
+impl From<u32> for NfArpHookNumber {
+    fn from(value: u32) -> Self {
+        match value {
+            NF_ARP_IN => Self::In,
+            NF_ARP_OUT => Self::Out,
+            NF_ARP_FORWARD => Self::Forward,
+            _ => Self::Other(value),
+        }
+    }
+}
+
 /// Chain hook number, interpreted for the chain family.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
@@ -108,6 +203,10 @@ pub enum NfHookNumber {
     Inet(NfInetHookNumber),
     /// Netdevice-family hook number.
     Dev(NfDevHookNumber),
+    /// Bridge-family hook number.
+    Bridge(NfBridgeHookNumber),
+    /// ARP-family hook number.
+    Arp(NfArpHookNumber),
     /// Unknown or unsupported hook number.
     Other(u32),
 }
@@ -124,6 +223,18 @@ impl From<NfDevHookNumber> for NfHookNumber {
     }
 }
 
+impl From<NfBridgeHookNumber> for NfHookNumber {
+    fn from(bridge_nr: NfBridgeHookNumber) -> Self {
+        Self::Bridge(bridge_nr)
+    }
+}
+
+impl From<NfArpHookNumber> for NfHookNumber {
+    fn from(arp_nr: NfArpHookNumber) -> Self {
+        Self::Arp(arp_nr)
+    }
+}
+
 #[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
 pub(crate) enum HookType {
@@ -132,6 +243,10 @@ pub(crate) enum HookType {
     Inet,
     /// Interpret the hook number as `enum nf_dev_hooks`.
     Dev,
+    /// Interpret the hook number as bridge hook constants.
+    Bridge,
+    /// Interpret the hook number as `enum nf_arp_hooks`.
+    Arp,
     /// Use netdev hooks for numbers 0 and 1 and inet hooks otherwise.
     InetOrDev,
     /// Infer the hook type from the presence of device attributes.
@@ -143,6 +258,8 @@ impl From<NfHookNumber> for u32 {
         match hook_nr {
             NfHookNumber::Inet(inet_nr) => inet_nr.into(),
             NfHookNumber::Dev(dev_nr) => dev_nr.into(),
+            NfHookNumber::Bridge(bridge_nr) => bridge_nr.into(),
+            NfHookNumber::Arp(arp_nr) => arp_nr.into(),
             NfHookNumber::Other(nr) => nr,
         }
     }
@@ -221,6 +338,10 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, HookType> for NfHook {
                         Self::Number(NfHookNumber::Inet(nr.into()))
                     }
                     HookType::Dev => Self::Number(NfHookNumber::Dev(nr.into())),
+                    HookType::Bridge => {
+                        Self::Number(NfHookNumber::Bridge(nr.into()))
+                    }
+                    HookType::Arp => Self::Number(NfHookNumber::Arp(nr.into())),
                     HookType::InetOrDev => {
                         if nr <= NF_NETDEV_EGRESS {
                             Self::Number(NfHookNumber::Dev(nr.into()))

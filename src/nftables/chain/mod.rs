@@ -10,6 +10,9 @@ pub use self::{
     attribute::NfChainAttribute,
     device::NfDeviceAttribute,
     flags::NfChainFlags,
-    hook::{NfDevHookNumber, NfHook, NfHookNumber, NfInetHookNumber},
+    hook::{
+        NfArpHookNumber, NfBridgeHookNumber, NfDevHookNumber, NfHook,
+        NfHookNumber, NfInetHookNumber,
+    },
     message::NfChainMessage,
 };

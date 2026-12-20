@@ -22,6 +22,8 @@ impl NfChainMessage {
     ) -> Result<Self, DecodeError> {
         let hook_type = match family {
             NfProtoFamily::NetDev => HookType::Dev,
+            NfProtoFamily::Bridge => HookType::Bridge,
+            NfProtoFamily::ARP => HookType::Arp,
             NfProtoFamily::Unspec => HookType::Infer,
             _ => HookType::Inet,
         };

@@ -28,8 +28,9 @@ pub use self::{
         NfVerdict, NfVerdictAttribute,
     },
     chain::{
-        NfChainAttribute, NfChainFlags, NfChainMessage, NfDevHookNumber,
-        NfDeviceAttribute, NfHook, NfHookNumber, NfInetHookNumber,
+        NfArpHookNumber, NfBridgeHookNumber, NfChainAttribute, NfChainFlags,
+        NfChainMessage, NfDevHookNumber, NfDeviceAttribute, NfHook,
+        NfHookNumber, NfInetHookNumber,
     },
     gen::{NfGenAttribute, NfGenMessage},
     message::{NftablesMessage, NftablesMessageType},
