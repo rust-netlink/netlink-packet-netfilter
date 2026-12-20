@@ -45,8 +45,8 @@ use netlink_packet_netfilter::{
         NfTableMessage, NfVerdict, NfVerdictAttribute, NftablesMessage,
         NftablesMessageType,
     },
-    DefaultMessage, NfDefaultMessage, NfHeader, NfMessage, NfMessageInner,
-    NfProtoFamily, NfSubsystem,
+    DefaultMessage, EthernetProtocol, NfDefaultMessage, NfHeader, NfMessage,
+    NfMessageInner, NfProtoFamily, NfSubsystem,
 };
 
 fn assert_u8_roundtrip<T>(value: T, raw: u8)
@@ -403,10 +403,10 @@ fn public_values_are_constructible() {
     assert!(NfHwAddr::new(&[]).is_empty());
 
     let packet_hdr = NfPacketHdr::new(
-        0x0800,
+        EthernetProtocol::Ip,
         NfPacketHook::Inet(NfInetHookNumber::LocalOut),
     );
-    assert_eq!(packet_hdr.hw_protocol(), 0x0800);
+    assert_eq!(packet_hdr.hw_protocol(), EthernetProtocol::Ip);
     assert_eq!(
         packet_hdr.hook(),
         NfPacketHook::Inet(NfInetHookNumber::LocalOut)
@@ -493,7 +493,7 @@ fn public_values_are_constructible() {
         NfPacketNla::ConntrackInfo(NfConntrackInfo::New),
         NfPacketNla::Vlan(vec![
             NfVlanAttribute::Unspecified,
-            NfVlanAttribute::Protocol(0x8100),
+            NfVlanAttribute::Protocol(EthernetProtocol::E8021Q),
             NfVlanAttribute::Tci(10),
             NfVlanAttribute::Other(other_nla.clone()),
         ]),
@@ -1516,7 +1516,7 @@ fn nlmon_captured_messages_round_trip() {
     match parsed.inner {
         NfMessageInner::Ulog(NfUlogMessage::Packet(nlas)) => {
             assert!(nlas.contains(&NfPacketNla::PacketHdr(NfPacketHdr::new(
-                0x0800,
+                EthernetProtocol::Ip,
                 NfPacketHook::Inet(NfInetHookNumber::LocalOut),
             ))));
             assert!(nlas.contains(&NfPacketNla::Prefix(
@@ -1647,13 +1647,13 @@ fn nlmon_captured_messages_round_trip() {
     match parsed.inner {
         NfMessageInner::Ulog(NfUlogMessage::Packet(nlas)) => {
             assert!(nlas.contains(&NfPacketNla::PacketHdr(NfPacketHdr::new(
-                0x0800,
+                EthernetProtocol::Ip,
                 NfPacketHook::Dev(NfDevHookNumber::Ingress),
             ))));
             assert!(nlas.contains(&NfPacketNla::HwType(NfArpHwType::Ether)));
             assert!(nlas.contains(&NfPacketNla::Vlan(vec![
                 NfVlanAttribute::Tci(10),
-                NfVlanAttribute::Protocol(0x8100),
+                NfVlanAttribute::Protocol(EthernetProtocol::E8021Q),
             ])));
             assert!(nlas.contains(&NfPacketNla::L2Header(vec![
                 0x32, 0x65, 0x1f, 0xd9, 0xae, 0x02, 0x1a, 0x59, 0xad, 0xfa,

@@ -131,4 +131,4 @@ pub use self::default::NfDefaultMessage;
 pub use self::message::{
     NfHeader, NfMessage, NfMessageInner, NfProtoFamily, NfSubsystem,
 };
-pub use netlink_packet_core::DefaultMessage;
+pub use netlink_packet_core::{DefaultMessage, EthernetProtocol};

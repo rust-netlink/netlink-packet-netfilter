@@ -3,6 +3,7 @@
 use netlink_packet_core::EmitWriter;
 
 use netlink_packet_core::EncodeError;
+use netlink_packet_core::EthernetProtocol;
 use netlink_packet_core::{
     append_u16_be, parse_u16_be, DecodeError, DefaultNla, ErrorContext, Nla,
     NlaBuffer, Parseable,
@@ -19,7 +20,7 @@ pub enum NfVlanAttribute {
     /// Unspecified attribute (`NFULA_VLAN_UNSPEC`).
     Unspecified,
     /// VLAN protocol (`NFULA_VLAN_PROTO`).
-    Protocol(u16),
+    Protocol(EthernetProtocol),
     /// VLAN tag control information (`NFULA_VLAN_TCI`).
     Tci(u16),
     /// Unknown or unsupported attribute.
@@ -39,9 +40,8 @@ impl Nla for NfVlanAttribute {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspecified => {}
-            Self::Protocol(value) | Self::Tci(value) => {
-                append_u16_be(out, *value)
-            }
+            Self::Protocol(value) => append_u16_be(out, (*value).into()),
+            Self::Tci(value) => append_u16_be(out, *value),
             Self::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
@@ -55,7 +55,8 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfVlanAttribute {
             NFULA_VLAN_UNSPEC => Self::Unspecified,
             NFULA_VLAN_PROTO => Self::Protocol(
                 parse_u16_be(payload)
-                    .context("invalid NFULA_VLAN_PROTO value")?,
+                    .context("invalid NFULA_VLAN_PROTO value")?
+                    .into(),
             ),
             NFULA_VLAN_TCI => Self::Tci(
                 parse_u16_be(payload)
@@ -63,5 +64,23 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfVlanAttribute {
             ),
             _ => Self::Other(DefaultNla::parse(buf)?),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn protocol_round_trips_unknown_ethertype() {
+        let attribute =
+            NfVlanAttribute::Protocol(EthernetProtocol::Other(0x88b6));
+        let mut buffer = Vec::new();
+
+        attribute.emit(&mut buffer).unwrap();
+
+        let parsed =
+            NfVlanAttribute::parse(&NlaBuffer::new(&buffer).unwrap()).unwrap();
+        assert_eq!(parsed, attribute);
     }
 }

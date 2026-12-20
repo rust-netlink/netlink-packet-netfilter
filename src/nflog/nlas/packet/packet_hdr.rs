@@ -4,7 +4,7 @@ use netlink_packet_core::EmitWriter;
 
 use std::mem::size_of;
 
-use netlink_packet_core::{append_bytes, EncodeError};
+use netlink_packet_core::{append_bytes, EncodeError, EthernetProtocol};
 use netlink_packet_core::{DecodeError, Nla};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -34,18 +34,21 @@ pub(crate) struct PacketHdrBuffer {
 /// NFLOG packet header (`NFULA_PACKET_HDR`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NfPacketHdr {
-    hw_protocol: u16,
+    hw_protocol: EthernetProtocol,
     hook: NfPacketHook,
 }
 
 impl NfPacketHdr {
     /// Create a packet header from the hardware protocol and hook number.
-    pub const fn new(hw_protocol: u16, hook: NfPacketHook) -> Self {
+    pub const fn new(
+        hw_protocol: EthernetProtocol,
+        hook: NfPacketHook,
+    ) -> Self {
         Self { hw_protocol, hook }
     }
 
-    /// Return the hardware protocol in host byte order.
-    pub const fn hw_protocol(&self) -> u16 {
+    /// Return the hardware protocol.
+    pub const fn hw_protocol(&self) -> EthernetProtocol {
         self.hw_protocol
     }
 
@@ -75,7 +78,7 @@ impl NfPacketHdr {
                 )
             })?;
         Ok(Self {
-            hw_protocol: u16::from_be(raw.hw_protocol),
+            hw_protocol: EthernetProtocol::from(u16::from_be(raw.hw_protocol)),
             hook: NfPacketHook::from_family(raw.hook, family),
         })
     }
@@ -86,7 +89,7 @@ impl TryFrom<&NfPacketHdr> for PacketHdrBuffer {
 
     fn try_from(value: &NfPacketHdr) -> Result<Self, Self::Error> {
         Ok(Self {
-            hw_protocol: value.hw_protocol.to_be(),
+            hw_protocol: u16::from(value.hw_protocol).to_be(),
             hook: value.hook.try_into()?,
             pad: 0,
         })
@@ -112,7 +115,7 @@ mod tests {
     #[test]
     fn constructor_and_accessors_round_trip() {
         let header = NfPacketHdr::new(
-            0x0800,
+            EthernetProtocol::Ip,
             NfPacketHook::Inet(crate::nftables::NfInetHookNumber::LocalIn),
         );
         let mut buffer = Vec::new();
@@ -121,7 +124,7 @@ mod tests {
             .emit_value(&mut EmitWriter::new(&mut buffer))
             .unwrap();
 
-        assert_eq!(header.hw_protocol(), 0x0800);
+        assert_eq!(header.hw_protocol(), EthernetProtocol::Ip);
         assert_eq!(
             header.hook(),
             NfPacketHook::Inet(crate::nftables::NfInetHookNumber::LocalIn)
@@ -135,5 +138,15 @@ mod tests {
             NfPacketHdr::parse(&buffer).unwrap().hook(),
             NfPacketHook::Other(1)
         );
+
+        let unknown = NfPacketHdr::new(
+            EthernetProtocol::Other(0x88b6),
+            NfPacketHook::Other(7),
+        );
+        let mut buffer = Vec::new();
+        unknown
+            .emit_value(&mut EmitWriter::new(&mut buffer))
+            .unwrap();
+        assert_eq!(NfPacketHdr::parse(&buffer).unwrap(), unknown);
     }
 }
