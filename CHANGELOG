@@ -49,7 +49,8 @@
   `NFT_MSG_NEWOBJ`, `NFT_MSG_GETOBJ`, `NFT_MSG_DELOBJ`,
   `NFT_MSG_GETOBJ_RESET`, and `NFT_MSG_DESTROYOBJ`, including counter,
   quota, limit, connection limit, conntrack helper/timeout/expectation,
-  security mark, and SYN proxy object data.
+  security mark, SYN proxy, and tunnel object data, including IPv4/IPv6
+  addresses, ports, flags, and VXLAN/ERSPAN/Geneve options.
 - Add typed nftables trace event messages and attributes, including
   verdict, packet headers, interfaces, marks, and conntrack metadata.
 - Expose `parse_with_family` on `NfUlogMessage` and `NfPacketNla` for
@@ -59,8 +60,9 @@
   unconfirmed queries.
 - Add typed nftables `ct`, `fib`, `hash`, `limit`, `log`, `masq`, `nat`,
   `numgen`, `queue`, `quota`, `redirect`, `reject`, `rt`, `socket`,
-  `synproxy`, and `tproxy` expressions, plus typed `counter` expressions and
-  complete `NfExpressions` decoding for all currently modeled families.
+  `synproxy`, `tproxy`, and `tunnel` expressions, plus typed `counter`
+  expressions and complete `NfExpressions` decoding for all currently
+  modeled families.
 - Expose family-aware parsing on `NfChainMessage` and `NftablesMessage` so
   chain hook numbers are interpreted with the correct protocol family.
 - Enumerate remaining IP protocol and nftables compatibility protocol values

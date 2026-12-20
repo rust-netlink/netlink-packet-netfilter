@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use std::net::{Ipv4Addr, Ipv6Addr};
+
 use bitflags::bitflags;
 use netlink_packet_core::EmitWriter;
 
@@ -12,7 +14,7 @@ use netlink_packet_core::{
 
 use crate::nftables::attributes::NfCounterAttribute;
 use crate::nftables::NfObjectType;
-use crate::nlas::validate_empty_payload;
+use crate::nlas::{validate_empty_payload, validate_fixed_payload_len};
 use crate::{NfNlaList, NfProtoFamily};
 
 const NFTA_QUOTA_UNSPEC: u16 = 0;
@@ -55,6 +57,49 @@ const NFTA_SYNPROXY_UNSPEC: u16 = 0;
 const NFTA_SYNPROXY_MSS: u16 = 1;
 const NFTA_SYNPROXY_WSCALE: u16 = 2;
 const NFTA_SYNPROXY_FLAGS: u16 = 3;
+
+const NFTA_TUNNEL_KEY_UNSPEC: u16 = 0;
+const NFTA_TUNNEL_KEY_ID: u16 = 1;
+const NFTA_TUNNEL_KEY_IP: u16 = 2;
+const NFTA_TUNNEL_KEY_IP6: u16 = 3;
+const NFTA_TUNNEL_KEY_FLAGS: u16 = 4;
+const NFTA_TUNNEL_KEY_TOS: u16 = 5;
+const NFTA_TUNNEL_KEY_TTL: u16 = 6;
+const NFTA_TUNNEL_KEY_SPORT: u16 = 7;
+const NFTA_TUNNEL_KEY_DPORT: u16 = 8;
+const NFTA_TUNNEL_KEY_OPTS: u16 = 9;
+
+const NFTA_TUNNEL_KEY_IP_UNSPEC: u16 = 0;
+const NFTA_TUNNEL_KEY_IP_SRC: u16 = 1;
+const NFTA_TUNNEL_KEY_IP_DST: u16 = 2;
+
+const NFTA_TUNNEL_KEY_IP6_UNSPEC: u16 = 0;
+const NFTA_TUNNEL_KEY_IP6_SRC: u16 = 1;
+const NFTA_TUNNEL_KEY_IP6_DST: u16 = 2;
+const NFTA_TUNNEL_KEY_IP6_FLOWLABEL: u16 = 3;
+
+const NFTA_TUNNEL_KEY_OPTS_UNSPEC: u16 = 0;
+const NFTA_TUNNEL_KEY_OPTS_VXLAN: u16 = 1;
+const NFTA_TUNNEL_KEY_OPTS_ERSPAN: u16 = 2;
+const NFTA_TUNNEL_KEY_OPTS_GENEVE: u16 = 3;
+
+const NFTA_TUNNEL_KEY_VXLAN_UNSPEC: u16 = 0;
+const NFTA_TUNNEL_KEY_VXLAN_GBP: u16 = 1;
+
+const NFTA_TUNNEL_KEY_ERSPAN_UNSPEC: u16 = 0;
+const NFTA_TUNNEL_KEY_ERSPAN_VERSION: u16 = 1;
+const NFTA_TUNNEL_KEY_ERSPAN_V1_INDEX: u16 = 2;
+const NFTA_TUNNEL_KEY_ERSPAN_V2_HWID: u16 = 3;
+const NFTA_TUNNEL_KEY_ERSPAN_V2_DIR: u16 = 4;
+
+const NFTA_TUNNEL_KEY_GENEVE_UNSPEC: u16 = 0;
+const NFTA_TUNNEL_KEY_GENEVE_CLASS: u16 = 1;
+const NFTA_TUNNEL_KEY_GENEVE_TYPE: u16 = 2;
+const NFTA_TUNNEL_KEY_GENEVE_DATA: u16 = 3;
+
+const NFT_TUNNEL_F_ZERO_CSUM_TX: u32 = 1 << 0;
+const NFT_TUNNEL_F_DONT_FRAGMENT: u32 = 1 << 1;
+const NFT_TUNNEL_F_SEQ_NUMBER: u32 = 1 << 2;
 
 const NFT_LIMIT_PKTS: u32 = 0;
 const NFT_LIMIT_PKT_BYTES: u32 = 1;
@@ -120,6 +165,21 @@ bitflags! {
         const Timestamp = NF_SYNPROXY_OPT_TIMESTAMP;
         /// Negotiate ECN (`NF_SYNPROXY_OPT_ECN`).
         const Ecn = NF_SYNPROXY_OPT_ECN;
+        const _ = !0;
+    }
+}
+
+bitflags! {
+    /// Flags of an nftables tunnel object (`NFT_TUNNEL_F_*`).
+    #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+    #[non_exhaustive]
+    pub struct NfTunnelFlags: u32 {
+        /// Compute the transmit checksum (`NFT_TUNNEL_F_ZERO_CSUM_TX`).
+        const ZeroChecksumTx = NFT_TUNNEL_F_ZERO_CSUM_TX;
+        /// Set the don't-fragment bit (`NFT_TUNNEL_F_DONT_FRAGMENT`).
+        const DontFragment = NFT_TUNNEL_F_DONT_FRAGMENT;
+        /// Use a sequence number (`NFT_TUNNEL_F_SEQ_NUMBER`).
+        const SequenceNumber = NFT_TUNNEL_F_SEQ_NUMBER;
         const _ = !0;
     }
 }
@@ -705,11 +765,526 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfSynproxyAttribute {
     }
 }
 
+/// IPv4 address attribute of an nftables tunnel object
+/// (`NFTA_TUNNEL_KEY_IP_*`).
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum NfTunnelIpAttribute {
+    /// Unspecified attribute (`NFTA_TUNNEL_KEY_IP_UNSPEC`).
+    Unspecified,
+    /// Source address (`NFTA_TUNNEL_KEY_IP_SRC`).
+    Source(Ipv4Addr),
+    /// Destination address (`NFTA_TUNNEL_KEY_IP_DST`).
+    Destination(Ipv4Addr),
+    /// Unknown or unsupported attribute.
+    Other(DefaultNla),
+}
+
+impl Nla for NfTunnelIpAttribute {
+    fn kind(&self) -> u16 {
+        match self {
+            Self::Unspecified => NFTA_TUNNEL_KEY_IP_UNSPEC,
+            Self::Source(_) => NFTA_TUNNEL_KEY_IP_SRC,
+            Self::Destination(_) => NFTA_TUNNEL_KEY_IP_DST,
+            Self::Other(attr) => attr.kind(),
+        }
+    }
+
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match self {
+            Self::Unspecified => {}
+            Self::Source(address) | Self::Destination(address) => {
+                append_bytes(out, &address.octets())
+            }
+            Self::Other(attr) => return attr.emit_value(out),
+        }
+        Ok(())
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for NfTunnelIpAttribute {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        let payload = buf.value();
+        Ok(match buf.kind_bare() {
+            NFTA_TUNNEL_KEY_IP_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_TUNNEL_KEY_IP_UNSPEC")?;
+                Self::Unspecified
+            }
+            NFTA_TUNNEL_KEY_IP_SRC => {
+                Self::Source(parse_ipv4(payload, "NFTA_TUNNEL_KEY_IP_SRC")?)
+            }
+            NFTA_TUNNEL_KEY_IP_DST => Self::Destination(parse_ipv4(
+                payload,
+                "NFTA_TUNNEL_KEY_IP_DST",
+            )?),
+            _ => Self::Other(DefaultNla::parse(buf)?),
+        })
+    }
+}
+
+/// IPv6 address attribute of an nftables tunnel object
+/// (`NFTA_TUNNEL_KEY_IP6_*`).
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum NfTunnelIp6Attribute {
+    /// Unspecified attribute (`NFTA_TUNNEL_KEY_IP6_UNSPEC`).
+    Unspecified,
+    /// Source address (`NFTA_TUNNEL_KEY_IP6_SRC`).
+    Source(Ipv6Addr),
+    /// Destination address (`NFTA_TUNNEL_KEY_IP6_DST`).
+    Destination(Ipv6Addr),
+    /// Flow label (`NFTA_TUNNEL_KEY_IP6_FLOWLABEL`).
+    FlowLabel(u32),
+    /// Unknown or unsupported attribute.
+    Other(DefaultNla),
+}
+
+impl Nla for NfTunnelIp6Attribute {
+    fn kind(&self) -> u16 {
+        match self {
+            Self::Unspecified => NFTA_TUNNEL_KEY_IP6_UNSPEC,
+            Self::Source(_) => NFTA_TUNNEL_KEY_IP6_SRC,
+            Self::Destination(_) => NFTA_TUNNEL_KEY_IP6_DST,
+            Self::FlowLabel(_) => NFTA_TUNNEL_KEY_IP6_FLOWLABEL,
+            Self::Other(attr) => attr.kind(),
+        }
+    }
+
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match self {
+            Self::Unspecified => {}
+            Self::Source(address) | Self::Destination(address) => {
+                append_bytes(out, &address.octets())
+            }
+            Self::FlowLabel(label) => append_u32_be(out, *label),
+            Self::Other(attr) => return attr.emit_value(out),
+        }
+        Ok(())
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for NfTunnelIp6Attribute {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        let payload = buf.value();
+        Ok(match buf.kind_bare() {
+            NFTA_TUNNEL_KEY_IP6_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_TUNNEL_KEY_IP6_UNSPEC")?;
+                Self::Unspecified
+            }
+            NFTA_TUNNEL_KEY_IP6_SRC => {
+                Self::Source(parse_ipv6(payload, "NFTA_TUNNEL_KEY_IP6_SRC")?)
+            }
+            NFTA_TUNNEL_KEY_IP6_DST => Self::Destination(parse_ipv6(
+                payload,
+                "NFTA_TUNNEL_KEY_IP6_DST",
+            )?),
+            NFTA_TUNNEL_KEY_IP6_FLOWLABEL => Self::FlowLabel(
+                parse_u32_be(payload)
+                    .context("invalid NFTA_TUNNEL_KEY_IP6_FLOWLABEL value")?,
+            ),
+            _ => Self::Other(DefaultNla::parse(buf)?),
+        })
+    }
+}
+
+/// VXLAN option attribute of an nftables tunnel object
+/// (`NFTA_TUNNEL_KEY_VXLAN_*`).
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum NfTunnelVxlanAttribute {
+    /// Unspecified attribute (`NFTA_TUNNEL_KEY_VXLAN_UNSPEC`).
+    Unspecified,
+    /// VXLAN group-based policy ID (`NFTA_TUNNEL_KEY_VXLAN_GBP`).
+    GroupPolicyId(u32),
+    /// Unknown or unsupported attribute.
+    Other(DefaultNla),
+}
+
+impl Nla for NfTunnelVxlanAttribute {
+    fn kind(&self) -> u16 {
+        match self {
+            Self::Unspecified => NFTA_TUNNEL_KEY_VXLAN_UNSPEC,
+            Self::GroupPolicyId(_) => NFTA_TUNNEL_KEY_VXLAN_GBP,
+            Self::Other(attr) => attr.kind(),
+        }
+    }
+
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match self {
+            Self::Unspecified => {}
+            Self::GroupPolicyId(value) => append_u32_be(out, *value),
+            Self::Other(attr) => return attr.emit_value(out),
+        }
+        Ok(())
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for NfTunnelVxlanAttribute {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        let payload = buf.value();
+        Ok(match buf.kind_bare() {
+            NFTA_TUNNEL_KEY_VXLAN_UNSPEC => {
+                validate_empty_payload(
+                    payload,
+                    "NFTA_TUNNEL_KEY_VXLAN_UNSPEC",
+                )?;
+                Self::Unspecified
+            }
+            NFTA_TUNNEL_KEY_VXLAN_GBP => Self::GroupPolicyId(
+                parse_u32_be(payload)
+                    .context("invalid NFTA_TUNNEL_KEY_VXLAN_GBP value")?,
+            ),
+            _ => Self::Other(DefaultNla::parse(buf)?),
+        })
+    }
+}
+
+/// ERSPAN option attribute of an nftables tunnel object
+/// (`NFTA_TUNNEL_KEY_ERSPAN_*`).
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum NfTunnelErspanAttribute {
+    /// Unspecified attribute (`NFTA_TUNNEL_KEY_ERSPAN_UNSPEC`).
+    Unspecified,
+    /// ERSPAN version (`NFTA_TUNNEL_KEY_ERSPAN_VERSION`).
+    Version(u32),
+    /// ERSPAN v1 index (`NFTA_TUNNEL_KEY_ERSPAN_V1_INDEX`).
+    V1Index(u32),
+    /// ERSPAN v2 hardware ID (`NFTA_TUNNEL_KEY_ERSPAN_V2_HWID`).
+    V2HardwareId(u8),
+    /// ERSPAN v2 direction (`NFTA_TUNNEL_KEY_ERSPAN_V2_DIR`).
+    V2Direction(u8),
+    /// Unknown or unsupported attribute.
+    Other(DefaultNla),
+}
+
+impl Nla for NfTunnelErspanAttribute {
+    fn kind(&self) -> u16 {
+        match self {
+            Self::Unspecified => NFTA_TUNNEL_KEY_ERSPAN_UNSPEC,
+            Self::Version(_) => NFTA_TUNNEL_KEY_ERSPAN_VERSION,
+            Self::V1Index(_) => NFTA_TUNNEL_KEY_ERSPAN_V1_INDEX,
+            Self::V2HardwareId(_) => NFTA_TUNNEL_KEY_ERSPAN_V2_HWID,
+            Self::V2Direction(_) => NFTA_TUNNEL_KEY_ERSPAN_V2_DIR,
+            Self::Other(attr) => attr.kind(),
+        }
+    }
+
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match self {
+            Self::Unspecified => {}
+            Self::Version(value) | Self::V1Index(value) => {
+                append_u32_be(out, *value)
+            }
+            Self::V2HardwareId(value) | Self::V2Direction(value) => {
+                append_u8(out, *value)
+            }
+            Self::Other(attr) => return attr.emit_value(out),
+        }
+        Ok(())
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for NfTunnelErspanAttribute {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        let payload = buf.value();
+        Ok(match buf.kind_bare() {
+            NFTA_TUNNEL_KEY_ERSPAN_UNSPEC => {
+                validate_empty_payload(
+                    payload,
+                    "NFTA_TUNNEL_KEY_ERSPAN_UNSPEC",
+                )?;
+                Self::Unspecified
+            }
+            NFTA_TUNNEL_KEY_ERSPAN_VERSION => Self::Version(
+                parse_u32_be(payload)
+                    .context("invalid NFTA_TUNNEL_KEY_ERSPAN_VERSION value")?,
+            ),
+            NFTA_TUNNEL_KEY_ERSPAN_V1_INDEX => Self::V1Index(
+                parse_u32_be(payload)
+                    .context("invalid NFTA_TUNNEL_KEY_ERSPAN_V1_INDEX value")?,
+            ),
+            NFTA_TUNNEL_KEY_ERSPAN_V2_HWID => Self::V2HardwareId(
+                parse_u8(payload)
+                    .context("invalid NFTA_TUNNEL_KEY_ERSPAN_V2_HWID value")?,
+            ),
+            NFTA_TUNNEL_KEY_ERSPAN_V2_DIR => Self::V2Direction(
+                parse_u8(payload)
+                    .context("invalid NFTA_TUNNEL_KEY_ERSPAN_V2_DIR value")?,
+            ),
+            _ => Self::Other(DefaultNla::parse(buf)?),
+        })
+    }
+}
+
+/// Geneve option attribute of an nftables tunnel object
+/// (`NFTA_TUNNEL_KEY_GENEVE_*`).
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum NfTunnelGeneveAttribute {
+    /// Unspecified attribute (`NFTA_TUNNEL_KEY_GENEVE_UNSPEC`).
+    Unspecified,
+    /// Geneve option class (`NFTA_TUNNEL_KEY_GENEVE_CLASS`).
+    Class(u16),
+    /// Geneve option type (`NFTA_TUNNEL_KEY_GENEVE_TYPE`).
+    Type(u8),
+    /// Geneve option data (`NFTA_TUNNEL_KEY_GENEVE_DATA`).
+    Data(Vec<u8>),
+    /// Unknown or unsupported attribute.
+    Other(DefaultNla),
+}
+
+impl Nla for NfTunnelGeneveAttribute {
+    fn kind(&self) -> u16 {
+        match self {
+            Self::Unspecified => NFTA_TUNNEL_KEY_GENEVE_UNSPEC,
+            Self::Class(_) => NFTA_TUNNEL_KEY_GENEVE_CLASS,
+            Self::Type(_) => NFTA_TUNNEL_KEY_GENEVE_TYPE,
+            Self::Data(_) => NFTA_TUNNEL_KEY_GENEVE_DATA,
+            Self::Other(attr) => attr.kind(),
+        }
+    }
+
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match self {
+            Self::Unspecified => {}
+            Self::Class(value) => append_u16_be(out, *value),
+            Self::Type(value) => append_u8(out, *value),
+            Self::Data(data) => append_bytes(out, data.as_slice()),
+            Self::Other(attr) => return attr.emit_value(out),
+        }
+        Ok(())
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for NfTunnelGeneveAttribute {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        let payload = buf.value();
+        Ok(match buf.kind_bare() {
+            NFTA_TUNNEL_KEY_GENEVE_UNSPEC => {
+                validate_empty_payload(
+                    payload,
+                    "NFTA_TUNNEL_KEY_GENEVE_UNSPEC",
+                )?;
+                Self::Unspecified
+            }
+            NFTA_TUNNEL_KEY_GENEVE_CLASS => Self::Class(
+                parse_u16_be(payload)
+                    .context("invalid NFTA_TUNNEL_KEY_GENEVE_CLASS value")?,
+            ),
+            NFTA_TUNNEL_KEY_GENEVE_TYPE => Self::Type(
+                parse_u8(payload)
+                    .context("invalid NFTA_TUNNEL_KEY_GENEVE_TYPE value")?,
+            ),
+            NFTA_TUNNEL_KEY_GENEVE_DATA => Self::Data(payload.to_vec()),
+            _ => Self::Other(DefaultNla::parse(buf)?),
+        })
+    }
+}
+
+/// Tunnel option attribute of an nftables tunnel object
+/// (`NFTA_TUNNEL_KEY_OPTS_*`).
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum NfTunnelOptionAttribute {
+    /// Unspecified attribute (`NFTA_TUNNEL_KEY_OPTS_UNSPEC`).
+    Unspecified,
+    /// VXLAN option (`NFTA_TUNNEL_KEY_OPTS_VXLAN`).
+    Vxlan(NfNlaList<NfTunnelVxlanAttribute>),
+    /// ERSPAN option (`NFTA_TUNNEL_KEY_OPTS_ERSPAN`).
+    Erspan(NfNlaList<NfTunnelErspanAttribute>),
+    /// Geneve option (`NFTA_TUNNEL_KEY_OPTS_GENEVE`).
+    Geneve(NfNlaList<NfTunnelGeneveAttribute>),
+    /// Unknown or unsupported attribute.
+    Other(DefaultNla),
+}
+
+impl Nla for NfTunnelOptionAttribute {
+    fn kind(&self) -> u16 {
+        match self {
+            Self::Unspecified => NFTA_TUNNEL_KEY_OPTS_UNSPEC,
+            Self::Vxlan(_) => NFTA_TUNNEL_KEY_OPTS_VXLAN | NLA_F_NESTED,
+            Self::Erspan(_) => NFTA_TUNNEL_KEY_OPTS_ERSPAN | NLA_F_NESTED,
+            Self::Geneve(_) => NFTA_TUNNEL_KEY_OPTS_GENEVE | NLA_F_NESTED,
+            Self::Other(attr) => attr.kind(),
+        }
+    }
+
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match self {
+            Self::Unspecified => {}
+            Self::Vxlan(attributes) => attributes.emit_nested(out)?,
+            Self::Erspan(attributes) => attributes.emit_nested(out)?,
+            Self::Geneve(attributes) => attributes.emit_nested(out)?,
+            Self::Other(attr) => return attr.emit_value(out),
+        }
+        Ok(())
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for NfTunnelOptionAttribute {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        let payload = buf.value();
+        Ok(match buf.kind_bare() {
+            NFTA_TUNNEL_KEY_OPTS_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_TUNNEL_KEY_OPTS_UNSPEC")?;
+                Self::Unspecified
+            }
+            NFTA_TUNNEL_KEY_OPTS_VXLAN => Self::Vxlan(
+                NfNlaList::parse(payload)
+                    .context("invalid NFTA_TUNNEL_KEY_OPTS_VXLAN value")?,
+            ),
+            NFTA_TUNNEL_KEY_OPTS_ERSPAN => Self::Erspan(
+                NfNlaList::parse(payload)
+                    .context("invalid NFTA_TUNNEL_KEY_OPTS_ERSPAN value")?,
+            ),
+            NFTA_TUNNEL_KEY_OPTS_GENEVE => Self::Geneve(
+                NfNlaList::parse(payload)
+                    .context("invalid NFTA_TUNNEL_KEY_OPTS_GENEVE value")?,
+            ),
+            _ => Self::Other(DefaultNla::parse(buf)?),
+        })
+    }
+}
+
+/// Attribute of an nftables tunnel object (`NFTA_TUNNEL_KEY_*`).
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum NfTunnelAttribute {
+    /// Unspecified attribute (`NFTA_TUNNEL_KEY_UNSPEC`).
+    Unspecified,
+    /// Tunnel ID (`NFTA_TUNNEL_KEY_ID`).
+    Id(u32),
+    /// IPv4 tunnel addresses (`NFTA_TUNNEL_KEY_IP`).
+    Ipv4(NfNlaList<NfTunnelIpAttribute>),
+    /// IPv6 tunnel addresses (`NFTA_TUNNEL_KEY_IP6`).
+    Ipv6(NfNlaList<NfTunnelIp6Attribute>),
+    /// Tunnel flags (`NFTA_TUNNEL_KEY_FLAGS`).
+    Flags(NfTunnelFlags),
+    /// Tunnel TOS (`NFTA_TUNNEL_KEY_TOS`).
+    Tos(u8),
+    /// Tunnel TTL (`NFTA_TUNNEL_KEY_TTL`).
+    Ttl(u8),
+    /// Source port (`NFTA_TUNNEL_KEY_SPORT`).
+    SourcePort(u16),
+    /// Destination port (`NFTA_TUNNEL_KEY_DPORT`).
+    DestinationPort(u16),
+    /// Tunnel options (`NFTA_TUNNEL_KEY_OPTS`).
+    Options(NfNlaList<NfTunnelOptionAttribute>),
+    /// Unknown or unsupported attribute.
+    Other(DefaultNla),
+}
+
+impl Nla for NfTunnelAttribute {
+    fn kind(&self) -> u16 {
+        match self {
+            Self::Unspecified => NFTA_TUNNEL_KEY_UNSPEC,
+            Self::Id(_) => NFTA_TUNNEL_KEY_ID,
+            Self::Ipv4(_) => NFTA_TUNNEL_KEY_IP | NLA_F_NESTED,
+            Self::Ipv6(_) => NFTA_TUNNEL_KEY_IP6 | NLA_F_NESTED,
+            Self::Flags(_) => NFTA_TUNNEL_KEY_FLAGS,
+            Self::Tos(_) => NFTA_TUNNEL_KEY_TOS,
+            Self::Ttl(_) => NFTA_TUNNEL_KEY_TTL,
+            Self::SourcePort(_) => NFTA_TUNNEL_KEY_SPORT,
+            Self::DestinationPort(_) => NFTA_TUNNEL_KEY_DPORT,
+            Self::Options(_) => NFTA_TUNNEL_KEY_OPTS | NLA_F_NESTED,
+            Self::Other(attr) => attr.kind(),
+        }
+    }
+
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match self {
+            Self::Unspecified => {}
+            Self::Id(value) => append_u32_be(out, *value),
+            Self::Ipv4(attributes) => attributes.emit_nested(out)?,
+            Self::Ipv6(attributes) => attributes.emit_nested(out)?,
+            Self::Flags(flags) => append_u32_be(out, flags.bits()),
+            Self::Tos(value) | Self::Ttl(value) => append_u8(out, *value),
+            Self::SourcePort(port) | Self::DestinationPort(port) => {
+                append_u16_be(out, *port)
+            }
+            Self::Options(attributes) => attributes.emit_nested(out)?,
+            Self::Other(attr) => return attr.emit_value(out),
+        }
+        Ok(())
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for NfTunnelAttribute {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        let payload = buf.value();
+        Ok(match buf.kind_bare() {
+            NFTA_TUNNEL_KEY_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_TUNNEL_KEY_UNSPEC")?;
+                Self::Unspecified
+            }
+            NFTA_TUNNEL_KEY_ID => Self::Id(
+                parse_u32_be(payload)
+                    .context("invalid NFTA_TUNNEL_KEY_ID value")?,
+            ),
+            NFTA_TUNNEL_KEY_IP => Self::Ipv4(
+                NfNlaList::parse(payload)
+                    .context("invalid NFTA_TUNNEL_KEY_IP value")?,
+            ),
+            NFTA_TUNNEL_KEY_IP6 => Self::Ipv6(
+                NfNlaList::parse(payload)
+                    .context("invalid NFTA_TUNNEL_KEY_IP6 value")?,
+            ),
+            NFTA_TUNNEL_KEY_FLAGS => {
+                Self::Flags(NfTunnelFlags::from_bits_retain(
+                    parse_u32_be(payload)
+                        .context("invalid NFTA_TUNNEL_KEY_FLAGS value")?,
+                ))
+            }
+            NFTA_TUNNEL_KEY_TOS => Self::Tos(
+                parse_u8(payload)
+                    .context("invalid NFTA_TUNNEL_KEY_TOS value")?,
+            ),
+            NFTA_TUNNEL_KEY_TTL => Self::Ttl(
+                parse_u8(payload)
+                    .context("invalid NFTA_TUNNEL_KEY_TTL value")?,
+            ),
+            NFTA_TUNNEL_KEY_SPORT => Self::SourcePort(
+                parse_u16_be(payload)
+                    .context("invalid NFTA_TUNNEL_KEY_SPORT value")?,
+            ),
+            NFTA_TUNNEL_KEY_DPORT => Self::DestinationPort(
+                parse_u16_be(payload)
+                    .context("invalid NFTA_TUNNEL_KEY_DPORT value")?,
+            ),
+            NFTA_TUNNEL_KEY_OPTS => Self::Options(
+                NfNlaList::parse(payload)
+                    .context("invalid NFTA_TUNNEL_KEY_OPTS value")?,
+            ),
+            _ => Self::Other(DefaultNla::parse(buf)?),
+        })
+    }
+}
+
+fn parse_ipv4(
+    payload: &[u8],
+    field: &'static str,
+) -> Result<Ipv4Addr, DecodeError> {
+    validate_fixed_payload_len(payload, 4, field)?;
+    let mut octets = [0u8; 4];
+    octets.copy_from_slice(payload);
+    Ok(Ipv4Addr::from(octets))
+}
+
+fn parse_ipv6(
+    payload: &[u8],
+    field: &'static str,
+) -> Result<Ipv6Addr, DecodeError> {
+    validate_fixed_payload_len(payload, 16, field)?;
+    let mut octets = [0u8; 16];
+    octets.copy_from_slice(payload);
+    Ok(Ipv6Addr::from(octets))
+}
+
 /// Payload of the `NFTA_OBJ_DATA` attribute.
 ///
 /// nftables uses a different nested attribute layout for every stateful
-/// object type. Tunnel object data remains available through the typed raw
-/// attribute list until its nested key/options layout is modeled.
+/// object type.
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NfObjectData {
@@ -723,6 +1298,8 @@ pub enum NfObjectData {
     Limit(NfNlaList<NfLimitAttribute>),
     /// Connection limit data (`NFT_OBJECT_CONNLIMIT`).
     ConnLimit(NfNlaList<NfConnLimitAttribute>),
+    /// Tunnel data (`NFT_OBJECT_TUNNEL`).
+    Tunnel(NfNlaList<NfTunnelAttribute>),
     /// Connection tracking timeout data (`NFT_OBJECT_CT_TIMEOUT`).
     CtTimeout(NfNlaList<NfCtTimeoutAttribute>),
     /// Security mark data (`NFT_OBJECT_SECMARK`).
@@ -756,6 +1333,9 @@ impl NfObjectData {
             Some(NfObjectType::ConnLimit) => {
                 Self::ConnLimit(NfNlaList::parse(payload)?)
             }
+            Some(NfObjectType::Tunnel) => {
+                Self::Tunnel(NfNlaList::parse(payload)?)
+            }
             Some(NfObjectType::CtTimeout) => {
                 Self::CtTimeout(NfNlaList::parse(payload)?)
             }
@@ -781,6 +1361,7 @@ impl Emitable for NfObjectData {
             Self::CtHelper(attributes) => attributes.emit_nested(out),
             Self::Limit(attributes) => attributes.emit_nested(out),
             Self::ConnLimit(attributes) => attributes.emit_nested(out),
+            Self::Tunnel(attributes) => attributes.emit_nested(out),
             Self::CtTimeout(attributes) => attributes.emit_nested(out),
             Self::Secmark(attributes) => attributes.emit_nested(out),
             Self::CtExpect(attributes) => attributes.emit_nested(out),
@@ -802,7 +1383,9 @@ mod tests {
         NfCtHelperAttribute, NfCtTimeoutAttribute, NfLimitAttribute,
         NfLimitFlags, NfLimitType, NfObjectData, NfProtoFamily,
         NfQuotaAttribute, NfQuotaFlags, NfSecmarkAttribute,
-        NfSynproxyAttribute, NfSynproxyFlags,
+        NfSynproxyAttribute, NfSynproxyFlags, NfTunnelAttribute,
+        NfTunnelErspanAttribute, NfTunnelFlags, NfTunnelGeneveAttribute,
+        NfTunnelIpAttribute, NfTunnelOptionAttribute, NfTunnelVxlanAttribute,
     };
 
     fn emitted<T: netlink_packet_core::Nla>(
@@ -865,6 +1448,51 @@ mod tests {
                     | NfSynproxyFlags::Timestamp,
             ),
         ]);
+        let tunnel = NfNlaList::from(vec![
+            NfTunnelAttribute::Id(42),
+            NfTunnelAttribute::Ipv4(
+                vec![
+                    NfTunnelIpAttribute::Source("192.0.2.1".parse().unwrap()),
+                    NfTunnelIpAttribute::Destination(
+                        "198.51.100.1".parse().unwrap(),
+                    ),
+                ]
+                .into(),
+            ),
+            NfTunnelAttribute::Flags(
+                NfTunnelFlags::ZeroChecksumTx | NfTunnelFlags::DontFragment,
+            ),
+            NfTunnelAttribute::Tos(1),
+            NfTunnelAttribute::Ttl(64),
+            NfTunnelAttribute::SourcePort(1000),
+            NfTunnelAttribute::DestinationPort(2000),
+            NfTunnelAttribute::Options(
+                vec![
+                    NfTunnelOptionAttribute::Vxlan(
+                        vec![NfTunnelVxlanAttribute::GroupPolicyId(7)].into(),
+                    ),
+                    NfTunnelOptionAttribute::Erspan(
+                        vec![
+                            NfTunnelErspanAttribute::Version(2),
+                            NfTunnelErspanAttribute::V2HardwareId(3),
+                            NfTunnelErspanAttribute::V2Direction(1),
+                        ]
+                        .into(),
+                    ),
+                    NfTunnelOptionAttribute::Geneve(
+                        vec![
+                            NfTunnelGeneveAttribute::Class(0x1234),
+                            NfTunnelGeneveAttribute::Type(1),
+                            NfTunnelGeneveAttribute::Data(vec![
+                                0xaa, 0xbb, 0xcc, 0xdd,
+                            ]),
+                        ]
+                        .into(),
+                    ),
+                ]
+                .into(),
+            ),
+        ]);
 
         let cases = vec![
             (
@@ -886,6 +1514,11 @@ mod tests {
                 NfObjectType::ConnLimit,
                 emitted(&conn_limit),
                 NfObjectData::ConnLimit(conn_limit),
+            ),
+            (
+                NfObjectType::Tunnel,
+                emitted(&tunnel),
+                NfObjectData::Tunnel(tunnel),
             ),
             (
                 NfObjectType::CtTimeout,

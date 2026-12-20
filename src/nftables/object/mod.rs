@@ -13,6 +13,9 @@ pub use self::{
         NfCtHelperAttribute, NfCtTimeoutAttribute, NfLimitAttribute,
         NfLimitFlags, NfLimitType, NfObjectData, NfQuotaAttribute,
         NfQuotaFlags, NfSecmarkAttribute, NfSynproxyAttribute, NfSynproxyFlags,
+        NfTunnelAttribute, NfTunnelErspanAttribute, NfTunnelFlags,
+        NfTunnelGeneveAttribute, NfTunnelIp6Attribute, NfTunnelIpAttribute,
+        NfTunnelOptionAttribute, NfTunnelVxlanAttribute,
     },
     message::NfObjectMessage,
 };

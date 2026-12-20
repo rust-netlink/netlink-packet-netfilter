@@ -59,8 +59,11 @@ use netlink_packet_netfilter::{
         NfSetMessage, NfSetPolicy, NfSocketAttribute, NfSocketKey,
         NfSynproxyAttribute, NfSynproxyFlags, NfTableAttribute, NfTableFlags,
         NfTableMessage, NfTproxyAttribute, NfTraceAttribute, NfTraceMessage,
-        NfTraceType, NfVerdict, NfVerdictAttribute, NftablesMessage,
-        NftablesMessageType,
+        NfTraceType, NfTunnelAttribute, NfTunnelErspanAttribute,
+        NfTunnelExpressionAttribute, NfTunnelFlags, NfTunnelGeneveAttribute,
+        NfTunnelIp6Attribute, NfTunnelIpAttribute, NfTunnelKey, NfTunnelMode,
+        NfTunnelOptionAttribute, NfTunnelVxlanAttribute, NfVerdict,
+        NfVerdictAttribute, NftablesMessage, NftablesMessageType,
     },
     DefaultMessage, EthernetProtocol, NfDefaultMessage, NfHeader, NfMessage,
     NfMessageInner, NfNlaList, NfProtoFamily, NfSubsystem,
@@ -1420,6 +1423,18 @@ fn public_values_are_constructible() {
             ]
             .into(),
         ),
+        NfExpressions::Tunnel(
+            vec![
+                NfTunnelExpressionAttribute::Unspecified,
+                NfTunnelExpressionAttribute::Key(NfTunnelKey::Id),
+                NfTunnelExpressionAttribute::DestinationRegister(
+                    NfRegister::Reg1,
+                ),
+                NfTunnelExpressionAttribute::Mode(NfTunnelMode::Rx),
+                NfTunnelExpressionAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
     ];
     for expression in &additional_expressions {
         let converted = NfExpression::from(expression.clone());
@@ -1738,6 +1753,88 @@ fn public_values_are_constructible() {
                         | NfSynproxyFlags::Timestamp,
                 ),
                 NfSynproxyAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfObjectData::Tunnel(
+            vec![
+                NfTunnelAttribute::Unspecified,
+                NfTunnelAttribute::Id(42),
+                NfTunnelAttribute::Ipv4(
+                    vec![
+                        NfTunnelIpAttribute::Unspecified,
+                        NfTunnelIpAttribute::Source(Ipv4Addr::new(
+                            192, 0, 2, 1,
+                        )),
+                        NfTunnelIpAttribute::Destination(Ipv4Addr::new(
+                            198, 51, 100, 1,
+                        )),
+                        NfTunnelIpAttribute::Other(other_nla.clone()),
+                    ]
+                    .into(),
+                ),
+                NfTunnelAttribute::Ipv6(
+                    vec![
+                        NfTunnelIp6Attribute::Unspecified,
+                        NfTunnelIp6Attribute::Source(Ipv6Addr::LOCALHOST),
+                        NfTunnelIp6Attribute::Destination(Ipv6Addr::LOCALHOST),
+                        NfTunnelIp6Attribute::FlowLabel(1),
+                        NfTunnelIp6Attribute::Other(other_nla.clone()),
+                    ]
+                    .into(),
+                ),
+                NfTunnelAttribute::Flags(
+                    NfTunnelFlags::ZeroChecksumTx | NfTunnelFlags::DontFragment,
+                ),
+                NfTunnelAttribute::Tos(1),
+                NfTunnelAttribute::Ttl(64),
+                NfTunnelAttribute::SourcePort(1000),
+                NfTunnelAttribute::DestinationPort(2000),
+                NfTunnelAttribute::Options(
+                    vec![
+                        NfTunnelOptionAttribute::Unspecified,
+                        NfTunnelOptionAttribute::Vxlan(
+                            vec![
+                                NfTunnelVxlanAttribute::Unspecified,
+                                NfTunnelVxlanAttribute::GroupPolicyId(7),
+                                NfTunnelVxlanAttribute::Other(
+                                    other_nla.clone(),
+                                ),
+                            ]
+                            .into(),
+                        ),
+                        NfTunnelOptionAttribute::Erspan(
+                            vec![
+                                NfTunnelErspanAttribute::Unspecified,
+                                NfTunnelErspanAttribute::Version(2),
+                                NfTunnelErspanAttribute::V1Index(3),
+                                NfTunnelErspanAttribute::V2HardwareId(4),
+                                NfTunnelErspanAttribute::V2Direction(1),
+                                NfTunnelErspanAttribute::Other(
+                                    other_nla.clone(),
+                                ),
+                            ]
+                            .into(),
+                        ),
+                        NfTunnelOptionAttribute::Geneve(
+                            vec![
+                                NfTunnelGeneveAttribute::Unspecified,
+                                NfTunnelGeneveAttribute::Class(0x1234),
+                                NfTunnelGeneveAttribute::Type(1),
+                                NfTunnelGeneveAttribute::Data(vec![
+                                    0xaa, 0xbb, 0xcc, 0xdd,
+                                ]),
+                                NfTunnelGeneveAttribute::Other(
+                                    other_nla.clone(),
+                                ),
+                            ]
+                            .into(),
+                        ),
+                        NfTunnelOptionAttribute::Other(other_nla.clone()),
+                    ]
+                    .into(),
+                ),
+                NfTunnelAttribute::Other(other_nla.clone()),
             ]
             .into(),
         ),

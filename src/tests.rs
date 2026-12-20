@@ -35,7 +35,10 @@ use crate::{
         NfRuleCompatAttribute, NfSecmarkAttribute, NfSetAttribute,
         NfSetDescription, NfSetElementAttribute, NfSetElementList, NfSetField,
         NfSocketAttribute, NfSynproxyAttribute, NfTableAttribute,
-        NfTproxyAttribute, NfVerdictAttribute, NftablesMessage,
+        NfTproxyAttribute, NfTunnelAttribute, NfTunnelErspanAttribute,
+        NfTunnelExpressionAttribute, NfTunnelGeneveAttribute,
+        NfTunnelIp6Attribute, NfTunnelIpAttribute, NfTunnelOptionAttribute,
+        NfTunnelVxlanAttribute, NfVerdictAttribute, NftablesMessage,
     },
     DefaultMessage, NfDefaultMessage, NfHeader, NfMessage, NfMessageInner,
 };
@@ -1356,6 +1359,14 @@ fn test_empty_wire_attributes_preserve_exact_length() {
     assert_wire_attribute_empty_policy::<NfRtAttribute>();
     assert_wire_attribute_empty_policy::<NfSocketAttribute>();
     assert_wire_attribute_empty_policy::<NfTproxyAttribute>();
+    assert_wire_attribute_empty_policy::<NfTunnelExpressionAttribute>();
+    assert_wire_attribute_empty_policy::<NfTunnelAttribute>();
+    assert_wire_attribute_empty_policy::<NfTunnelIpAttribute>();
+    assert_wire_attribute_empty_policy::<NfTunnelIp6Attribute>();
+    assert_wire_attribute_empty_policy::<NfTunnelOptionAttribute>();
+    assert_wire_attribute_empty_policy::<NfTunnelVxlanAttribute>();
+    assert_wire_attribute_empty_policy::<NfTunnelErspanAttribute>();
+    assert_wire_attribute_empty_policy::<NfTunnelGeneveAttribute>();
     assert_wire_attribute_empty_policy::<NfChainAttribute>();
     assert_wire_attribute_empty_policy::<NfDeviceAttribute>();
     assert_wire_attribute_empty_policy::<NfGenAttribute>();

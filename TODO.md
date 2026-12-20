@@ -2,9 +2,8 @@
 
 ## API coverage
 
-- Model the remaining nftables expression families, including `tunnel`, `xt`,
-  and any other kernel expression types not yet represented.
-- Model the nested tunnel stateful object data key and option attributes.
+- Model the `xt` compatibility expression family and any other kernel
+  expression types not yet represented.
 - Add typed modules for the named but opaque nfnetlink subsystems:
   `ConntrackExpectation`, `Queue`, `Osf`, `IpSet`, `Acct`,
   `ConntrackTimeout`, `ConntrackHelper`, `NftCompat`, and `Hook`.

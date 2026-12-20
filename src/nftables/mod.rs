@@ -34,7 +34,8 @@ pub use self::{
         NfOperator, NfPayload, NfPayloadBase, NfQueueAttribute, NfQueueFlags,
         NfRedirectAttribute, NfRegister, NfRejectAttribute, NfRejectType,
         NfRtAttribute, NfRtKey, NfSocketAttribute, NfSocketKey,
-        NfTproxyAttribute, NfVerdict, NfVerdictAttribute,
+        NfTproxyAttribute, NfTunnelExpressionAttribute, NfTunnelKey,
+        NfTunnelMode, NfVerdict, NfVerdictAttribute,
     },
     chain::{
         NfArpHookNumber, NfBridgeHookNumber, NfChainAttribute, NfChainFlags,
@@ -52,7 +53,10 @@ pub use self::{
         NfCtHelperAttribute, NfCtTimeoutAttribute, NfLimitAttribute,
         NfLimitFlags, NfLimitType, NfObjectAttribute, NfObjectData,
         NfObjectMessage, NfQuotaAttribute, NfQuotaFlags, NfSecmarkAttribute,
-        NfSynproxyAttribute, NfSynproxyFlags,
+        NfSynproxyAttribute, NfSynproxyFlags, NfTunnelAttribute,
+        NfTunnelErspanAttribute, NfTunnelFlags, NfTunnelGeneveAttribute,
+        NfTunnelIp6Attribute, NfTunnelIpAttribute, NfTunnelOptionAttribute,
+        NfTunnelVxlanAttribute,
     },
     rule::{
         NfRuleAttribute, NfRuleCompatAttribute, NfRuleCompatFlags,

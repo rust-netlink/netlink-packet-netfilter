@@ -23,6 +23,7 @@ mod reject;
 mod rt;
 mod socket;
 mod tproxy;
+mod tunnel;
 
 use crate::nftables::attributes::counter::NfCounterAttribute;
 use crate::nftables::attributes::{list::NFTA_LIST_ELEM, NfListAttribute};
@@ -60,6 +61,7 @@ pub use self::{
     rt::{NfRtAttribute, NfRtKey},
     socket::{NfSocketAttribute, NfSocketKey},
     tproxy::NfTproxyAttribute,
+    tunnel::{NfTunnelExpressionAttribute, NfTunnelKey, NfTunnelMode},
 };
 
 use netlink_packet_core::{
@@ -121,6 +123,8 @@ pub enum NfExpressions {
     Synproxy(NfNlaList<NfSynproxyAttribute>),
     /// `tproxy` expression attributes.
     Tproxy(NfNlaList<NfTproxyAttribute>),
+    /// `tunnel` expression attributes.
+    Tunnel(NfNlaList<NfTunnelExpressionAttribute>),
     /// Expression attributes without a known expression name.
     Unknown(NfNlaList<DefaultNla>),
     /// Unknown expression type with its raw attributes.
@@ -207,6 +211,7 @@ impl From<NfExpressions> for NfExpression {
             NfExpressions::Socket(_) => Some("socket"),
             NfExpressions::Synproxy(_) => Some("synproxy"),
             NfExpressions::Tproxy(_) => Some("tproxy"),
+            NfExpressions::Tunnel(_) => Some("tunnel"),
             NfExpressions::Unknown(_) => None,
             NfExpressions::Other {
                 ref expression_type,
@@ -288,6 +293,7 @@ impl Emitable for NfExpressions {
             Self::Socket(attrs) => attrs.emit_nested(out)?,
             Self::Synproxy(attrs) => attrs.emit_nested(out)?,
             Self::Tproxy(attrs) => attrs.emit_nested(out)?,
+            Self::Tunnel(attrs) => attrs.emit_nested(out)?,
             Self::Unknown(attrs) => attrs.emit_nested(out)?,
             Self::Other { attributes, .. } => attributes.emit_nested(out)?,
         }
@@ -328,6 +334,7 @@ impl<T: AsRef<[u8]> + ?Sized + Debug> ParseableParametrized<T, Option<String>>
                 "socket" => Self::Socket(NfNlaList::parse(buf.as_ref())?),
                 "synproxy" => Self::Synproxy(NfNlaList::parse(buf.as_ref())?),
                 "tproxy" => Self::Tproxy(NfNlaList::parse(buf.as_ref())?),
+                "tunnel" => Self::Tunnel(NfNlaList::parse(buf.as_ref())?),
                 name => Self::Other {
                     expression_type: name.to_string(),
                     attributes: NfNlaList::parse(buf.as_ref())?,
@@ -565,6 +572,16 @@ mod tests {
                     NfTproxyAttribute::Family(NfProtoFamily::Ipv4),
                     NfTproxyAttribute::AddressRegister(NfRegister::Reg1),
                     NfTproxyAttribute::PortRegister(NfRegister::Reg2),
+                ]
+                .into(),
+            ),
+            NfExpressions::Tunnel(
+                vec![
+                    NfTunnelExpressionAttribute::Key(NfTunnelKey::Id),
+                    NfTunnelExpressionAttribute::DestinationRegister(
+                        NfRegister::Reg1,
+                    ),
+                    NfTunnelExpressionAttribute::Mode(NfTunnelMode::Rx),
                 ]
                 .into(),
             ),

@@ -22,6 +22,7 @@ pub use self::{
         NfQueueAttribute, NfQueueFlags, NfRedirectAttribute, NfRegister,
         NfRejectAttribute, NfRejectType, NfRtAttribute, NfRtKey,
         NfSocketAttribute, NfSocketKey, NfTproxyAttribute,
+        NfTunnelExpressionAttribute, NfTunnelKey, NfTunnelMode,
     },
     list::NfListAttribute,
     verdict::{NfVerdict, NfVerdictAttribute},
