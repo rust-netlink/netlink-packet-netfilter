@@ -4,7 +4,7 @@ use std::net::Ipv6Addr;
 use std::str::FromStr;
 
 use netlink_packet_core::{
-    Emitable as _, NetlinkBuffer, NetlinkMessage, NetlinkPayload, Parseable,
+    Emitable as _, NetlinkBuffer, NetlinkMessage, Parseable,
     ParseableParametrized, NLM_F_APPEND, NLM_F_CREATE, NLM_F_MATCH,
     NLM_F_REQUEST, NLM_F_ROOT,
 };
@@ -27,9 +27,7 @@ use crate::nftables::{
 
 const NFNL_SUBSYS_NFTABLES: u8 = libc::NFNL_SUBSYS_NFTABLES as u8;
 use crate::control::NfControlMessage;
-use crate::{
-    NfHeader, NfMessage, NfMessageInner, NfNla, NfNlaList, NfProtoFamily,
-};
+use crate::{NfHeader, NfMessage, NfNla, NfNlaList, NfProtoFamily};
 
 const IPV6_TYPE_NFT: u32 = 0x08;
 
@@ -52,14 +50,23 @@ type BridgeHookCase = (
     u32,
 );
 
-fn __parse_nlmon(raw: &[u8]) -> NfMessage {
-    let parsed = NetlinkMessage::<NfMessage>::deserialize(raw).unwrap();
-    let mut emitted = Vec::new();
-    parsed.emit(&mut emitted).unwrap();
-    assert_eq!(emitted, raw);
-    match parsed.payload {
-        NetlinkPayload::InnerMessage(message) => message,
-        payload => panic!("unexpected payload: {payload:?}"),
+fn nft_rule_message(
+    table: &str,
+    chain: &str,
+    expressions: Vec<NfExpressions>,
+) -> NfRuleMessage {
+    NfRuleMessage {
+        attributes: vec![
+            NfRuleAttribute::Table(table.to_string()),
+            NfRuleAttribute::Chain(chain.to_string()),
+            NfRuleAttribute::Expressions(
+                expressions
+                    .into_iter()
+                    .map(|expression| expression.into())
+                    .collect(),
+            ),
+        ]
+        .into(),
     }
 }
 
@@ -759,30 +766,45 @@ fn test_nft_bitwise_op() {
         0x00, 0x00, 0x00, 0x01,
     ];
 
-    let message = __parse_nlmon(&raw);
-    assert_eq!(message.header, NfHeader::new(NfProtoFamily::Inet, 0, 0));
-    let attributes = match message.inner {
-        NfMessageInner::Nftables(NftablesMessage::NewRule(NfRuleMessage {
-            attributes,
-        })) => attributes,
-        inner => panic!("unexpected nftables message: {inner:?}"),
-    };
-    let expressions = attributes
-        .iter()
-        .find_map(|attr| match attr {
-            NfRuleAttribute::Expressions(expressions) => Some(expressions),
-            _ => None,
-        })
-        .expect("missing NFTA_RULE_EXPRESSIONS");
-    assert!(expressions.iter().any(|list| matches!(
-        list,
-        NfListAttribute::Element { attributes: attrs, .. }
-            if attrs.iter().any(|attr| matches!(
-                attr,
-                NfExpressionAttribute::Data(NfExpressions::Bitwise(ops))
-                    if ops.contains(&NfBitwise::Op(NfBitwiseOp::LeftShift))
-            ))
-    )));
+    let expected = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Inet, 0, 0),
+        NftablesMessage::NewRule(nft_rule_message(
+            "nfcheck",
+            "in_ing",
+            vec![
+                NfExpressions::Meta(
+                    vec![
+                        NfMeta::Key(NfMetaKey::Mark),
+                        NfMeta::DestinationRegister(NfRegister::Reg1),
+                    ]
+                    .into(),
+                ),
+                NfExpressions::Bitwise(
+                    vec![
+                        NfBitwise::SourceRegister(NfRegister::Reg1),
+                        NfBitwise::DestinationRegister(NfRegister::Reg1),
+                        NfBitwise::Op(NfBitwiseOp::LeftShift),
+                        NfBitwise::Length(4),
+                        NfBitwise::Data(
+                            NfDataAttribute::Value(vec![1, 0, 0, 0]).into(),
+                        ),
+                    ]
+                    .into(),
+                ),
+                NfExpressions::Meta(
+                    vec![
+                        NfMeta::Key(NfMetaKey::Mark),
+                        NfMeta::SourceRegister(NfRegister::Reg1),
+                    ]
+                    .into(),
+                ),
+            ],
+        )),
+    ));
+    let mut expected = expected;
+    expected.header.flags = 0x0c01;
+    expected.header.sequence_number = 11;
+    __test(expected, raw);
 }
 
 // nlmon capture on dev of the `nft -f` batch request for:
@@ -813,32 +835,52 @@ fn test_nft_payload_base() {
         0x74, 0x65, 0x72, 0x00, 0x04, 0x00, 0x02, 0x80,
     ];
 
-    let message = __parse_nlmon(&raw);
-    assert_eq!(message.header, NfHeader::new(NfProtoFamily::Inet, 0, 0));
-    let attributes = match message.inner {
-        NfMessageInner::Nftables(NftablesMessage::NewRule(NfRuleMessage {
-            attributes,
-        })) => attributes,
-        inner => panic!("unexpected nftables message: {inner:?}"),
-    };
-    let expressions = attributes
-        .iter()
-        .find_map(|attr| match attr {
-            NfRuleAttribute::Expressions(expressions) => Some(expressions),
-            _ => None,
-        })
-        .expect("missing NFTA_RULE_EXPRESSIONS");
-    assert!(expressions.iter().any(|list| matches!(
-        list,
-        NfListAttribute::Element { attributes: attrs, .. }
-            if attrs.iter().any(|attr| matches!(
-                attr,
-                NfExpressionAttribute::Data(NfExpressions::Payload(payloads))
-                    if payloads.contains(&NfPayload::Base(
-                        NfPayloadBase::TransportHeader
-                    ))
-            ))
-    )));
+    let expected = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Inet, 0, 0),
+        NftablesMessage::NewRule(nft_rule_message(
+            "nfcheck2",
+            "in_ing",
+            vec![
+                NfExpressions::Meta(
+                    vec![
+                        NfMeta::Key(NfMetaKey::L4Proto),
+                        NfMeta::DestinationRegister(NfRegister::Reg1),
+                    ]
+                    .into(),
+                ),
+                NfExpressions::Cmp(
+                    vec![
+                        NfCmp::SourceRegister(NfRegister::Reg1),
+                        NfCmp::Op(NfOperator::Equal),
+                        NfCmp::Data(NfDataAttribute::Value(vec![6]).into()),
+                    ]
+                    .into(),
+                ),
+                NfExpressions::Payload(
+                    vec![
+                        NfPayload::DestinationRegister(NfRegister::Reg1),
+                        NfPayload::Base(NfPayloadBase::TransportHeader),
+                        NfPayload::Offset(2),
+                        NfPayload::Len(2),
+                    ]
+                    .into(),
+                ),
+                NfExpressions::Cmp(
+                    vec![
+                        NfCmp::SourceRegister(NfRegister::Reg1),
+                        NfCmp::Op(NfOperator::Equal),
+                        NfCmp::Data(NfDataAttribute::Value(vec![0, 80]).into()),
+                    ]
+                    .into(),
+                ),
+                NfExpressions::Counter(vec![].into()),
+            ],
+        )),
+    ));
+    let mut expected = expected;
+    expected.header.flags = 0x0c01;
+    expected.header.sequence_number = 10;
+    __test(expected, raw);
 }
 
 // nlmon capture on dev of the `nft -f` batch request for:
@@ -870,32 +912,53 @@ fn test_nft_lookup_flags() {
         0x74, 0x65, 0x72, 0x00, 0x04, 0x00, 0x02, 0x80,
     ];
 
-    let message = __parse_nlmon(&raw);
-    assert_eq!(message.header, NfHeader::new(NfProtoFamily::Inet, 0, 0));
-    let attributes = match message.inner {
-        NfMessageInner::Nftables(NftablesMessage::NewRule(NfRuleMessage {
-            attributes,
-        })) => attributes,
-        inner => panic!("unexpected nftables message: {inner:?}"),
-    };
-    let expressions = attributes
-        .iter()
-        .find_map(|attr| match attr {
-            NfRuleAttribute::Expressions(expressions) => Some(expressions),
-            _ => None,
-        })
-        .expect("missing NFTA_RULE_EXPRESSIONS");
-    assert!(expressions.iter().any(|list| matches!(
-        list,
-        NfListAttribute::Element { attributes: attrs, .. }
-            if attrs.iter().any(|attr| matches!(
-                attr,
-                NfExpressionAttribute::Data(NfExpressions::Lookup(lookups))
-                    if lookups.contains(&NfLookup::Flags(
-                        NfLookupFlags::Invert
-                    ))
-            ))
-    )));
+    let expected = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Inet, 0, 0),
+        NftablesMessage::NewRule(nft_rule_message(
+            "nfcheck2",
+            "in_ing",
+            vec![
+                NfExpressions::Meta(
+                    vec![
+                        NfMeta::Key(NfMetaKey::Nfproto),
+                        NfMeta::DestinationRegister(NfRegister::Reg1),
+                    ]
+                    .into(),
+                ),
+                NfExpressions::Cmp(
+                    vec![
+                        NfCmp::SourceRegister(NfRegister::Reg1),
+                        NfCmp::Op(NfOperator::Equal),
+                        NfCmp::Data(NfDataAttribute::Value(vec![2]).into()),
+                    ]
+                    .into(),
+                ),
+                NfExpressions::Payload(
+                    vec![
+                        NfPayload::DestinationRegister(NfRegister::Reg1),
+                        NfPayload::Base(NfPayloadBase::NetworkHeader),
+                        NfPayload::Offset(12),
+                        NfPayload::Len(4),
+                    ]
+                    .into(),
+                ),
+                NfExpressions::Lookup(
+                    vec![
+                        NfLookup::SourceRegister(NfRegister::Reg1),
+                        NfLookup::Set("myset".to_string()),
+                        NfLookup::SetId(1),
+                        NfLookup::Flags(NfLookupFlags::Invert),
+                    ]
+                    .into(),
+                ),
+                NfExpressions::Counter(vec![].into()),
+            ],
+        )),
+    ));
+    let mut expected = expected;
+    expected.header.flags = 0x0c01;
+    expected.header.sequence_number = 9;
+    __test(expected, raw);
 }
 
 // nlmon capture on dev of the `nft -f` batch request for:

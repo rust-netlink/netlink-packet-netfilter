@@ -30,9 +30,3 @@
   opt-in compilation.
 - Run the public API and semver review again once the remaining typed message
   families are implemented.
-
-## Testing
-
-- Convert the remaining nftables expression, set, and compat captures that
-  still parse and emit directly without a separately constructed `expected`
-  value.
