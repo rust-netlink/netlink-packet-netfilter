@@ -2511,6 +2511,86 @@ fn nlmon_captured_messages_round_trip() {
                 .into();
                 NftablesMessage::DestroyFlowTable(message)
             }
+            NftablesMessageType::GetRuleReset => {
+                let mut message = NfRuleMessage::default();
+                message.attributes =
+                    vec![NfRuleAttribute::Table("nlmon_todo".to_string())]
+                        .into();
+                NftablesMessage::GetRuleReset(message)
+            }
+            NftablesMessageType::DestroyTable => {
+                let mut message = NfTableMessage::default();
+                message.attributes =
+                    vec![NfTableAttribute::Name("nlmon_todo".to_string())]
+                        .into();
+                NftablesMessage::DestroyTable(message)
+            }
+            NftablesMessageType::DestroyChain => {
+                let mut message = NfChainMessage::default();
+                message.attributes = vec![
+                    NfChainAttribute::Table("nlmon_todo".to_string()),
+                    NfChainAttribute::Name("c".to_string()),
+                ]
+                .into();
+                NftablesMessage::DestroyChain(message)
+            }
+            NftablesMessageType::DestroyRule => {
+                let mut message = NfRuleMessage::default();
+                message.attributes = vec![
+                    NfRuleAttribute::Table("nlmon_todo".to_string()),
+                    NfRuleAttribute::Chain("c".to_string()),
+                    NfRuleAttribute::Handle(1),
+                ]
+                .into();
+                NftablesMessage::DestroyRule(message)
+            }
+            NftablesMessageType::DestroySet => {
+                let mut message = NfSetMessage::default();
+                message.attributes = vec![
+                    NfSetAttribute::Table("nlmon_todo".to_string()),
+                    NfSetAttribute::Name("s".to_string()),
+                ]
+                .into();
+                NftablesMessage::DestroySet(message)
+            }
+            NftablesMessageType::DestroySetElement => {
+                let mut message = NfSetElementMessage::default();
+                message.attributes = vec![
+                    NfSetElementList::Table("nlmon_todo".to_string()),
+                    NfSetElementList::Set("s".to_string()),
+                    NfSetElementList::Elements(
+                        vec![NfListAttribute::Element {
+                            kind: 1,
+                            attributes: vec![NfSetElementAttribute::Key(
+                                NfDataAttribute::Value(vec![192, 0, 2, 1]),
+                            )]
+                            .into(),
+                        }]
+                        .into(),
+                    ),
+                ]
+                .into();
+                NftablesMessage::DestroySetElement(message)
+            }
+            NftablesMessageType::GetSetElementReset => {
+                let mut message = NfSetElementMessage::default();
+                message.attributes = vec![
+                    NfSetElementList::Set("s".to_string()),
+                    NfSetElementList::Table("nlmon_todo".to_string()),
+                    NfSetElementList::Elements(
+                        vec![NfListAttribute::Element {
+                            kind: 1,
+                            attributes: vec![NfSetElementAttribute::Key(
+                                NfDataAttribute::Value(vec![192, 0, 2, 1]),
+                            )]
+                            .into(),
+                        }]
+                        .into(),
+                    ),
+                ]
+                .into();
+                NftablesMessage::GetSetElementReset(message)
+            }
             expected_type => NftablesMessage::Other(NfDefaultMessage::new(
                 u8::from(expected_type),
                 raw[20..].to_vec(),

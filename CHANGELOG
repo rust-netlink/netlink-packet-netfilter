@@ -36,6 +36,8 @@
   `NFT_MSG_NEWFLOWTABLE`, `NFT_MSG_GETFLOWTABLE`,
   `NFT_MSG_DELFLOWTABLE`, and `NFT_MSG_DESTROYFLOWTABLE`, including hook
   devices and flow table flags.
+- Add typed nftables reset and destroy messages for rules, tables, chains,
+  sets, and set elements, reusing the existing message attribute types.
 - Recognize every current `NFNL_SUBSYS_*` identifier and add
   `NfConntrackMessage` variants for counter-zero, statistics, dying, and
   unconfirmed queries.

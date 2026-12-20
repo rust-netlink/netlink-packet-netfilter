@@ -4,8 +4,8 @@
 //!
 //! This module covers the `NFNL_SUBSYS_NFTABLES` subsystem: tables, chains,
 //! rules, sets, set elements, generations, and selected expression families
-//! and verdict types. Trace, stateful object, flow table, reset, and destroy
-//! message types remain available through [`NftablesMessage::Other`].
+//! and verdict types. Trace and stateful object message types remain available
+//! through [`NftablesMessage::Other`].
 
 // test data are using hard coded little endian byte order, not for big-endian
 #[cfg(all(test, not(target_endian = "big")))]

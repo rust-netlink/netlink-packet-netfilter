@@ -64,9 +64,9 @@
 //! - A message with an unknown type inside a typed subsystem is stored in that
 //!   subsystem's `Other` variant as [`NfDefaultMessage`], which holds the 8-bit
 //!   message type and the raw payload.
-//! - nftables trace, stateful object, flow table, reset, and destroy messages
-//!   are also preserved in [`nftables::NftablesMessage::Other`] until typed
-//!   representations are added.
+//! - nftables trace and stateful object messages are also preserved in
+//!   [`nftables::NftablesMessage::Other`] until typed representations are
+//!   added.
 //! - Unknown attributes are stored as `Other(DefaultNla)` and preserve their
 //!   attribute kind, flag bits (including `NLA_F_NESTED`), and payload.
 //!

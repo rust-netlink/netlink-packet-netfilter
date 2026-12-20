@@ -60,12 +60,27 @@ pub enum NftablesMessage {
     DeleteFlowTable(NfFlowTableMessage),
     /// Destroy a flow table (`NFT_MSG_DESTROYFLOWTABLE`).
     DestroyFlowTable(NfFlowTableMessage),
+    /// Query rules and reset stateful expressions (`NFT_MSG_GETRULE_RESET`).
+    GetRuleReset(NfRuleMessage),
+    /// Destroy a table (`NFT_MSG_DESTROYTABLE`).
+    DestroyTable(NfTableMessage),
+    /// Destroy a chain (`NFT_MSG_DESTROYCHAIN`).
+    DestroyChain(NfChainMessage),
+    /// Destroy a rule (`NFT_MSG_DESTROYRULE`).
+    DestroyRule(NfRuleMessage),
+    /// Destroy a set (`NFT_MSG_DESTROYSET`).
+    DestroySet(NfSetMessage),
+    /// Destroy set elements (`NFT_MSG_DESTROYSETELEM`).
+    DestroySetElement(NfSetElementMessage),
+    /// Query set elements and reset attached expressions
+    /// (`NFT_MSG_GETSETELEM_RESET`).
+    GetSetElementReset(NfSetElementMessage),
     /// An nftables message that is preserved as an opaque payload.
     ///
-    /// Trace, stateful object, flow table, reset, and destroy messages are
-    /// kept here until typed representations are added, together with message
-    /// types unknown to this crate. The subsystem-specific message type is
-    /// available from [`NfDefaultMessage::message_type`].
+    /// Trace and stateful object messages are kept here until typed
+    /// representations are added, together with message types unknown to
+    /// this crate. The subsystem-specific message type is available from
+    /// [`NfDefaultMessage::message_type`].
     Other(NfDefaultMessage),
 }
 
@@ -108,8 +123,8 @@ const NFT_MSG_GETSETELEM_RESET: u8 = 33;
 
 /// nftables message type (`NFT_MSG_*`).
 ///
-/// Trace, stateful object, flow table, reset, and destroy message types are
-/// currently represented by [`NftablesMessage::Other`].
+/// Trace and stateful object message types are currently represented by
+/// [`NftablesMessage::Other`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NftablesMessageType {
@@ -295,6 +310,17 @@ impl NftablesMessage {
             Self::GetFlowTable(_) => NftablesMessageType::GetFlowTable,
             Self::DeleteFlowTable(_) => NftablesMessageType::DeleteFlowTable,
             Self::DestroyFlowTable(_) => NftablesMessageType::DestroyFlowTable,
+            Self::GetRuleReset(_) => NftablesMessageType::GetRuleReset,
+            Self::DestroyTable(_) => NftablesMessageType::DestroyTable,
+            Self::DestroyChain(_) => NftablesMessageType::DestroyChain,
+            Self::DestroyRule(_) => NftablesMessageType::DestroyRule,
+            Self::DestroySet(_) => NftablesMessageType::DestroySet,
+            Self::DestroySetElement(_) => {
+                NftablesMessageType::DestroySetElement
+            }
+            Self::GetSetElementReset(_) => {
+                NftablesMessageType::GetSetElementReset
+            }
             Self::Other(message) => message.message_type().into(),
         }
     }
@@ -364,6 +390,27 @@ impl Emitable for NftablesMessage {
                 attributes,
             }) => attributes.emit_nested(out)?,
             NftablesMessage::DestroyFlowTable(NfFlowTableMessage {
+                attributes,
+            }) => attributes.emit_nested(out)?,
+            NftablesMessage::GetRuleReset(NfRuleMessage { attributes }) => {
+                attributes.emit_nested(out)?
+            }
+            NftablesMessage::DestroyTable(NfTableMessage { attributes }) => {
+                attributes.emit_nested(out)?
+            }
+            NftablesMessage::DestroyChain(NfChainMessage { attributes }) => {
+                attributes.emit_nested(out)?
+            }
+            NftablesMessage::DestroyRule(NfRuleMessage { attributes }) => {
+                attributes.emit_nested(out)?
+            }
+            NftablesMessage::DestroySet(NfSetMessage { attributes }) => {
+                attributes.emit_nested(out)?
+            }
+            NftablesMessage::DestroySetElement(NfSetElementMessage {
+                attributes,
+            }) => attributes.emit_nested(out)?,
+            NftablesMessage::GetSetElementReset(NfSetElementMessage {
                 attributes,
             }) => attributes.emit_nested(out)?,
             NftablesMessage::Other(message) => message.emit_nested(out)?,
@@ -455,22 +502,36 @@ impl NftablesMessage {
                 Self::DestroyFlowTable(NfFlowTableMessage::parse(buf)?)
             }
 
-            // Trace, stateful object, reset, and destroy messages
-            // are kept as opaque payloads until typed representations are
-            // added.
+            NftablesMessageType::GetRuleReset => {
+                Self::GetRuleReset(NfRuleMessage::parse(buf)?)
+            }
+            NftablesMessageType::DestroyTable => {
+                Self::DestroyTable(NfTableMessage::parse(buf)?)
+            }
+            NftablesMessageType::DestroyChain => Self::DestroyChain(
+                NfChainMessage::parse_with_family(buf, family)?,
+            ),
+            NftablesMessageType::DestroyRule => {
+                Self::DestroyRule(NfRuleMessage::parse(buf)?)
+            }
+            NftablesMessageType::DestroySet => {
+                Self::DestroySet(NfSetMessage::parse(buf)?)
+            }
+            NftablesMessageType::DestroySetElement => {
+                Self::DestroySetElement(NfSetElementMessage::parse(buf)?)
+            }
+            NftablesMessageType::GetSetElementReset => {
+                Self::GetSetElementReset(NfSetElementMessage::parse(buf)?)
+            }
+
+            // Trace and stateful object messages are kept as opaque payloads
+            // until typed representations are added.
             NftablesMessageType::Trace
             | NftablesMessageType::NewObject
             | NftablesMessageType::GetObject
             | NftablesMessageType::DeleteObject
             | NftablesMessageType::GetObjectReset
-            | NftablesMessageType::GetRuleReset
-            | NftablesMessageType::DestroyTable
-            | NftablesMessageType::DestroyChain
-            | NftablesMessageType::DestroyRule
-            | NftablesMessageType::DestroySet
-            | NftablesMessageType::DestroySetElement
             | NftablesMessageType::DestroyObject
-            | NftablesMessageType::GetSetElementReset
             | NftablesMessageType::Other(_) => NftablesMessage::Other(
                 NfDefaultMessage::new(message_type, buf.to_vec()),
             ),
