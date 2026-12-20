@@ -8,6 +8,7 @@ use netlink_packet_core::{
 };
 
 use crate::nftables::attributes::{expression::NfRegister, NfDataAttribute};
+use crate::NfNla;
 use netlink_packet_core::EncodeError;
 
 use crate::nlas::validate_empty_payload;
@@ -93,7 +94,7 @@ pub enum NfCmp {
     /// Comparison operation.
     Op(NfOperator),
     /// Data to compare against.
-    Data(NfDataAttribute),
+    Data(NfNla<NfDataAttribute>),
     /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
@@ -139,11 +140,58 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfCmp {
                     .context("invalid NFTA_CMP_OP value")?
                     .into(),
             ),
-            NFTA_CMP_DATA => Self::Data(
-                NfDataAttribute::parse(&NlaBuffer::new(payload)?)
-                    .context(format!("invalid NFTA_CMP_DATA {:?}", payload))?,
-            ),
+            NFTA_CMP_DATA => {
+                let data = NlaBuffer::new(payload)?;
+                Self::Data(NfNla::with_raw_kind(
+                    data.kind(),
+                    NfDataAttribute::parse(&data).context(format!(
+                        "invalid NFTA_CMP_DATA {:?}",
+                        payload
+                    ))?,
+                ))
+            }
             _ => Self::Other(DefaultNla::parse(buf)?),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use netlink_packet_core::{Emitable, Parseable};
+
+    use crate::nftables::attributes::NfDataAttribute;
+    use crate::{NfNla, NfNlaList};
+
+    use super::{NfCmp, NFTA_CMP_DATA};
+
+    #[test]
+    fn data_preserves_inner_raw_nested_flag() {
+        for inner_kind in [0x0002u16, 0x8002] {
+            let raw = [
+                0x08,
+                0x00,
+                0x03,
+                0x80,
+                0x04,
+                0x00,
+                inner_kind as u8,
+                (inner_kind >> 8) as u8,
+            ];
+            let expected = NfNlaList::with_raw_kinds(
+                vec![NfCmp::Data(NfNla::with_raw_kind(
+                    inner_kind,
+                    NfDataAttribute::Verdict(NfNlaList::default()),
+                ))],
+                vec![NFTA_CMP_DATA | 0x8000],
+            )
+            .unwrap();
+
+            let parsed = NfNlaList::<NfCmp>::parse(&raw).unwrap();
+            assert_eq!(parsed, expected);
+
+            let mut emitted = Vec::new();
+            expected.emit(&mut emitted).unwrap();
+            assert_eq!(emitted, raw);
+        }
     }
 }

@@ -8,6 +8,7 @@ use netlink_packet_core::{
 };
 
 use crate::nftables::attributes::{expression::NfRegister, NfDataAttribute};
+use crate::NfNla;
 use netlink_packet_core::EncodeError;
 
 use crate::nlas::validate_empty_payload;
@@ -92,13 +93,13 @@ pub enum NfBitwise {
     /// Data length in bytes (`NFTA_BITWISE_LEN`).
     Length(u32),
     /// Bitmask (`NFTA_BITWISE_MASK`).
-    Mask(NfDataAttribute),
+    Mask(NfNla<NfDataAttribute>),
     /// XOR value (`NFTA_BITWISE_XOR`).
-    Xor(NfDataAttribute),
+    Xor(NfNla<NfDataAttribute>),
     /// Operation (`NFTA_BITWISE_OP`).
     Op(NfBitwiseOp),
     /// Argument for non-boolean operations
-    Data(NfDataAttribute),
+    Data(NfNla<NfDataAttribute>),
     /// Second source register (`NFTA_BITWISE_SREG2`).
     SourceRegister2(NfRegister),
     /// Unknown or unsupported attribute.
@@ -160,26 +161,41 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfBitwise {
                 parse_u32_be(payload)
                     .context("invalid NFTA_BITWISE_LEN value")?,
             ),
-            NFTA_BITWISE_MASK => Self::Mask(
-                NfDataAttribute::parse(&NlaBuffer::new(payload)?).context(
-                    format!("invalid NFTA_BITWISE_MASK {:?}", payload),
-                )?,
-            ),
-            NFTA_BITWISE_XOR => Self::Xor(
-                NfDataAttribute::parse(&NlaBuffer::new(payload)?).context(
-                    format!("invalid NFTA_BITWISE_XOR {:?}", payload),
-                )?,
-            ),
+            NFTA_BITWISE_MASK => {
+                let data = NlaBuffer::new(payload)?;
+                Self::Mask(NfNla::with_raw_kind(
+                    data.kind(),
+                    NfDataAttribute::parse(&data).context(format!(
+                        "invalid NFTA_BITWISE_MASK {:?}",
+                        payload
+                    ))?,
+                ))
+            }
+            NFTA_BITWISE_XOR => {
+                let data = NlaBuffer::new(payload)?;
+                Self::Xor(NfNla::with_raw_kind(
+                    data.kind(),
+                    NfDataAttribute::parse(&data).context(format!(
+                        "invalid NFTA_BITWISE_XOR {:?}",
+                        payload
+                    ))?,
+                ))
+            }
             NFTA_BITWISE_OP => Self::Op(
                 parse_u32_be(payload)
                     .context("invalid NFTA_BITWISE_OP value")?
                     .into(),
             ),
-            NFTA_BITWISE_DATA => Self::Data(
-                NfDataAttribute::parse(&NlaBuffer::new(payload)?).context(
-                    format!("invalid NFTA_BITWISE_DATA {:?}", payload),
-                )?,
-            ),
+            NFTA_BITWISE_DATA => {
+                let data = NlaBuffer::new(payload)?;
+                Self::Data(NfNla::with_raw_kind(
+                    data.kind(),
+                    NfDataAttribute::parse(&data).context(format!(
+                        "invalid NFTA_BITWISE_DATA {:?}",
+                        payload
+                    ))?,
+                ))
+            }
             NFTA_BITWISE_SREG2 => Self::SourceRegister2(
                 parse_u32_be(payload)
                     .context("invalid NFTA_BITWISE_SREG2 value")?
@@ -187,5 +203,58 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfBitwise {
             ),
             _ => Self::Other(DefaultNla::parse(buf)?),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use netlink_packet_core::{Emitable, Parseable};
+
+    use crate::nftables::attributes::NfDataAttribute;
+    use crate::{NfNla, NfNlaList};
+
+    use super::{
+        NfBitwise, NFTA_BITWISE_DATA, NFTA_BITWISE_MASK, NFTA_BITWISE_XOR,
+    };
+
+    #[test]
+    fn data_attributes_preserve_inner_raw_nested_flag() {
+        for outer_kind in
+            [NFTA_BITWISE_MASK, NFTA_BITWISE_XOR, NFTA_BITWISE_DATA]
+        {
+            for inner_kind in [0x0002u16, 0x8002] {
+                let raw = [
+                    0x08,
+                    0x00,
+                    outer_kind as u8,
+                    ((outer_kind | 0x8000) >> 8) as u8,
+                    0x04,
+                    0x00,
+                    inner_kind as u8,
+                    (inner_kind >> 8) as u8,
+                ];
+                let data = NfNla::with_raw_kind(
+                    inner_kind,
+                    NfDataAttribute::Verdict(NfNlaList::default()),
+                );
+                let value = match outer_kind {
+                    NFTA_BITWISE_MASK => NfBitwise::Mask(data),
+                    NFTA_BITWISE_XOR => NfBitwise::Xor(data),
+                    _ => NfBitwise::Data(data),
+                };
+                let expected = NfNlaList::with_raw_kinds(
+                    vec![value],
+                    vec![outer_kind | 0x8000],
+                )
+                .unwrap();
+
+                let parsed = NfNlaList::<NfBitwise>::parse(&raw).unwrap();
+                assert_eq!(parsed, expected);
+
+                let mut emitted = Vec::new();
+                expected.emit(&mut emitted).unwrap();
+                assert_eq!(emitted, raw);
+            }
+        }
     }
 }

@@ -1135,10 +1135,10 @@ fn public_values_are_constructible() {
                 NfBitwise::SourceRegister(NfRegister::Reg1),
                 NfBitwise::DestinationRegister(NfRegister::Reg2),
                 NfBitwise::Length(4),
-                NfBitwise::Mask(data.clone()),
-                NfBitwise::Xor(data.clone()),
+                NfBitwise::Mask(data.clone().into()),
+                NfBitwise::Xor(data.clone().into()),
                 NfBitwise::Op(NfBitwiseOp::LeftShift),
-                NfBitwise::Data(data.clone()),
+                NfBitwise::Data(data.clone().into()),
                 NfBitwise::SourceRegister2(NfRegister::Reg3),
                 NfBitwise::Other(other_nla.clone()),
             ]
@@ -1158,7 +1158,7 @@ fn public_values_are_constructible() {
                 NfCmp::Unspecified,
                 NfCmp::SourceRegister(NfRegister::Reg1),
                 NfCmp::Op(NfOperator::Equal),
-                NfCmp::Data(data.clone()),
+                NfCmp::Data(data.clone().into()),
                 NfCmp::Other(other_nla.clone()),
             ]
             .into(),
@@ -1167,7 +1167,7 @@ fn public_values_are_constructible() {
             vec![
                 NfImmediate::Unspecified,
                 NfImmediate::DestinationRegister(NfRegister::Verdict),
-                NfImmediate::Data(data.clone()),
+                NfImmediate::Data(data.clone().into()),
                 NfImmediate::Other(other_nla.clone()),
             ]
             .into(),
@@ -1482,15 +1482,15 @@ fn public_values_are_constructible() {
 
     let _ = vec![
         NfSetElementAttribute::Unspecified,
-        NfSetElementAttribute::Key(data.clone()),
-        NfSetElementAttribute::Data(data.clone()),
+        NfSetElementAttribute::Key(data.clone().into()),
+        NfSetElementAttribute::Data(data.clone().into()),
         NfSetElementAttribute::Flags(NfSetElementFlags::CatchAll),
         NfSetElementAttribute::Timeout(10),
         NfSetElementAttribute::Expiration(5),
         NfSetElementAttribute::UserData(vec![0xaa]),
         NfSetElementAttribute::Expression(expression),
         NfSetElementAttribute::ObjectReference("counter".to_string()),
-        NfSetElementAttribute::KeyEnd(data),
+        NfSetElementAttribute::KeyEnd(data.into()),
         NfSetElementAttribute::ListExpressions(expr_list_attrs.into()),
         NfSetElementAttribute::Other(other_nla.clone()),
     ];
@@ -2643,7 +2643,8 @@ fn nlmon_captured_messages_round_trip() {
                         vec![NfListAttribute::Element {
                             kind: 1,
                             attributes: vec![NfSetElementAttribute::Key(
-                                NfDataAttribute::Value(vec![192, 0, 2, 1]),
+                                NfDataAttribute::Value(vec![192, 0, 2, 1])
+                                    .into(),
                             )]
                             .into(),
                         }]
@@ -2662,7 +2663,8 @@ fn nlmon_captured_messages_round_trip() {
                         vec![NfListAttribute::Element {
                             kind: 1,
                             attributes: vec![NfSetElementAttribute::Key(
-                                NfDataAttribute::Value(vec![192, 0, 2, 1]),
+                                NfDataAttribute::Value(vec![192, 0, 2, 1])
+                                    .into(),
                             )]
                             .into(),
                         }]

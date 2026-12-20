@@ -14,9 +14,6 @@
 
 ## Wire fidelity
 
-- Preserve raw `NLA_F_NESTED` presence or absence on typed nested attributes.
-  Kernel replies may omit the flag while the current emitters set it, so
-  byte-exact round trips can fail even though semantic re-parsing succeeds.
 - Define the canonical NLA flag policy for newly constructed nftables
   messages. Kernel dump paths frequently use `nla_nest_start_noflag()`, while
   userspace requests commonly set `NLA_F_NESTED`; constructors currently use

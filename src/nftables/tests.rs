@@ -27,7 +27,9 @@ use crate::nftables::{
 
 const NFNL_SUBSYS_NFTABLES: u8 = libc::NFNL_SUBSYS_NFTABLES as u8;
 use crate::control::NfControlMessage;
-use crate::{NfHeader, NfMessage, NfMessageInner, NfNlaList, NfProtoFamily};
+use crate::{
+    NfHeader, NfMessage, NfMessageInner, NfNla, NfNlaList, NfProtoFamily,
+};
 
 const IPV6_TYPE_NFT: u32 = 0x08;
 
@@ -379,7 +381,7 @@ fn test_nft_load_example_file() {
                         NfCmp::Op(NfOperator::Equal),
                         NfCmp::Data(NfDataAttribute::Value(vec![
                             0x20, 0x1, 0xd, 0xb8, // 2001:db8::
-                        ])),
+                        ]).into()),
                     ].into())
                     .into(),
                     NfExpressions::Immediate(vec![
@@ -387,7 +389,7 @@ fn test_nft_load_example_file() {
                         NfImmediate::Data(NfDataAttribute::Verdict(vec![
                             NfVerdictAttribute::Code(NfVerdict::Goto),
                             NfVerdictAttribute::Chain("forward".to_string()),
-                        ].into())),
+                        ].into()).into()),
                     ].into())
                     .into(),
                 ]
@@ -444,55 +446,106 @@ fn test_nft_load_example_file() {
                 NfRuleAttribute::Chain("hookin".to_string()),
                 NfRuleAttribute::Expressions(
                     vec![
-                    NfExpressions::Payload(vec![
+                                        NfExpressions::Payload(
+                                            vec![
                         NfPayload::DestinationRegister(NfRegister::Reg1),
                         NfPayload::Base(NfPayloadBase::NetworkHeader), // Start at IPv6 header
                         NfPayload::Offset(24), // Start of dest-addr
                         NfPayload::Len(size_of::<Ipv6Addr>() as _),
-                    ].into())
-                    .into(),
-                    NfExpressions::Bitwise(vec![
-                        NfBitwise::SourceRegister(NfRegister::Reg1),
-                        NfBitwise::DestinationRegister(NfRegister::Reg1),
-                        NfBitwise::Length(16),
-                        NfBitwise::Mask(NfDataAttribute::Value(vec![
-                            0xff, 0xff, 0xf0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-                            0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, // /20
-                        ])),
-                        NfBitwise::Xor(NfDataAttribute::Value(vec![0; 16])),
-                    ].into())
-                    .into(),
-                    NfExpressions::Cmp(vec![
-                        NfCmp::SourceRegister(NfRegister::Reg1),
-                        NfCmp::Op(NfOperator::Equal),
-                        NfCmp::Data(NfDataAttribute::Value(
-                            Ipv6Addr::from_str("3fff::")
-                                .unwrap()
-                                .octets()
-                                .to_vec(),
-                        )),
-                    ].into())
-                    .into(),
-                    NfExpressions::Meta(vec![
-                        NfMeta::Key(NfMetaKey::L4Proto),
-                        NfMeta::DestinationRegister(NfRegister::Reg1),
-                    ].into())
-                    .into(),
-                    NfExpressions::Cmp(vec![
-                        NfCmp::SourceRegister(NfRegister::Reg1),
-                        NfCmp::Op(NfOperator::NotEqual),
-                        NfCmp::Data(NfDataAttribute::Value(vec![0x3a])),
-                    ].into())
-                    .into(),
-                    NfExpressions::Immediate(vec![
+                    ]
+                                            .into(),
+                                        )
+                                        .into(),
+                                        NfExpressions::Bitwise(
+                                            vec![
+                                                NfBitwise::SourceRegister(
+                                                    NfRegister::Reg1,
+                                                ),
+                                                NfBitwise::DestinationRegister(
+                                                    NfRegister::Reg1,
+                                                ),
+                                                NfBitwise::Length(16),
+                                                NfBitwise::Mask(
+                                                    NfDataAttribute::Value(
+                                                        vec![
+                                                            0xff, 0xff, 0xf0,
+                                                            0x0, 0x0, 0x0, 0x0,
+                                                            0x0, 0x0, 0x0, 0x0,
+                                                            0x0, 0x0, 0x0, 0x0,
+                                                            0x0, // /20
+                                                        ],
+                                                    )
+                                                    .into(),
+                                                ),
+                                                NfBitwise::Xor(
+                                                    NfDataAttribute::Value(
+                                                        vec![0; 16],
+                                                    )
+                                                    .into(),
+                                                ),
+                                            ]
+                                            .into(),
+                                        )
+                                        .into(),
+                                        NfExpressions::Cmp(
+                                            vec![
+                                                NfCmp::SourceRegister(
+                                                    NfRegister::Reg1,
+                                                ),
+                                                NfCmp::Op(NfOperator::Equal),
+                                                NfCmp::Data(
+                                                    NfDataAttribute::Value(
+                                                        Ipv6Addr::from_str(
+                                                            "3fff::",
+                                                        )
+                                                        .unwrap()
+                                                        .octets()
+                                                        .to_vec(),
+                                                    )
+                                                    .into(),
+                                                ),
+                                            ]
+                                            .into(),
+                                        )
+                                        .into(),
+                                        NfExpressions::Meta(
+                                            vec![
+                                                NfMeta::Key(NfMetaKey::L4Proto),
+                                                NfMeta::DestinationRegister(
+                                                    NfRegister::Reg1,
+                                                ),
+                                            ]
+                                            .into(),
+                                        )
+                                        .into(),
+                                        NfExpressions::Cmp(
+                                            vec![
+                                                NfCmp::SourceRegister(
+                                                    NfRegister::Reg1,
+                                                ),
+                                                NfCmp::Op(NfOperator::NotEqual),
+                                                NfCmp::Data(
+                                                    NfDataAttribute::Value(
+                                                        vec![0x3a],
+                                                    )
+                                                    .into(),
+                                                ),
+                                            ]
+                                            .into(),
+                                        )
+                                        .into(),
+                                        NfExpressions::Immediate(
+                                            vec![
                         NfImmediate::DestinationRegister(NfRegister::Verdict),
                         NfImmediate::Data(NfDataAttribute::Verdict(vec![
                             NfVerdictAttribute::Code(NfVerdict::Goto),
                             NfVerdictAttribute::Chain("forward".to_string()),
-                        ].into())),
-                    ].into())
-                    .into(),
-                ]
+                        ].into()).into()),
+                    ]
+                                            .into(),
+                                        )
+                                        .into(),
+                                    ]
                     .into(),
                 ),
             ]
@@ -634,19 +687,23 @@ fn test_nft_add_map_element() {
                     vec![NfListAttribute::Element {
                         kind: NFTA_LIST_ELEM,
                         attributes: vec![
-                            NfSetElementAttribute::Key(NfDataAttribute::Value(
-                                Ipv6Addr::from_str("2001:db8::1")
-                                    .unwrap()
-                                    .octets()
-                                    .to_vec(),
-                            )),
+                            NfSetElementAttribute::Key(
+                                NfDataAttribute::Value(
+                                    Ipv6Addr::from_str("2001:db8::1")
+                                        .unwrap()
+                                        .octets()
+                                        .to_vec(),
+                                )
+                                .into(),
+                            ),
                             NfSetElementAttribute::Data(
                                 NfDataAttribute::Value(
                                     Ipv6Addr::from_str("2001:db8::2")
                                         .unwrap()
                                         .octets()
                                         .to_vec(),
-                                ),
+                                )
+                                .into(),
                             ),
                         ]
                         .into(),
@@ -948,9 +1005,9 @@ fn test_nft_rule_compat() {
                                 vec![
                                     NfCmp::SourceRegister(NfRegister::Reg1),
                                     NfCmp::Op(NfOperator::Equal),
-                                    NfCmp::Data(NfDataAttribute::Value(vec![
-                                        6,
-                                    ])),
+                                    NfCmp::Data(
+                                        NfDataAttribute::Value(vec![6]).into(),
+                                    ),
                                 ]
                                 .into(),
                             )
@@ -973,9 +1030,10 @@ fn test_nft_rule_compat() {
                                 vec![
                                     NfCmp::SourceRegister(NfRegister::Reg1),
                                     NfCmp::Op(NfOperator::NotEqual),
-                                    NfCmp::Data(NfDataAttribute::Value(vec![
-                                        0, 80,
-                                    ])),
+                                    NfCmp::Data(
+                                        NfDataAttribute::Value(vec![0, 80])
+                                            .into(),
+                                    ),
                                 ]
                                 .into(),
                             )
@@ -999,7 +1057,8 @@ fn test_nft_rule_compat() {
                                                 NfVerdict::Accept,
                                             )]
                                             .into(),
-                                        ),
+                                        )
+                                        .into(),
                                     ),
                                 ]
                                 .into(),
@@ -1262,12 +1321,14 @@ fn test_nft_set_element_key_end() {
                                     NfSetElementAttribute::Key(
                                         NfDataAttribute::Value(vec![
                                             192, 0, 2, 1, 0, 80, 0, 0,
-                                        ]),
+                                        ])
+                                        .into(),
                                     ),
                                     NfSetElementAttribute::KeyEnd(
                                         NfDataAttribute::Value(vec![
                                             192, 0, 2, 1, 1, 187, 0, 0,
-                                        ]),
+                                        ])
+                                        .into(),
                                     ),
                                 ],
                                 vec![0x8001, 0x800a],
@@ -1308,52 +1369,89 @@ fn test_nft_verdict_accept_drop() {
         0x08, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x01,
     ];
 
-    let parsed = NetlinkMessage::<NfMessage>::deserialize(&raw).unwrap();
-    let message = match &parsed.payload {
-        NetlinkPayload::InnerMessage(message) => message,
-        payload => panic!("unexpected payload: {payload:?}"),
-    };
-    assert_eq!(message.header, NfHeader::new(NfProtoFamily::Inet, 0, 0x4f));
-    let attributes = match &message.inner {
-        NfMessageInner::Nftables(NftablesMessage::NewSetElement(
-            NfSetElementMessage { attributes },
-        )) => attributes,
-        inner => panic!("unexpected nftables message: {inner:?}"),
-    };
-    let mut codes = Vec::new();
-    for attr in attributes {
-        if let NfSetElementList::Elements(elements) = attr {
-            for list in elements {
-                if let NfListAttribute::Element {
-                    attributes: elem_attrs,
-                    ..
-                } = list
-                {
-                    for elem_attr in elem_attrs {
-                        if let NfSetElementAttribute::Data(
-                            NfDataAttribute::Verdict(verdict_attrs),
-                        ) = elem_attr
-                        {
-                            for verdict_attr in verdict_attrs {
-                                if let NfVerdictAttribute::Code(code) =
-                                    verdict_attr
-                                {
-                                    codes.push(*code);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    assert!(codes.contains(&NfVerdict::Drop));
-    assert!(codes.contains(&NfVerdict::Accept));
-
-    let mut emitted = Vec::new();
-    parsed.emit(&mut emitted).unwrap();
-    let reparsed = NetlinkMessage::<NfMessage>::deserialize(&emitted).unwrap();
-    assert_eq!(reparsed, parsed);
+    let expected = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Inet, 0, 0x4f),
+        NftablesMessage::NewSetElement(NfSetElementMessage {
+            attributes: NfNlaList::with_raw_kinds(
+                vec![
+                    NfSetElementList::Table("nfcheck2".to_string()),
+                    NfSetElementList::Set("mymap".to_string()),
+                    NfSetElementList::Elements(
+                        NfNlaList::with_raw_kinds(
+                            vec![
+                                NfListAttribute::Element {
+                                    kind: 1,
+                                    attributes: NfNlaList::with_raw_kinds(
+                                        vec![
+                                            NfSetElementAttribute::Key(
+                                                NfNla::new(
+                                                    NfDataAttribute::Value(
+                                                        vec![192, 0, 2, 2],
+                                                    ),
+                                                ),
+                                            ),
+                                            NfSetElementAttribute::Data(
+                                                NfNla::with_raw_kind(
+                                                    2,
+                                                    NfDataAttribute::Verdict(
+                                                        vec![
+                                                            NfVerdictAttribute::Code(
+                                                                NfVerdict::Drop,
+                                                            ),
+                                                        ]
+                                                        .into(),
+                                                    ),
+                                                ),
+                                            ),
+                                        ],
+                                        vec![1, 2],
+                                    )
+                                    .unwrap(),
+                                },
+                                NfListAttribute::Element {
+                                    kind: 1,
+                                    attributes: NfNlaList::with_raw_kinds(
+                                        vec![
+                                            NfSetElementAttribute::Key(
+                                                NfNla::new(
+                                                    NfDataAttribute::Value(
+                                                        vec![192, 0, 2, 1],
+                                                    ),
+                                                ),
+                                            ),
+                                            NfSetElementAttribute::Data(
+                                                NfNla::with_raw_kind(
+                                                    2,
+                                                    NfDataAttribute::Verdict(
+                                                        vec![
+                                                            NfVerdictAttribute::Code(
+                                                                NfVerdict::Accept,
+                                                            ),
+                                                        ]
+                                                        .into(),
+                                                    ),
+                                                ),
+                                            ),
+                                        ],
+                                        vec![1, 2],
+                                    )
+                                    .unwrap(),
+                                },
+                            ],
+                            vec![1, 1],
+                        )
+                        .unwrap(),
+                    ),
+                ],
+                vec![1, 2, 3],
+            )
+            .unwrap(),
+        }),
+    ));
+    let mut expected = expected;
+    expected.header.flags = 2;
+    expected.header.port_number = 83751;
+    __test(expected, raw);
 }
 
 // nlmon captures on dev of the `nft -f` batch requests creating:
@@ -1953,7 +2051,8 @@ fn test_nft_set_element_list_preserves_element_kind() {
                                         NfSetElementAttribute::Key(
                                             NfDataAttribute::Value(vec![
                                                 192, 0, 2, 1,
-                                            ]),
+                                            ])
+                                            .into(),
                                         ),
                                     ]
                                     .into(),
@@ -1964,7 +2063,8 @@ fn test_nft_set_element_list_preserves_element_kind() {
                                         NfSetElementAttribute::Key(
                                             NfDataAttribute::Value(vec![
                                                 192, 0, 2, 2,
-                                            ]),
+                                            ])
+                                            .into(),
                                         ),
                                     ]
                                     .into(),
@@ -2093,8 +2193,8 @@ fn test_nft_singular_expressions() {
                                         NfSetElementAttribute::Key(
                                             NfDataAttribute::Value(vec![
                                                 192, 0, 2, 1,
-                                            ]),
-                                        ),
+                                            ])
+                                        .into()),
                                         NfSetElementAttribute::Expression(
                                             NfExpression::new(
                                                 NfNlaList::with_raw_kinds(

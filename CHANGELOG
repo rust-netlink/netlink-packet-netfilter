@@ -29,6 +29,9 @@
   `NfSetDescription`.
 - Replace `From<Duration>` for `NfTimeout` with fallible
   `TryFrom<Duration>`.
+- Wrap nested `NfDataAttribute` values in `NfNla` for nftables `cmp`,
+  `immediate`, `bitwise`, set-element key/data/key-end attributes, and
+  verdict data so the inner `NFTA_DATA_*` raw type is preserved.
 
 ### New features
 
@@ -58,6 +61,8 @@
 
 ### Bug fixes
 
+- Preserve the presence or absence of `NLA_F_NESTED` on nested nftables data
+  attributes, including kernel replies that omit the flag on verdict data.
 - Reject mismatched conntrack tuple IP families, trailing fixed-width
   payload bytes, and non-empty payloads on recognized empty attributes.
 - Validate `NfHwAddr` declared lengths during parsing so accessors cannot

@@ -81,7 +81,12 @@
 //!
 //! Constructing an [`NfNlaList`] from a `Vec` derives the canonical type word
 //! from each value. Use [`NfNla`] when wrapping one attribute and the raw type
-//! word must be controlled explicitly.
+//! word must be controlled explicitly. Nested nftables expression and set
+//! element data attributes store their inner [`NfDataAttribute`] in `NfNla`
+//! for the same reason: kernel replies may omit `NLA_F_NESTED` on the inner
+//! `NFTA_DATA_VERDICT` wrapper.
+//!
+//! [`NfDataAttribute`]: nftables::NfDataAttribute
 //!
 //! # Example
 //!

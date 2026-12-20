@@ -20,6 +20,10 @@ const NFTA_DATA_VALUE: u16 = 1;
 const NFTA_DATA_VERDICT: u16 = 2;
 
 /// nftables expression data attribute (`NFTA_DATA_*`).
+///
+/// When this value is nested inside another typed attribute, wrap it in
+/// [`NfNla`](crate::NfNla) so the inner attribute's complete raw type word is
+/// preserved. Kernel replies may omit `NLA_F_NESTED` on verdict data.
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NfDataAttribute {

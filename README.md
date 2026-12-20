@@ -33,10 +33,11 @@ typed subsystem are stored as `Other(NfDefaultMessage)`.
 Unknown attributes are stored as `Other(DefaultNla)`.
 
 Typed attribute lists use `NfNlaList`, which retains each raw NLA type word.
-Parsing and re-emitting an unmodified captured message is byte-exact,
-including the presence or absence of flags such as `NLA_F_NESTED`. Constructed
-lists derive canonical flags from their values. See the crate documentation
-for details and examples.
+Nested nftables data attributes use `NfNla<NfDataAttribute>` so the inner
+`NFTA_DATA_*` type word is retained as well. Parsing and re-emitting an
+unmodified captured message is byte-exact, including the presence or absence
+of flags such as `NLA_F_NESTED`. Constructed values derive canonical flags
+from their values. See the crate documentation for details and examples.
 
 Known remaining work is tracked in [`TODO.md`](TODO.md).
 
