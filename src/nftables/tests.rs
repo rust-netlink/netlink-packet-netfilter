@@ -1486,7 +1486,7 @@ fn test_nft_chain_counters() {
 // ingress chains bound to an explicit device list and to a device prefix.
 #[test]
 fn test_nft_chain_hook_devices() {
-    let cases: Vec<(Vec<u8>, NfNlaList<NfDeviceAttribute>)> = vec![
+    let cases: Vec<(Vec<u8>, &str, NfNlaList<NfDeviceAttribute>, u32)> = vec![
         (
             vec![
                 0x68, 0x00, 0x00, 0x00, 0x03, 0x0a, 0x01, 0x04, 0x02, 0x00,
@@ -1501,11 +1501,13 @@ fn test_nft_chain_hook_devices() {
                 0x70, 0x32, 0x73, 0x30, 0x00, 0x00, 0x07, 0x00, 0x01, 0x00,
                 0x6c, 0x6f, 0x00, 0x00,
             ],
+            "ingress",
             vec![
                 NfDeviceAttribute::Name("enp2s0".to_string()),
                 NfDeviceAttribute::Name("lo".to_string()),
             ]
             .into(),
+            2,
         ),
         (
             vec![
@@ -1520,28 +1522,44 @@ fn test_nft_chain_hook_devices() {
                 0x0c, 0x00, 0x04, 0x80, 0x08, 0x00, 0x02, 0x00, 0x65, 0x6e,
                 0x70, 0x00,
             ],
+            "prefix",
             vec![NfDeviceAttribute::Prefix("enp".to_string())].into(),
+            3,
         ),
     ];
 
-    for (raw, expected) in cases {
-        let message = __parse_nlmon(&raw);
-        let attributes = match message.inner {
-            NfMessageInner::Nftables(NftablesMessage::NewChain(
-                NfChainMessage { attributes },
-            )) => attributes,
-            inner => panic!("unexpected nftables message: {inner:?}"),
-        };
-        let devices = attributes.iter().find_map(|attr| match attr {
-            NfChainAttribute::Hook(hooks) => {
-                hooks.iter().find_map(|hook| match hook {
-                    NfHook::NetDevices(devices) => Some(devices),
-                    _ => None,
-                })
-            }
-            _ => None,
-        });
-        assert_eq!(devices, Some(&expected));
+    for (raw, name, devices, sequence_number) in cases {
+        let mut expected = NetlinkMessage::from(NfMessage::new(
+            NfHeader::new(NfProtoFamily::NetDev, 0, 0),
+            NftablesMessage::NewChain(NfChainMessage {
+                attributes: NfNlaList::with_raw_kinds(
+                    vec![
+                        NfChainAttribute::Table("nfmon_dev".to_string()),
+                        NfChainAttribute::Name(name.to_string()),
+                        NfChainAttribute::Type("filter".to_string()),
+                        NfChainAttribute::Hook(
+                            NfNlaList::with_raw_kinds(
+                                vec![
+                                    NfHook::Number(
+                                        NfDevHookNumber::Ingress.into(),
+                                    ),
+                                    NfHook::Priority(0),
+                                    NfHook::NetDevices(devices),
+                                ],
+                                vec![1, 2, 0x8004],
+                            )
+                            .unwrap(),
+                        ),
+                    ],
+                    vec![1, 3, 7, 0x8004],
+                )
+                .unwrap(),
+            }),
+        ));
+        expected.header.flags = 0x0401;
+        expected.header.sequence_number = sequence_number;
+
+        __test(expected, raw);
     }
 }
 
