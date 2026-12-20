@@ -2,6 +2,8 @@
 
 //! Downstream-style coverage of the public netfilter API.
 
+#![cfg(feature = "all")]
+
 use std::ffi::CString;
 use std::fmt::Debug;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};

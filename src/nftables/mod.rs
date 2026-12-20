@@ -7,7 +7,7 @@
 //! and verdict types.
 
 // test data are using hard coded little endian byte order, not for big-endian
-#[cfg(all(test, not(target_endian = "big")))]
+#[cfg(all(test, feature = "control", not(target_endian = "big")))]
 mod tests;
 
 mod attributes;

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+#![allow(dead_code)]
+
 use netlink_packet_core::{
     parse_u32_be, DecodeError, DecodeErrorKind, NlaBuffer, NlasIterator,
 };

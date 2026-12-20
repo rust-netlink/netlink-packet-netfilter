@@ -19,5 +19,31 @@ libc = "0.2.77"
 derive_more = "0.99.16"
 zerocopy = { version = "0.8", features = ["derive"] }
 
+[features]
+default = ["all"]
+
+# Enable every typed netfilter subsystem. This is the default and matches the
+# behavior of releases from before the subsystem modules became optional.
+all = ["control", "conntrack", "nflog", "nftables"]
+
+# nfnetlink control and batch framing messages (`NFNL_SUBSYS_NONE`).
+control = []
+# Connection tracking messages (`NFNL_SUBSYS_CTNETLINK`).
+conntrack = []
+# NFLOG configuration and packet messages (`NFNL_SUBSYS_ULOG`).
+# Enables `conntrack` and `nftables` because NFLOG packet attributes reuse
+# conntrack attributes and nftables hook-number types.
+nflog = ["conntrack", "nftables"]
+# nftables messages (`NFNL_SUBSYS_NFTABLES`).
+nftables = []
+
 [dev-dependencies]
 netlink-sys = { version = "1.0.0-rc2" }
+
+[[example]]
+name = "dump_conntrack"
+required-features = ["conntrack"]
+
+[[example]]
+name = "nflog"
+required-features = ["nflog"]

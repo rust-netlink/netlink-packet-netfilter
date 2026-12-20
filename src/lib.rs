@@ -12,14 +12,30 @@
 //!
 //! # Module layout
 //!
-//! - [`conntrack`]: connection tracking subsystem (`NFNL_SUBSYS_CTNETLINK`)
+//! - `conntrack`: connection tracking subsystem (`NFNL_SUBSYS_CTNETLINK`)
 //!   messages and attributes.
-//! - [`nflog`]: NFLOG packet logging subsystem (`NFNL_SUBSYS_ULOG`)
-//!   configuration and logged packet messages.
-//! - [`nftables`]: nftables subsystem (`NFNL_SUBSYS_NFTABLES`) tables, chains,
+//! - `nflog`: NFLOG packet logging subsystem (`NFNL_SUBSYS_ULOG`) configuration
+//!   and logged packet messages.
+//! - `nftables`: nftables subsystem (`NFNL_SUBSYS_NFTABLES`) tables, chains,
 //!   rules, sets, set elements, generations, and selected expressions.
-//! - [`control`]: nfnetlink control messages (`NFNL_SUBSYS_NONE`), including
+//! - `control`: nfnetlink control messages (`NFNL_SUBSYS_NONE`), including
 //!   batch begin and batch end.
+//!
+//! # Feature flags
+//!
+//! Every typed subsystem has a Cargo feature of the same name. All of them are
+//! enabled by default through the `all` feature:
+//!
+//! - `control`: nfnetlink control and batch framing messages.
+//! - `conntrack`: connection tracking messages.
+//! - `nflog`: NFLOG configuration and packet messages.
+//! - `nftables`: nftables messages.
+//!
+//! Disabling a subsystem removes its module, [`NfMessageInner`] variants, and
+//! parsing code. Messages from that subsystem are preserved as opaque
+//! [`NfMessageInner::Other`] payloads. The `nflog` feature enables `conntrack`
+//! and `nftables` because NFLOG packet attributes reuse conntrack attributes
+//! and nftables hook-number types.
 //!
 //! # Netfilter header
 //!
@@ -82,17 +98,19 @@
 //! Constructing an [`NfNlaList`] from a `Vec` derives the canonical type word
 //! from each value. Use [`NfNla`] when wrapping one attribute and the raw type
 //! word must be controlled explicitly. Nested nftables expression and set
-//! element data attributes store their inner [`NfDataAttribute`] in `NfNla`
+//! element data attributes store their inner `NfDataAttribute` in `NfNla`
 //! for the same reason: kernel replies may omit `NLA_F_NESTED` on the inner
 //! `NFTA_DATA_VERDICT` wrapper.
 //!
-//! [`NfDataAttribute`]: nftables::NfDataAttribute
 //!
 //! # Example
 //!
 //! Build, emit, and parse an nftables `NFT_MSG_GETGEN` request:
 //!
 //! ```rust
+//! # fn main() {
+//! # #[cfg(feature = "nftables")]
+//! # {
 //! use netlink_packet_core::{
 //!     Emitable, NetlinkHeader, NetlinkMessage, NetlinkPayload,
 //!     NLM_F_REQUEST,
@@ -116,6 +134,8 @@
 //! let parsed = NetlinkMessage::<NfMessage>::deserialize(&buffer).unwrap();
 //! assert_eq!(parsed.header.message_type, 0x0a10);
 //! assert_eq!(parsed.payload, NetlinkPayload::from(nf));
+//! # }
+//! # }
 //! ```
 //!
 //! An unknown subsystem message keeps its raw payload bytes:
@@ -142,12 +162,16 @@ pub(crate) mod nlas;
 mod typed_nla;
 
 // test data are using hard coded little endian byte order, not for big-endian
-#[cfg(all(test, not(target_endian = "big")))]
+#[cfg(all(test, feature = "all", not(target_endian = "big")))]
 mod tests;
 
+#[cfg(feature = "conntrack")]
 pub mod conntrack;
+#[cfg(feature = "control")]
 pub mod control;
+#[cfg(feature = "nflog")]
 pub mod nflog;
+#[cfg(feature = "nftables")]
 pub mod nftables;
 pub use self::default::NfDefaultMessage;
 pub use self::message::{

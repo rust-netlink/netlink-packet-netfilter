@@ -35,6 +35,10 @@
 
 ### New features
 
+- Add `control`, `conntrack`, `nflog`, and `nftables` Cargo features for
+  subsystem-level opt-in compilation, with all modules enabled by default
+  through `all`. The `nflog` feature enables `conntrack` and `nftables` for
+  shared packet attribute types.
 - Add typed nftables flow table messages and attributes for
   `NFT_MSG_NEWFLOWTABLE`, `NFT_MSG_GETFLOWTABLE`,
   `NFT_MSG_DELFLOWTABLE`, and `NFT_MSG_DESTROYFLOWTABLE`, including hook

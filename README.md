@@ -18,6 +18,15 @@ The crate provides typed modules for the implemented netfilter subsystems:
 `NfSubsystem` recognizes all current kernel subsystem IDs. Unimplemented and
 unknown subsystems retain their full message type and raw payload.
 
+## Feature flags
+
+Each typed subsystem has a Cargo feature of the same name: `control`,
+`conntrack`, `nflog`, and `nftables`. The default `all` feature enables every
+module and preserves the pre-feature-gate API. Disabled subsystems remain
+available as opaque `NfMessageInner::Other` payloads. `nflog` enables
+`conntrack` and `nftables` because its packet attributes reuse conntrack
+attribute and nftables hook-number types.
+
 ## Protocol encoding
 
 Every netfilter netlink message starts with a 4-byte `nfgenmsg` header

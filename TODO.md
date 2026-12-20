@@ -25,7 +25,5 @@
 
 ## Build and compatibility
 
-- Add `netlink-packet-route`-style Cargo feature gates for subsystem-level
-  opt-in compilation.
 - Run the public API and semver review again once the remaining typed message
   families are implemented.

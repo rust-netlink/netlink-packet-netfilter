@@ -310,6 +310,14 @@ impl<T> NfNlaList<T> {
         self.values.len()
     }
 
+    #[cfg_attr(
+        not(any(
+            feature = "conntrack",
+            feature = "nflog",
+            feature = "nftables"
+        )),
+        allow(dead_code)
+    )]
     pub(crate) fn from_raw_parts(values: Vec<T>, raw_kinds: Vec<u16>) -> Self {
         debug_assert_eq!(values.len(), raw_kinds.len());
         Self { values, raw_kinds }
