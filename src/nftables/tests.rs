@@ -4,9 +4,8 @@ use std::net::Ipv6Addr;
 use std::str::FromStr;
 
 use netlink_packet_core::{
-    DefaultNla, Emitable as _, NetlinkBuffer, NetlinkMessage, NetlinkPayload,
-    Parseable, NLM_F_APPEND, NLM_F_CREATE, NLM_F_MATCH, NLM_F_REQUEST,
-    NLM_F_ROOT,
+    Emitable as _, NetlinkBuffer, NetlinkMessage, NetlinkPayload, Parseable,
+    NLM_F_APPEND, NLM_F_CREATE, NLM_F_MATCH, NLM_F_REQUEST, NLM_F_ROOT,
 };
 
 use crate::nftables::{
@@ -1598,12 +1597,11 @@ fn test_nft_set_element_list_preserves_element_kind() {
 // `NLA_F_NESTED`, so compare re-parsed messages rather than raw bytes.
 #[test]
 fn test_nft_singular_expressions() {
-    let counter_data = || NfExpressions::Other {
-        expression_type: "counter".to_string(),
-        attributes: vec![
-            DefaultNla::new(1, vec![0; 8]),
-            DefaultNla::new(2, vec![0; 8]),
-        ],
+    let counter_data = || {
+        NfExpressions::Counter(vec![
+            NfCounterAttribute::Bytes(0),
+            NfCounterAttribute::Packets(0),
+        ])
     };
     let counter_expression = || {
         NfExpression::new(vec![

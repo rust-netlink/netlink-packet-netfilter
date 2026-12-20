@@ -13,6 +13,7 @@ mod meta;
 mod payload;
 mod register;
 
+use crate::nftables::attributes::counter::NfCounterAttribute;
 use crate::nftables::attributes::{list::NFTA_LIST_ELEM, NfListAttribute};
 use crate::nlas::validate_empty_payload;
 
@@ -46,6 +47,8 @@ const NFTA_EXPR_DATA: u16 = 2;
 pub enum NfExpressions {
     /// `bitwise` expression attributes.
     Bitwise(Vec<NfBitwise>),
+    /// `counter` expression attributes.
+    Counter(Vec<NfCounterAttribute>),
     /// `cmp` expression attributes.
     Cmp(Vec<NfCmp>),
     /// `immediate` expression attributes.
@@ -120,6 +123,7 @@ impl From<NfExpressions> for NfExpression {
     fn from(ex: NfExpressions) -> Self {
         let name = match &ex {
             NfExpressions::Bitwise(_) => Some("bitwise"),
+            NfExpressions::Counter(_) => Some("counter"),
             NfExpressions::Cmp(_) => Some("cmp"),
             NfExpressions::Immediate(_) => Some("immediate"),
             NfExpressions::Lookup(_) => Some("lookup"),
@@ -182,6 +186,7 @@ impl Emitable for NfExpressions {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Bitwise(attrs) => attrs.as_slice().emit_nested(out)?,
+            Self::Counter(attrs) => attrs.as_slice().emit_nested(out)?,
             Self::Cmp(attrs) => attrs.as_slice().emit_nested(out)?,
             Self::Immediate(attrs) => attrs.as_slice().emit_nested(out)?,
             Self::Lookup(attrs) => attrs.as_slice().emit_nested(out)?,
@@ -219,6 +224,13 @@ impl<T: AsRef<[u8]> + ?Sized + Debug> ParseableParametrized<T, Option<String>>
                         nlas.push(NfBitwise::parse(&nla)?);
                     }
                     Self::Bitwise(nlas)
+                }
+                "counter" => {
+                    let mut nlas = vec![];
+                    for nla in NlasIterator::new(buf)? {
+                        nlas.push(NfCounterAttribute::parse(&nla)?);
+                    }
+                    Self::Counter(nlas)
                 }
                 "cmp" => {
                     let mut nlas = vec![];

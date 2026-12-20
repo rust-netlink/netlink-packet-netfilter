@@ -1066,6 +1066,12 @@ fn public_values_are_constructible() {
             NfBitwise::SourceRegister2(NfRegister::Reg3),
             NfBitwise::Other(other_nla.clone()),
         ]),
+        NfExpressions::Counter(vec![
+            NfCounterAttribute::Unspecified,
+            NfCounterAttribute::Bytes(0),
+            NfCounterAttribute::Packets(0),
+            NfCounterAttribute::Other(other_nla.clone()),
+        ]),
         NfExpressions::Cmp(vec![
             NfCmp::Unspecified,
             NfCmp::SourceRegister(NfRegister::Reg1),
@@ -1118,11 +1124,12 @@ fn public_values_are_constructible() {
         .cloned()
         .map(NfExpression::from)
         .collect();
-    assert_eq!(converted_expressions[1].name(), Some("cmp"));
-    assert_eq!(converted_expressions[6].name(), None);
-    assert_eq!(converted_expressions[7].name(), Some("notrack"));
+    assert_eq!(converted_expressions[1].name(), Some("counter"));
+    assert_eq!(converted_expressions[2].name(), Some("cmp"));
+    assert_eq!(converted_expressions[7].name(), None);
+    assert_eq!(converted_expressions[8].name(), Some("notrack"));
     assert_eq!(
-        converted_expressions[6].data(),
+        converted_expressions[7].data(),
         Some(&NfExpressions::Unknown(vec![other_nla.clone()]))
     );
     let _ = vec![
