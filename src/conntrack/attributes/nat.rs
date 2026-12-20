@@ -12,6 +12,8 @@ use netlink_packet_core::{
 
 use netlink_packet_core::{append_bytes, EncodeError};
 
+use crate::nlas::validate_empty_payload;
+
 const CTA_NAT_UNSPEC: u16 = 0;
 const CTA_NAT_V4_MINIP: u16 = 1;
 const CTA_NAT_V4_MAXIP: u16 = 2;
@@ -63,7 +65,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfConntrackProtoNatAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            CTA_PROTONAT_UNSPEC => Self::Unspecified,
+            CTA_PROTONAT_UNSPEC => {
+                validate_empty_payload(payload, "CTA_PROTONAT_UNSPEC")?;
+                Self::Unspecified
+            }
             CTA_PROTONAT_PORT_MIN => Self::PortMin(
                 parse_u16_be(payload)
                     .context("invalid CTA_PROTONAT_PORT_MIN value")?,
@@ -136,7 +141,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfConntrackNatAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            CTA_NAT_UNSPEC => Self::Unspecified,
+            CTA_NAT_UNSPEC => {
+                validate_empty_payload(payload, "CTA_NAT_UNSPEC")?;
+                Self::Unspecified
+            }
             CTA_NAT_V4_MINIP => Self::Ipv4Min(Ipv4Addr::from(
                 parse_u32_be(payload)
                     .context("invalid CTA_NAT_V4_MINIP value")?,

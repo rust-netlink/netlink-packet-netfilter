@@ -8,6 +8,8 @@ use netlink_packet_core::{
     ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
+use crate::nlas::validate_empty_payload;
+
 const NF_DROP: u32 = 0;
 const NF_ACCEPT: u32 = 1;
 const NFT_CONTINUE: u32 = -1 as _;
@@ -119,7 +121,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfVerdictAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            NFTA_VERDICT_UNSPEC => Self::Unspecified,
+            NFTA_VERDICT_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_VERDICT_UNSPEC")?;
+                Self::Unspecified
+            }
             NFTA_VERDICT_CODE => Self::Code(
                 parse_u32_be(payload)
                     .context("invalid NFTA_VERDICT_CODE value")?

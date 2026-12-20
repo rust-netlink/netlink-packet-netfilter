@@ -10,6 +10,8 @@ use netlink_packet_core::{
 use crate::nftables::attributes::{expression::NfRegister, NfDataAttribute};
 use netlink_packet_core::EncodeError;
 
+use crate::nlas::validate_empty_payload;
+
 const NFTA_IMMEDIATE_UNSPEC: u16 = 0;
 const NFTA_IMMEDIATE_DREG: u16 = 1;
 const NFTA_IMMEDIATE_DATA: u16 = 2;
@@ -58,7 +60,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfImmediate {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            NFTA_IMMEDIATE_UNSPEC => Self::Unspecified,
+            NFTA_IMMEDIATE_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_IMMEDIATE_UNSPEC")?;
+                Self::Unspecified
+            }
             NFTA_IMMEDIATE_DREG => Self::DestinationRegister(
                 parse_u32_be(payload)
                     .context("invalid NFTA_IMMEDIATE_DREG value")?

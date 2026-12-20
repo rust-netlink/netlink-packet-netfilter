@@ -8,6 +8,8 @@ use netlink_packet_core::{
     ErrorContext as _, Nla, NlaBuffer, Parseable,
 };
 
+use crate::nlas::validate_empty_payload;
+
 // Defined in Linux kernel: include/uapi/linux/netfilter/nf_tables.h
 const NFTA_GEN_UNSPEC: u16 = 0;
 const NFTA_GEN_ID: u16 = 1;
@@ -61,7 +63,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfGenAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            NFTA_GEN_UNSPEC => Self::Unspecified,
+            NFTA_GEN_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_GEN_UNSPEC")?;
+                Self::Unspecified
+            }
             NFTA_GEN_ID => Self::Id(
                 parse_u32_be(payload).context("invalid NFTA_GEN_ID value")?,
             ),

@@ -24,6 +24,13 @@ pub(crate) fn validate_fixed_payload_len(
     Ok(())
 }
 
+pub(crate) fn validate_empty_payload(
+    payload: &[u8],
+    field: &str,
+) -> Result<(), DecodeError> {
+    validate_fixed_payload_len(payload, 0, field)
+}
+
 pub(crate) fn parse_all_nlas<F, U>(
     payload: &[u8],
     f: F,

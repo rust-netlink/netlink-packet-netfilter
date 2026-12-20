@@ -9,6 +9,8 @@ use netlink_packet_core::{
 
 use netlink_packet_core::EncodeError;
 
+use crate::nlas::validate_empty_payload;
+
 const NFTA_DEVICE_UNSPEC: u16 = 0;
 const NFTA_DEVICE_NAME: u16 = 1;
 const NFTA_DEVICE_PREFIX: u16 = 2;
@@ -55,7 +57,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfDeviceAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            NFTA_DEVICE_UNSPEC => Self::Unspecified,
+            NFTA_DEVICE_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_DEVICE_UNSPEC")?;
+                Self::Unspecified
+            }
             NFTA_DEVICE_NAME => Self::Name(
                 parse_string(payload)
                     .context("invalid NFTA_DEVICE_NAME value")?,

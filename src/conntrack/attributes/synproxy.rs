@@ -9,6 +9,8 @@ use netlink_packet_core::{
 
 use netlink_packet_core::EncodeError;
 
+use crate::nlas::validate_empty_payload;
+
 const CTA_SYNPROXY_UNSPEC: u16 = 0;
 const CTA_SYNPROXY_ISN: u16 = 1;
 const CTA_SYNPROXY_ITS: u16 = 2;
@@ -57,7 +59,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfConntrackSynProxyAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            CTA_SYNPROXY_UNSPEC => Self::Unspecified,
+            CTA_SYNPROXY_UNSPEC => {
+                validate_empty_payload(payload, "CTA_SYNPROXY_UNSPEC")?;
+                Self::Unspecified
+            }
             CTA_SYNPROXY_ISN => Self::Isn(
                 parse_u32_be(payload)
                     .context("invalid CTA_SYNPROXY_ISN value")?,

@@ -16,6 +16,7 @@ use crate::conntrack::attributes::{
     synproxy::NfConntrackSynProxyAttribute,
     timestamp::NfConntrackTimestampAttribute, tuple::NfTuple,
 };
+use crate::nlas::validate_empty_payload;
 use netlink_packet_core::EncodeError;
 
 const CTA_UNSPEC: u16 = 0;
@@ -243,7 +244,10 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfConntrackAttribute {
         let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
-            CTA_UNSPEC if payload.is_empty() => Self::Unspecified,
+            CTA_UNSPEC => {
+                validate_empty_payload(payload, "CTA_UNSPEC")?;
+                Self::Unspecified
+            }
             CTA_TUPLE_ORIG => Self::TupleOrig(parse_nested(
                 payload,
                 "invalid CTA_TUPLE_ORIG value",

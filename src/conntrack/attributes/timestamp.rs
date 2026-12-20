@@ -9,6 +9,8 @@ use netlink_packet_core::{
 
 use netlink_packet_core::EncodeError;
 
+use crate::nlas::validate_empty_payload;
+
 const CTA_TIMESTAMP_UNSPEC: u16 = 0;
 const CTA_TIMESTAMP_START: u16 = 1;
 const CTA_TIMESTAMP_STOP: u16 = 2;
@@ -53,7 +55,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfConntrackTimestampAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            CTA_TIMESTAMP_UNSPEC => Self::Unspecified,
+            CTA_TIMESTAMP_UNSPEC => {
+                validate_empty_payload(payload, "CTA_TIMESTAMP_UNSPEC")?;
+                Self::Unspecified
+            }
             CTA_TIMESTAMP_START => Self::Start(
                 parse_u64_be(payload)
                     .context("invalid CTA_TIMESTAMP_START value")?,

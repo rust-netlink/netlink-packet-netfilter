@@ -10,6 +10,8 @@ use netlink_packet_core::{
 use crate::nftables::attributes::expression::NfRegister;
 use netlink_packet_core::EncodeError;
 
+use crate::nlas::validate_empty_payload;
+
 // SPDX-License-Identifier: MIT
 
 const NFT_META_LEN: u32 = 0;
@@ -272,7 +274,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfMeta {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            NFTA_META_UNSPEC => Self::Unspecified,
+            NFTA_META_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_META_UNSPEC")?;
+                Self::Unspecified
+            }
             NFTA_META_DREG => Self::DestinationRegister(
                 parse_u32_be(payload)
                     .context("invalid NFTA_META_DREG value")?

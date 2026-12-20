@@ -10,6 +10,8 @@ use netlink_packet_core::{
 use crate::nftables::table::NfTableFlags;
 use netlink_packet_core::{append_bytes, EncodeError};
 
+use crate::nlas::validate_empty_payload;
+
 // Defined in Linux kernel: include/uapi/linux/netfilter/nf_tables.h
 const NFTA_TABLE_UNSPEC: u16 = 0;
 const NFTA_TABLE_NAME: u16 = 1;
@@ -79,7 +81,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfTableAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            NFTA_TABLE_UNSPEC => Self::Unspecified,
+            NFTA_TABLE_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_TABLE_UNSPEC")?;
+                Self::Unspecified
+            }
             NFTA_TABLE_NAME => Self::Name(
                 parse_string(payload)
                     .context("invalid NFTA_TABLE_NAME value")?,

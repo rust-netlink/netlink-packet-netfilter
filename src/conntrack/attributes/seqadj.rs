@@ -9,6 +9,8 @@ use netlink_packet_core::{
 
 use netlink_packet_core::EncodeError;
 
+use crate::nlas::validate_empty_payload;
+
 const CTA_SEQADJ_UNSPEC: u16 = 0;
 const CTA_SEQADJ_CORRECTION_POS: u16 = 1;
 const CTA_SEQADJ_OFFSET_BEFORE: u16 = 2;
@@ -61,7 +63,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfConntrackSequenceAdjustAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            CTA_SEQADJ_UNSPEC => Self::Unspecified,
+            CTA_SEQADJ_UNSPEC => {
+                validate_empty_payload(payload, "CTA_SEQADJ_UNSPEC")?;
+                Self::Unspecified
+            }
             CTA_SEQADJ_CORRECTION_POS => Self::CorrectionPosition(
                 parse_u32_be(payload)
                     .context("invalid CTA_SEQADJ_CORRECTION_POS value")?,

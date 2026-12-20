@@ -8,6 +8,7 @@ use netlink_packet_core::{
     NlaBuffer, Parseable,
 };
 
+use crate::nlas::validate_empty_payload;
 use netlink_packet_core::EncodeError;
 
 const NFTA_RULE_COMPAT_UNSPEC: u16 = 0;
@@ -143,7 +144,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfRuleCompatAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            NFTA_RULE_COMPAT_UNSPEC => Self::Unspecified,
+            NFTA_RULE_COMPAT_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_RULE_COMPAT_UNSPEC")?;
+                Self::Unspecified
+            }
             NFTA_RULE_COMPAT_PROTO => Self::Protocol(
                 parse_u32_be(payload)
                     .context("invalid NFTA_RULE_COMPAT_PROTO value")?

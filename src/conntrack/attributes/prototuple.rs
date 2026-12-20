@@ -8,6 +8,8 @@ use netlink_packet_core::{
     ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
+use crate::nlas::validate_empty_payload;
+
 const IPPROTO_HOPOPTS: u8 = 0;
 const IPPROTO_ICMP: u8 = 1;
 const IPPROTO_IGMP: u8 = 2;
@@ -284,7 +286,10 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfProtoTuple {
         let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
-            CTA_PROTO_UNSPEC if payload.is_empty() => NfProtoTuple::Unspecified,
+            CTA_PROTO_UNSPEC => {
+                validate_empty_payload(payload, "CTA_PROTO_UNSPEC")?;
+                NfProtoTuple::Unspecified
+            }
             CTA_PROTO_NUM => NfProtoTuple::Protocol(
                 parse_u8(payload)
                     .context("invalid CTA_PROTO_NUM value")?

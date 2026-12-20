@@ -9,6 +9,8 @@ use netlink_packet_core::{
 
 use netlink_packet_core::EncodeError;
 
+use crate::nlas::validate_empty_payload;
+
 const CTA_COUNTERS_UNSPEC: u16 = 0;
 const CTA_COUNTERS_PACKETS: u16 = 1;
 const CTA_COUNTERS_BYTES: u16 = 2;
@@ -64,7 +66,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfConntrackCounterAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            CTA_COUNTERS_UNSPEC => Self::Unspecified,
+            CTA_COUNTERS_UNSPEC => {
+                validate_empty_payload(payload, "CTA_COUNTERS_UNSPEC")?;
+                Self::Unspecified
+            }
             CTA_COUNTERS_PACKETS => Self::Packets(
                 parse_u64_be(payload)
                     .context("invalid CTA_COUNTERS_PACKETS value")?,

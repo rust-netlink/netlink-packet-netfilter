@@ -14,6 +14,7 @@ mod payload;
 mod register;
 
 use crate::nftables::attributes::{list::NFTA_LIST_ELEM, NfListAttribute};
+use crate::nlas::validate_empty_payload;
 
 pub use self::{
     bitwise::{NfBitwise, NfBitwiseOp},
@@ -306,7 +307,10 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, Option<String>>
     ) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            NFTA_EXPR_UNSPEC => Self::Unspec,
+            NFTA_EXPR_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_EXPR_UNSPEC")?;
+                Self::Unspec
+            }
             NFTA_EXPR_NAME => Self::Name(
                 parse_string(payload).context("invalid NFTA_EXPR_NAME")?,
             ),

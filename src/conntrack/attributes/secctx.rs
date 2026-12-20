@@ -9,6 +9,8 @@ use netlink_packet_core::{
 
 use netlink_packet_core::EncodeError;
 
+use crate::nlas::validate_empty_payload;
+
 const CTA_SECCTX_UNSPEC: u16 = 0;
 const CTA_SECCTX_NAME: u16 = 1;
 
@@ -50,7 +52,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfConntrackSecCtxAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            CTA_SECCTX_UNSPEC => Self::Unspecified,
+            CTA_SECCTX_UNSPEC => {
+                validate_empty_payload(payload, "CTA_SECCTX_UNSPEC")?;
+                Self::Unspecified
+            }
             CTA_SECCTX_NAME => Self::Name(
                 parse_string(payload)
                     .context("invalid CTA_SECCTX_NAME value")?,

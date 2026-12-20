@@ -11,6 +11,7 @@ use netlink_packet_core::{
 };
 
 use crate::nftables::attributes::list::NFTA_LIST_ELEM;
+use crate::nlas::validate_empty_payload;
 
 const NFTA_SET_DESC_UNSPEC: u16 = 0;
 const NFTA_SET_DESC_SIZE: u16 = 1;
@@ -59,7 +60,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfSetField {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            NFTA_SET_FIELD_UNSPEC => Self::Unspecified,
+            NFTA_SET_FIELD_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_SET_FIELD_UNSPEC")?;
+                Self::Unspecified
+            }
             NFTA_SET_FIELD_LEN => Self::Length(
                 parse_u32_be(payload)
                     .context("invalid NFTA_SET_FIELD_LEN value")?,
@@ -146,7 +150,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfSetDescription {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            NFTA_SET_DESC_UNSPEC => Self::Unspec,
+            NFTA_SET_DESC_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_SET_DESC_UNSPEC")?;
+                Self::Unspec
+            }
             NFTA_SET_DESC_SIZE => Self::Size(
                 parse_u32_be(payload).context("invalid NFTA_SET_DESC_SIZE")?,
             ),

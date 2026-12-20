@@ -6,6 +6,8 @@ use netlink_packet_core::{append_bytes, EncodeError};
 use netlink_packet_core::{DecodeError, DefaultNla, Nla, NlaBuffer, Parseable};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
+use crate::nlas::validate_empty_payload;
+
 const CTA_IP_UNSPEC: u16 = 0;
 const CTA_IP_V4_SRC: u16 = 1;
 const CTA_IP_V6_SRC: u16 = 3;
@@ -69,7 +71,10 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfIpTuple {
         let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
-            CTA_IP_UNSPEC if payload.is_empty() => Self::Unspecified,
+            CTA_IP_UNSPEC => {
+                validate_empty_payload(payload, "CTA_IP_UNSPEC")?;
+                Self::Unspecified
+            }
             CTA_IP_V4_SRC => Self::SourceAddress(
                 parse_ipv4(payload, "invalid CTA_IP_V4_SRC value")?.into(),
             ),

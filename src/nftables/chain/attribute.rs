@@ -15,6 +15,7 @@ use crate::nftables::{
         NfChainFlags, NfHook,
     },
 };
+use crate::nlas::validate_empty_payload;
 use netlink_packet_core::{append_bytes, EncodeError};
 
 const NFTA_CHAIN_UNSPEC: u16 = 0;
@@ -114,7 +115,10 @@ impl NfChainAttribute {
     ) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            NFTA_CHAIN_UNSPEC => Self::Unspecified,
+            NFTA_CHAIN_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_CHAIN_UNSPEC")?;
+                Self::Unspecified
+            }
             NFTA_CHAIN_TABLE => Self::Table(
                 parse_string(payload)
                     .context("invalid NFTA_CHAIN_TABLE value")?,

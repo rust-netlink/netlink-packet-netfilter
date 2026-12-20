@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: MIT
 
+use std::fmt::Debug;
 use std::net::{IpAddr, Ipv4Addr};
 
 use netlink_packet_core::{
-    DefaultNla, Emitable, NetlinkMessage, NetlinkPayload,
-    ParseableParametrized, NLA_F_NESTED,
+    DefaultNla, Emitable, NetlinkMessage, NetlinkPayload, Nla, NlaBuffer,
+    Parseable, ParseableParametrized, NLA_F_NESTED,
 };
 
 use crate::{
     conntrack::{
         NfConntrackAttribute, NfConntrackCounterAttribute,
-        NfConntrackFilterAttribute, NfConntrackFilterFlags, NfConntrackMessage,
-        NfConntrackMessageType, NfConntrackNatAttribute,
+        NfConntrackFilterAttribute, NfConntrackFilterFlags,
+        NfConntrackHelpAttribute, NfConntrackMessage, NfConntrackMessageType,
+        NfConntrackNatAttribute, NfConntrackProtoNatAttribute,
+        NfConntrackSecCtxAttribute, NfConntrackSequenceAdjustAttribute,
         NfConntrackSynProxyAttribute, NfConntrackTimestampAttribute, NfIpTuple,
         NfProtoInfo, NfProtoInfoTcp, NfProtoTuple, NfProtocol, NfStatus,
         NfTcpFlag, NfTcpFlags, NfTcpState, NfTuple,
@@ -19,7 +22,14 @@ use crate::{
     control::NfControlMessage,
     message::{NfProtoFamily, NfSubsystem},
     nflog::NfUlogMessage,
-    nftables::NftablesMessage,
+    nftables::{
+        NfBitwise, NfChainAttribute, NfCmp, NfCounterAttribute,
+        NfDataAttribute, NfDeviceAttribute, NfExpressionAttribute,
+        NfGenAttribute, NfImmediate, NfListAttribute, NfLookup, NfMeta,
+        NfPayload, NfRuleAttribute, NfRuleCompatAttribute, NfSetAttribute,
+        NfSetDescription, NfSetElementAttribute, NfSetElementList, NfSetField,
+        NfTableAttribute, NfVerdictAttribute, NftablesMessage,
+    },
     DefaultMessage, NfDefaultMessage, NfHeader, NfMessage, NfMessageInner,
 };
 
@@ -34,6 +44,43 @@ fn assert_netfilter_round_trip(
     let mut emitted = Vec::new();
     parsed.emit(&mut emitted).unwrap();
     assert_eq!(emitted, raw);
+}
+
+fn assert_empty_attribute_round_trip<T>()
+where
+    for<'a> T: Parseable<NlaBuffer<'a>>,
+    T: Nla + Debug,
+{
+    let raw = [4, 0, 0, 0];
+    let buf = NlaBuffer::new(&raw).unwrap();
+    let value = T::parse(&buf).unwrap();
+    let mut emitted = Vec::new();
+    value.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw, "{}", std::any::type_name::<T>());
+}
+
+fn assert_rejects_payload_on_empty_attribute<T>()
+where
+    for<'a> T: Parseable<NlaBuffer<'a>>,
+    T: Debug,
+{
+    let raw = [8, 0, 0, 0, 0xaa, 0, 0, 0];
+    let buf = NlaBuffer::new(&raw).unwrap();
+    let error = T::parse(&buf).unwrap_err();
+    assert!(
+        error.is_invalid_length(),
+        "{} did not reject non-empty payload: {error:?}",
+        std::any::type_name::<T>()
+    );
+}
+
+fn assert_wire_attribute_empty_policy<T>()
+where
+    for<'a> T: Parseable<NlaBuffer<'a>>,
+    T: Nla + Debug,
+{
+    assert_empty_attribute_round_trip::<T>();
+    assert_rejects_payload_on_empty_attribute::<T>();
 }
 
 #[test]
@@ -1088,4 +1135,71 @@ fn test_unknown_message_preserves_nla_padding() {
     );
 
     assert_netfilter_round_trip(&raw, message_type, &expected);
+}
+
+#[test]
+fn test_empty_wire_attributes_preserve_exact_length() {
+    type ExpressionList = NfListAttribute<NfExpressionAttribute>;
+
+    assert_wire_attribute_empty_policy::<NfConntrackAttribute>();
+    assert_wire_attribute_empty_policy::<NfIpTuple>();
+    assert_wire_attribute_empty_policy::<NfTuple>();
+    assert_wire_attribute_empty_policy::<NfProtoTuple>();
+    assert_wire_attribute_empty_policy::<NfProtoInfo>();
+    assert_wire_attribute_empty_policy::<NfConntrackCounterAttribute>();
+    assert_wire_attribute_empty_policy::<NfConntrackFilterAttribute>();
+    assert_wire_attribute_empty_policy::<NfConntrackHelpAttribute>();
+    assert_wire_attribute_empty_policy::<NfConntrackProtoNatAttribute>();
+    assert_wire_attribute_empty_policy::<NfConntrackNatAttribute>();
+    assert_wire_attribute_empty_policy::<NfConntrackSecCtxAttribute>();
+    assert_wire_attribute_empty_policy::<NfConntrackSequenceAdjustAttribute>();
+    assert_wire_attribute_empty_policy::<NfConntrackSynProxyAttribute>();
+    assert_wire_attribute_empty_policy::<NfConntrackTimestampAttribute>();
+    assert_wire_attribute_empty_policy::<NfCounterAttribute>();
+    assert_wire_attribute_empty_policy::<NfDataAttribute>();
+    assert_wire_attribute_empty_policy::<NfListAttribute>();
+    assert_wire_attribute_empty_policy::<ExpressionList>();
+    assert_wire_attribute_empty_policy::<NfVerdictAttribute>();
+    assert_wire_attribute_empty_policy::<NfBitwise>();
+    assert_wire_attribute_empty_policy::<NfCmp>();
+    assert_wire_attribute_empty_policy::<NfImmediate>();
+    assert_wire_attribute_empty_policy::<NfLookup>();
+    assert_wire_attribute_empty_policy::<NfMeta>();
+    assert_wire_attribute_empty_policy::<NfPayload>();
+    assert_wire_attribute_empty_policy::<NfChainAttribute>();
+    assert_wire_attribute_empty_policy::<NfDeviceAttribute>();
+    assert_wire_attribute_empty_policy::<NfGenAttribute>();
+    assert_wire_attribute_empty_policy::<NfRuleAttribute>();
+    assert_wire_attribute_empty_policy::<NfRuleCompatAttribute>();
+    assert_wire_attribute_empty_policy::<NfSetAttribute>();
+    assert_wire_attribute_empty_policy::<NfSetField>();
+    assert_wire_attribute_empty_policy::<NfSetDescription>();
+    assert_wire_attribute_empty_policy::<NfSetElementAttribute>();
+    assert_wire_attribute_empty_policy::<NfSetElementList>();
+    assert_wire_attribute_empty_policy::<NfTableAttribute>();
+
+    let zone = [8, 0, 3, 0, 0xaa, 0, 0, 0];
+    let buf = NlaBuffer::new(&zone).unwrap();
+    assert!(NfConntrackFilterAttribute::parse(&buf)
+        .unwrap_err()
+        .is_invalid_length());
+}
+
+#[test]
+fn test_parameterized_empty_expression_attribute_is_exact() {
+    let empty = [4, 0, 0, 0];
+    let buf = NlaBuffer::new(&empty).unwrap();
+    let parsed =
+        NfExpressionAttribute::parse_with_param(&buf, None::<String>).unwrap();
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, empty);
+
+    let payload = [8, 0, 0, 0, 0xaa, 0, 0, 0];
+    let buf = NlaBuffer::new(&payload).unwrap();
+    assert!(
+        NfExpressionAttribute::parse_with_param(&buf, None::<String>)
+            .unwrap_err()
+            .is_invalid_length()
+    );
 }

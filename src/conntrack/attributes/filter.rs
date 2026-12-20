@@ -10,6 +10,8 @@ use netlink_packet_core::{
 
 use netlink_packet_core::EncodeError;
 
+use crate::nlas::validate_empty_payload;
+
 const CTA_FILTER_UNSPEC: u16 = 0;
 const CTA_FILTER_ORIG_FLAGS: u16 = 1;
 const CTA_FILTER_REPLY_FLAGS: u16 = 2;
@@ -91,7 +93,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfConntrackFilterAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            CTA_FILTER_UNSPEC => Self::Unspecified,
+            CTA_FILTER_UNSPEC => {
+                validate_empty_payload(payload, "CTA_FILTER_UNSPEC")?;
+                Self::Unspecified
+            }
             CTA_FILTER_ORIG_FLAGS => {
                 Self::OriginalFlags(NfConntrackFilterFlags::from_bits_retain(
                     parse_u32(payload)
@@ -104,7 +109,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfConntrackFilterAttribute {
                         .context("invalid CTA_FILTER_REPLY_FLAGS value")?,
                 ))
             }
-            CTA_FILTER_ZONE => Self::Zone,
+            CTA_FILTER_ZONE => {
+                validate_empty_payload(payload, "CTA_FILTER_ZONE")?;
+                Self::Zone
+            }
             _ => Self::Other(DefaultNla::parse(buf)?),
         })
     }

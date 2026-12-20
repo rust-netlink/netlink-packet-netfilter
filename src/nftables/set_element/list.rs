@@ -13,6 +13,8 @@ use crate::nftables::{
 };
 use netlink_packet_core::{append_bytes, EncodeError};
 
+use crate::nlas::validate_empty_payload;
+
 const NFTA_SET_ELEM_LIST_UNSPEC: u16 = 0;
 const NFTA_SET_ELEM_LIST_TABLE: u16 = 1;
 const NFTA_SET_ELEM_LIST_SET: u16 = 2;
@@ -72,7 +74,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfSetElementList {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            NFTA_SET_ELEM_LIST_UNSPEC => Self::Unspecified,
+            NFTA_SET_ELEM_LIST_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_SET_ELEM_LIST_UNSPEC")?;
+                Self::Unspecified
+            }
             NFTA_SET_ELEM_LIST_TABLE => Self::Table(
                 parse_string(payload)
                     .context("invalid NFTA_SET_ELEM_LIST_TABLE value")?,

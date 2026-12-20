@@ -10,6 +10,8 @@ use netlink_packet_core::{
 use crate::nftables::attributes::{expression::NfRegister, NfDataAttribute};
 use netlink_packet_core::EncodeError;
 
+use crate::nlas::validate_empty_payload;
+
 /**
  * enum nft_cmp_ops - nf_tables relational operator
  *
@@ -127,7 +129,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfCmp {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            NFTA_CMP_UNSPEC => Self::Unspecified,
+            NFTA_CMP_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_CMP_UNSPEC")?;
+                Self::Unspecified
+            }
             NFTA_CMP_SREG => Self::SourceRegister(
                 parse_u32_be(payload)
                     .context("invalid NFTA_CMP_SREG value")?

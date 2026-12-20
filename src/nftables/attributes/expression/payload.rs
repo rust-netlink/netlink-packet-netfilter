@@ -11,6 +11,8 @@ use netlink_packet_core::{
 use crate::nftables::attributes::expression::NfRegister;
 use netlink_packet_core::EncodeError;
 
+use crate::nlas::validate_empty_payload;
+
 const NFT_PAYLOAD_CSUM_NONE: u32 = 0;
 const NFT_PAYLOAD_CSUM_INET: u32 = 1;
 const NFT_PAYLOAD_CSUM_SCTP: u32 = 2;
@@ -192,7 +194,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfPayload {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            NFTA_PAYLOAD_UNSPEC => Self::Unspecified,
+            NFTA_PAYLOAD_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_PAYLOAD_UNSPEC")?;
+                Self::Unspecified
+            }
             NFTA_PAYLOAD_DREG => Self::DestinationRegister(
                 parse_u32_be(payload)
                     .context("invalid NFTA_PAYLOAD_DREG value")?

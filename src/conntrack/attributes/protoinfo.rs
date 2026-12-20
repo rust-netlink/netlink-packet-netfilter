@@ -11,6 +11,7 @@ use crate::conntrack::attributes::{
     protoinfodccp::NfProtoInfoDccp, protoinfosctp::NfProtoInfoSctp,
     protoinfotcp::NfProtoInfoTcp,
 };
+use crate::nlas::validate_empty_payload;
 use netlink_packet_core::EncodeError;
 
 const CTA_PROTOINFO_UNSPEC: u16 = 0;
@@ -78,7 +79,8 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfProtoInfo {
         let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
-            CTA_PROTOINFO_UNSPEC if payload.is_empty() => {
+            CTA_PROTOINFO_UNSPEC => {
+                validate_empty_payload(payload, "CTA_PROTOINFO_UNSPEC")?;
                 NfProtoInfo::Unspecified
             }
             CTA_PROTOINFO_TCP => {

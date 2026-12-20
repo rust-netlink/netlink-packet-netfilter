@@ -3,6 +3,7 @@
 use netlink_packet_core::EmitWriter;
 
 use crate::nftables::chain::NfDeviceAttribute;
+use crate::nlas::validate_empty_payload;
 use netlink_packet_core::{append_bytes, EncodeError};
 use netlink_packet_core::{
     append_u32_be, parse_string, parse_u32_be, DecodeError, DefaultNla,
@@ -328,7 +329,10 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, HookType> for NfHook {
     ) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            NFTA_HOOK_UNSPEC => Self::Unspecified,
+            NFTA_HOOK_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_HOOK_UNSPEC")?;
+                Self::Unspecified
+            }
             NFTA_HOOK_HOOKNUM => {
                 let nr = parse_u32_be(payload)
                     .context("invalid NFTA_HOOK_HOOKNUM value")?;
@@ -371,5 +375,26 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, HookType> for NfHook {
             }
             _ => Self::Other(DefaultNla::parse(buf)?),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unspecified_hook_attribute_requires_empty_payload() {
+        let raw = [4, 0, 0, 0];
+        let buf = NlaBuffer::new(&raw).unwrap();
+        let parsed = NfHook::parse_with_param(&buf, HookType::Infer).unwrap();
+        let mut emitted = Vec::new();
+        parsed.emit(&mut emitted).unwrap();
+        assert_eq!(emitted, raw);
+
+        let raw = [8, 0, 0, 0, 0xaa, 0, 0, 0];
+        let buf = NlaBuffer::new(&raw).unwrap();
+        assert!(NfHook::parse_with_param(&buf, HookType::Infer)
+            .unwrap_err()
+            .is_invalid_length());
     }
 }

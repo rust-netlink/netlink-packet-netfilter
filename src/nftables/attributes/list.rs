@@ -9,6 +9,7 @@ use netlink_packet_core::{
 use std::fmt::Debug;
 
 use crate::nftables::attributes::{NfExpression, NfExpressionAttribute};
+use crate::nlas::validate_empty_payload;
 use netlink_packet_core::EncodeError;
 
 const NFTA_LIST_UNSPEC: u16 = 0;
@@ -68,7 +69,10 @@ where
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         match buf.kind_bare() {
-            NFTA_LIST_UNSPEC => Ok(Self::Unspec),
+            NFTA_LIST_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_LIST_UNSPEC")?;
+                Ok(Self::Unspec)
+            }
             kind => {
                 let error_msg = "invalid list element";
                 let mut attributes = vec![];
@@ -86,7 +90,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfListAttribute<NfExpressionAttribute> {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         match buf.kind_bare() {
-            NFTA_LIST_UNSPEC => Ok(Self::Unspec),
+            NFTA_LIST_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_LIST_UNSPEC")?;
+                Ok(Self::Unspec)
+            }
             kind => {
                 let expression = NfExpression::parse(payload)
                     .context("invalid list element")?;

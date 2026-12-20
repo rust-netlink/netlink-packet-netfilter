@@ -10,6 +10,7 @@ use netlink_packet_core::{
 use crate::conntrack::attributes::{
     iptuple::NfIpTuple, prototuple::NfProtoTuple,
 };
+use crate::nlas::validate_empty_payload;
 use netlink_packet_core::EncodeError;
 
 const CTA_TUPLE_UNSPEC: u16 = 0;
@@ -71,7 +72,10 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfTuple {
         let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
-            CTA_TUPLE_UNSPEC if payload.is_empty() => NfTuple::Unspecified,
+            CTA_TUPLE_UNSPEC => {
+                validate_empty_payload(payload, "CTA_TUPLE_UNSPEC")?;
+                NfTuple::Unspecified
+            }
             CTA_TUPLE_IP => {
                 let mut ip_tuples = Vec::new();
                 for nlas in NlasIterator::new(payload)? {

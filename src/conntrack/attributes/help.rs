@@ -9,6 +9,8 @@ use netlink_packet_core::{
 
 use netlink_packet_core::EncodeError;
 
+use crate::nlas::validate_empty_payload;
+
 const CTA_HELP_UNSPEC: u16 = 0;
 const CTA_HELP_NAME: u16 = 1;
 const CTA_HELP_INFO: u16 = 2;
@@ -55,7 +57,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfConntrackHelpAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            CTA_HELP_UNSPEC => Self::Unspecified,
+            CTA_HELP_UNSPEC => {
+                validate_empty_payload(payload, "CTA_HELP_UNSPEC")?;
+                Self::Unspecified
+            }
             CTA_HELP_NAME => Self::Name(
                 parse_string(payload).context("invalid CTA_HELP_NAME value")?,
             ),

@@ -11,6 +11,8 @@ use netlink_packet_core::{
 use crate::nftables::attributes::expression::NfRegister;
 use netlink_packet_core::{append_bytes, EncodeError};
 
+use crate::nlas::validate_empty_payload;
+
 const NFTA_LOOKUP_UNSPEC: u16 = 0;
 const NFTA_LOOKUP_SET: u16 = 1;
 const NFTA_LOOKUP_SREG: u16 = 2;
@@ -87,7 +89,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfLookup {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            NFTA_LOOKUP_UNSPEC => Self::Unspecified,
+            NFTA_LOOKUP_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_LOOKUP_UNSPEC")?;
+                Self::Unspecified
+            }
             NFTA_LOOKUP_SET => Self::Set(
                 parse_string(payload)
                     .context("invalid NFTA_LOOKUP_SET value")?,
