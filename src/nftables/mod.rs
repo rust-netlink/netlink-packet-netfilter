@@ -35,7 +35,8 @@ pub use self::{
         NfRedirectAttribute, NfRegister, NfRejectAttribute, NfRejectType,
         NfRtAttribute, NfRtKey, NfSocketAttribute, NfSocketKey,
         NfTproxyAttribute, NfTunnelExpressionAttribute, NfTunnelKey,
-        NfTunnelMode, NfVerdict, NfVerdictAttribute,
+        NfTunnelMode, NfVerdict, NfVerdictAttribute, NfXtMatchAttribute,
+        NfXtTargetAttribute,
     },
     chain::{
         NfArpHookNumber, NfBridgeHookNumber, NfChainAttribute, NfChainFlags,

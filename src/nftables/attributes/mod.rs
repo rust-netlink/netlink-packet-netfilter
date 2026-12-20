@@ -23,6 +23,7 @@ pub use self::{
         NfRejectAttribute, NfRejectType, NfRtAttribute, NfRtKey,
         NfSocketAttribute, NfSocketKey, NfTproxyAttribute,
         NfTunnelExpressionAttribute, NfTunnelKey, NfTunnelMode,
+        NfXtMatchAttribute, NfXtTargetAttribute,
     },
     list::NfListAttribute,
     verdict::{NfVerdict, NfVerdictAttribute},

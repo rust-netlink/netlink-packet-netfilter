@@ -38,7 +38,8 @@ use crate::{
         NfTproxyAttribute, NfTunnelAttribute, NfTunnelErspanAttribute,
         NfTunnelExpressionAttribute, NfTunnelGeneveAttribute,
         NfTunnelIp6Attribute, NfTunnelIpAttribute, NfTunnelOptionAttribute,
-        NfTunnelVxlanAttribute, NfVerdictAttribute, NftablesMessage,
+        NfTunnelVxlanAttribute, NfVerdictAttribute, NfXtMatchAttribute,
+        NfXtTargetAttribute, NftablesMessage,
     },
     DefaultMessage, NfDefaultMessage, NfHeader, NfMessage, NfMessageInner,
 };
@@ -1367,6 +1368,8 @@ fn test_empty_wire_attributes_preserve_exact_length() {
     assert_wire_attribute_empty_policy::<NfTunnelVxlanAttribute>();
     assert_wire_attribute_empty_policy::<NfTunnelErspanAttribute>();
     assert_wire_attribute_empty_policy::<NfTunnelGeneveAttribute>();
+    assert_wire_attribute_empty_policy::<NfXtMatchAttribute>();
+    assert_wire_attribute_empty_policy::<NfXtTargetAttribute>();
     assert_wire_attribute_empty_policy::<NfChainAttribute>();
     assert_wire_attribute_empty_policy::<NfDeviceAttribute>();
     assert_wire_attribute_empty_policy::<NfGenAttribute>();

@@ -63,7 +63,8 @@ use netlink_packet_netfilter::{
         NfTunnelExpressionAttribute, NfTunnelFlags, NfTunnelGeneveAttribute,
         NfTunnelIp6Attribute, NfTunnelIpAttribute, NfTunnelKey, NfTunnelMode,
         NfTunnelOptionAttribute, NfTunnelVxlanAttribute, NfVerdict,
-        NfVerdictAttribute, NftablesMessage, NftablesMessageType,
+        NfVerdictAttribute, NfXtMatchAttribute, NfXtTargetAttribute,
+        NftablesMessage, NftablesMessageType,
     },
     DefaultMessage, EthernetProtocol, NfDefaultMessage, NfHeader, NfMessage,
     NfMessageInner, NfNlaList, NfProtoFamily, NfSubsystem,
@@ -1432,6 +1433,26 @@ fn public_values_are_constructible() {
                 ),
                 NfTunnelExpressionAttribute::Mode(NfTunnelMode::Rx),
                 NfTunnelExpressionAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Match(
+            vec![
+                NfXtMatchAttribute::Unspecified,
+                NfXtMatchAttribute::Name("tcp".to_string()),
+                NfXtMatchAttribute::Revision(1),
+                NfXtMatchAttribute::Info(vec![0xaa, 0xbb]),
+                NfXtMatchAttribute::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfExpressions::Target(
+            vec![
+                NfXtTargetAttribute::Unspecified,
+                NfXtTargetAttribute::Name("ACCEPT".to_string()),
+                NfXtTargetAttribute::Revision(0),
+                NfXtTargetAttribute::Info(vec![0xcc]),
+                NfXtTargetAttribute::Other(other_nla.clone()),
             ]
             .into(),
         ),

@@ -24,6 +24,7 @@ mod rt;
 mod socket;
 mod tproxy;
 mod tunnel;
+mod xt;
 
 use crate::nftables::attributes::counter::NfCounterAttribute;
 use crate::nftables::attributes::{list::NFTA_LIST_ELEM, NfListAttribute};
@@ -62,6 +63,7 @@ pub use self::{
     socket::{NfSocketAttribute, NfSocketKey},
     tproxy::NfTproxyAttribute,
     tunnel::{NfTunnelExpressionAttribute, NfTunnelKey, NfTunnelMode},
+    xt::{NfXtMatchAttribute, NfXtTargetAttribute},
 };
 
 use netlink_packet_core::{
@@ -125,6 +127,10 @@ pub enum NfExpressions {
     Tproxy(NfNlaList<NfTproxyAttribute>),
     /// `tunnel` expression attributes.
     Tunnel(NfNlaList<NfTunnelExpressionAttribute>),
+    /// xtables `match` expression attributes.
+    Match(NfNlaList<NfXtMatchAttribute>),
+    /// xtables `target` expression attributes.
+    Target(NfNlaList<NfXtTargetAttribute>),
     /// Expression attributes without a known expression name.
     Unknown(NfNlaList<DefaultNla>),
     /// Unknown expression type with its raw attributes.
@@ -212,6 +218,8 @@ impl From<NfExpressions> for NfExpression {
             NfExpressions::Synproxy(_) => Some("synproxy"),
             NfExpressions::Tproxy(_) => Some("tproxy"),
             NfExpressions::Tunnel(_) => Some("tunnel"),
+            NfExpressions::Match(_) => Some("match"),
+            NfExpressions::Target(_) => Some("target"),
             NfExpressions::Unknown(_) => None,
             NfExpressions::Other {
                 ref expression_type,
@@ -294,6 +302,8 @@ impl Emitable for NfExpressions {
             Self::Synproxy(attrs) => attrs.emit_nested(out)?,
             Self::Tproxy(attrs) => attrs.emit_nested(out)?,
             Self::Tunnel(attrs) => attrs.emit_nested(out)?,
+            Self::Match(attrs) => attrs.emit_nested(out)?,
+            Self::Target(attrs) => attrs.emit_nested(out)?,
             Self::Unknown(attrs) => attrs.emit_nested(out)?,
             Self::Other { attributes, .. } => attributes.emit_nested(out)?,
         }
@@ -335,6 +345,8 @@ impl<T: AsRef<[u8]> + ?Sized + Debug> ParseableParametrized<T, Option<String>>
                 "synproxy" => Self::Synproxy(NfNlaList::parse(buf.as_ref())?),
                 "tproxy" => Self::Tproxy(NfNlaList::parse(buf.as_ref())?),
                 "tunnel" => Self::Tunnel(NfNlaList::parse(buf.as_ref())?),
+                "match" => Self::Match(NfNlaList::parse(buf.as_ref())?),
+                "target" => Self::Target(NfNlaList::parse(buf.as_ref())?),
                 name => Self::Other {
                     expression_type: name.to_string(),
                     attributes: NfNlaList::parse(buf.as_ref())?,
@@ -582,6 +594,22 @@ mod tests {
                         NfRegister::Reg1,
                     ),
                     NfTunnelExpressionAttribute::Mode(NfTunnelMode::Rx),
+                ]
+                .into(),
+            ),
+            NfExpressions::Match(
+                vec![
+                    NfXtMatchAttribute::Name("tcp".to_string()),
+                    NfXtMatchAttribute::Revision(1),
+                    NfXtMatchAttribute::Info(vec![0xaa, 0xbb]),
+                ]
+                .into(),
+            ),
+            NfExpressions::Target(
+                vec![
+                    NfXtTargetAttribute::Name("ACCEPT".to_string()),
+                    NfXtTargetAttribute::Revision(0),
+                    NfXtTargetAttribute::Info(vec![0xcc]),
                 ]
                 .into(),
             ),

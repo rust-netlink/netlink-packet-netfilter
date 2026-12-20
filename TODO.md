@@ -2,8 +2,8 @@
 
 ## API coverage
 
-- Model the `xt` compatibility expression family and any other kernel
-  expression types not yet represented.
+- Model the remaining less common nftables expression families: `dynset`,
+  `dup`, `flow`, `fwd`, `last`, `objref`, `osf`, and `xfrm`.
 - Add typed modules for the named but opaque nfnetlink subsystems:
   `ConntrackExpectation`, `Queue`, `Osf`, `IpSet`, `Acct`,
   `ConntrackTimeout`, `ConntrackHelper`, `NftCompat`, and `Hook`.
