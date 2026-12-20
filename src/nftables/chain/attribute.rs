@@ -10,10 +10,7 @@ use netlink_packet_core::{
 
 use crate::nftables::{
     attributes::{NfCounterAttribute, NfVerdict},
-    chain::{
-        hook::{HookType, NFTA_HOOK_DEV, NFTA_HOOK_DEVS},
-        NfChainFlags, NfHook,
-    },
+    chain::{hook::HookType, NfChainFlags, NfHook},
 };
 use crate::nlas::validate_empty_payload;
 use netlink_packet_core::{append_bytes, EncodeError};
@@ -132,20 +129,9 @@ impl NfChainAttribute {
                     .context("invalid NFTA_CHAIN_NAME value")?,
             ),
             NFTA_CHAIN_HOOK => {
-                let has_devices = NlasIterator::new(payload)?.any(|nla| {
-                    matches!(nla.kind_bare(), NFTA_HOOK_DEV | NFTA_HOOK_DEVS)
-                });
-                let effective_hook_type = match hook_type {
-                    HookType::Infer if has_devices => HookType::InetOrDev,
-                    HookType::Infer => HookType::Inet,
-                    hook_type => hook_type,
-                };
                 let mut nlas = vec![];
                 for nla in NlasIterator::new(payload)? {
-                    nlas.push(NfHook::parse_with_param(
-                        &nla,
-                        effective_hook_type,
-                    )?);
+                    nlas.push(NfHook::parse_with_param(&nla, hook_type)?);
                 }
                 Self::Hook(nlas)
             }

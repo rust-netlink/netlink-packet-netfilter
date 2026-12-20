@@ -348,7 +348,13 @@ impl Emitable for NftablesMessage {
 }
 
 impl NftablesMessage {
-    pub(crate) fn parse_with_family(
+    /// Parse an nftables message using the `nfgenmsg` protocol family.
+    ///
+    /// Chain hook numbers are family-dependent. Call
+    /// [`ParseableParametrized::parse_with_param`] only when the family is
+    /// unavailable; ambiguous hook numbers are then preserved as
+    /// [`crate::nftables::NfHookNumber::Other`].
+    pub fn parse_with_family(
         buf: &[u8],
         message_type: u8,
         family: NfProtoFamily,

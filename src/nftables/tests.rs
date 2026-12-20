@@ -5,7 +5,8 @@ use std::str::FromStr;
 
 use netlink_packet_core::{
     Emitable as _, NetlinkBuffer, NetlinkMessage, NetlinkPayload, Parseable,
-    NLM_F_APPEND, NLM_F_CREATE, NLM_F_MATCH, NLM_F_REQUEST, NLM_F_ROOT,
+    ParseableParametrized, NLM_F_APPEND, NLM_F_CREATE, NLM_F_MATCH,
+    NLM_F_REQUEST, NLM_F_ROOT,
 };
 
 use crate::nftables::{
@@ -1239,6 +1240,61 @@ fn test_nft_chain_hook_numbers() {
     ];
 
     for (raw, expected) in cases {
+        let bare_chain = NfChainMessage::parse(&raw[20..]).unwrap();
+        let bare_hook =
+            bare_chain.attributes.iter().find_map(
+                |attribute| match attribute {
+                    NfChainAttribute::Hook(hooks) => {
+                        hooks.iter().find_map(|hook| match hook {
+                            NfHook::Number(number) => Some(*number),
+                            _ => None,
+                        })
+                    }
+                    _ => None,
+                },
+            );
+        assert_eq!(bare_hook, Some(NfHookNumber::Other(u32::from(expected))));
+
+        let family = NfProtoFamily::from(raw[16]);
+        let family_chain =
+            NfChainMessage::parse_with_family(&raw[20..], family).unwrap();
+        let family_hook = family_chain.attributes.iter().find_map(
+            |attribute| match attribute {
+                NfChainAttribute::Hook(hooks) => {
+                    hooks.iter().find_map(|hook| match hook {
+                        NfHook::Number(number) => Some(*number),
+                        _ => None,
+                    })
+                }
+                _ => None,
+            },
+        );
+        assert_eq!(family_hook, Some(expected));
+
+        let message_type = raw[4];
+        let bare_message =
+            NftablesMessage::parse_with_param(&raw[20..], message_type)
+                .unwrap();
+        assert!(matches!(
+            bare_message,
+            NftablesMessage::NewChain(NfChainMessage { attributes })
+                if attributes.iter().any(|attribute| matches!(
+                    attribute,
+                    NfChainAttribute::Hook(hooks)
+                        if hooks.contains(&NfHook::Number(
+                            NfHookNumber::Other(u32::from(expected))
+                        ))
+                ))
+        ));
+
+        let family_message = NftablesMessage::parse_with_family(
+            &raw[20..],
+            message_type,
+            family,
+        )
+        .unwrap();
+        assert_eq!(family_message, NftablesMessage::NewChain(family_chain));
+
         let message = __parse_nlmon(&raw);
         let attributes = match message.inner {
             NfMessageInner::Nftables(NftablesMessage::NewChain(

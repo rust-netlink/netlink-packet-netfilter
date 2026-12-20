@@ -16,7 +16,13 @@ pub struct NfChainMessage {
 }
 
 impl NfChainMessage {
-    pub(crate) fn parse_with_family(
+    /// Parse chain attributes using the message's protocol family.
+    ///
+    /// The family determines how `NFTA_HOOK_HOOKNUM` values are
+    /// interpreted. Use [`Parseable::parse`] when no family is available;
+    /// ambiguous hook numbers are then preserved as
+    /// [`crate::nftables::NfHookNumber::Other`].
+    pub fn parse_with_family(
         buf: &[u8],
         family: NfProtoFamily,
     ) -> Result<Self, DecodeError> {

@@ -248,9 +248,7 @@ pub(crate) enum HookType {
     Bridge,
     /// Interpret the hook number as `enum nf_arp_hooks`.
     Arp,
-    /// Use netdev hooks for numbers 0 and 1 and inet hooks otherwise.
-    InetOrDev,
-    /// Infer the hook type from the presence of device attributes.
+    /// The family is unavailable, so preserve hook numbers as `Other`.
     Infer,
 }
 
@@ -338,7 +336,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, HookType> for NfHook {
                     .context("invalid NFTA_HOOK_HOOKNUM value")?;
 
                 match hook_type {
-                    HookType::Inet | HookType::Infer => {
+                    HookType::Inet => {
                         Self::Number(NfHookNumber::Inet(nr.into()))
                     }
                     HookType::Dev => Self::Number(NfHookNumber::Dev(nr.into())),
@@ -346,13 +344,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, HookType> for NfHook {
                         Self::Number(NfHookNumber::Bridge(nr.into()))
                     }
                     HookType::Arp => Self::Number(NfHookNumber::Arp(nr.into())),
-                    HookType::InetOrDev => {
-                        if nr <= NF_NETDEV_EGRESS {
-                            Self::Number(NfHookNumber::Dev(nr.into()))
-                        } else {
-                            Self::Number(NfHookNumber::Inet(nr.into()))
-                        }
-                    }
+                    HookType::Infer => Self::Number(NfHookNumber::Other(nr)),
                 }
             }
             NFTA_HOOK_PRIORITY => Self::Priority(

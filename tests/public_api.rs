@@ -1194,6 +1194,15 @@ fn public_values_are_constructible() {
         NfChainAttribute::UserData(vec![0xaa]),
         NfChainAttribute::Other(other_nla.clone()),
     ];
+    assert_eq!(
+        NfChainMessage::parse_with_family(&[], NfProtoFamily::Inet).unwrap(),
+        NfChainMessage::default()
+    );
+    assert_eq!(
+        NftablesMessage::parse_with_family(&[], 3, NfProtoFamily::Inet)
+            .unwrap(),
+        NftablesMessage::NewChain(NfChainMessage::default())
+    );
 
     let mut rule_message = NfRuleMessage::default();
     rule_message.attributes = vec![
