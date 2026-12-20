@@ -73,6 +73,19 @@
 //! Opaque message payloads are emitted unchanged, so arbitrary bytes and
 //! non-canonical NLA padding survive parse/emit round trips.
 //!
+//! # Typed attributes and byte-exact round trips
+//!
+//! Typed attribute lists use [`NfNlaList`], which stores the raw 16-bit NLA
+//! type word for every value. Parsing a captured message retains the exact
+//! presence or absence of flags such as `NLA_F_NESTED`; emitting the parsed
+//! message writes those type words back unchanged. A parse/emit round trip of
+//! an unmodified captured message is therefore byte-exact for both typed and
+//! opaque messages.
+//!
+//! Constructing an [`NfNlaList`] from a `Vec` derives the canonical type word
+//! from each value. Use [`NfNla`] when wrapping one attribute and the raw type
+//! word must be controlled explicitly.
+//!
 //! # Example
 //!
 //! Build, emit, and parse an nftables `NFT_MSG_GETGEN` request:

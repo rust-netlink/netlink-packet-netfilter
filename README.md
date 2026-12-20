@@ -32,8 +32,13 @@ unknown and known-but-unimplemented subsystems are stored as
 typed subsystem are stored as `Other(NfDefaultMessage)`. nftables trace,
 stateful object, flow table, reset, and destroy messages are currently
 preserved through `NftablesMessage::Other`.
-Unknown attributes are stored as `Other(DefaultNla)`. See the crate
-documentation for details and examples.
+Unknown attributes are stored as `Other(DefaultNla)`.
+
+Typed attribute lists use `NfNlaList`, which retains each raw NLA type word.
+Parsing and re-emitting an unmodified captured message is byte-exact,
+including the presence or absence of flags such as `NLA_F_NESTED`. Constructed
+lists derive canonical flags from their values. See the crate documentation
+for details and examples.
 
 Known remaining work is tracked in [`TODO.md`](TODO.md).
 
@@ -52,8 +57,9 @@ Known remaining work is tracked in [`TODO.md`](TODO.md).
 - Unknown netlink attributes should be stored in `Other(DefaultNla)` instead
   of breaking decoding.
 - Please add unit tests covering serialization and deserialization of changed
-  netlink messages and attributes. To capture raw netlink bytes, use `nlmon`
-  and `tcpdump` (or Wireshark):
+  netlink messages and attributes. Prefer real nlmon captures and assert that
+  re-emitted bytes equal the captured bytes. To capture raw netlink bytes,
+  use `nlmon` and `tcpdump` (or Wireshark):
 
 ```bash
 sudo modprobe nlmon
