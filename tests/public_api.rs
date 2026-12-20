@@ -502,9 +502,9 @@ fn public_values_are_constructible() {
     }
     assert_eq!(NfConntrackInfo::IsReply, NfConntrackInfo::EstablishedReply);
 
-    let _ = NfConfigFlags::SEQ
-        | NfConfigFlags::SEQ_GLOBAL
-        | NfConfigFlags::CONNTRACK;
+    let _ = NfConfigFlags::Seq
+        | NfConfigFlags::SeqGlobal
+        | NfConfigFlags::Conntrack;
     let _ = NfConfigMode::NONE;
     let _ = NfConfigMode::META;
     let _ = NfConfigMode::PACKET_MAX;
@@ -597,7 +597,7 @@ fn public_values_are_constructible() {
         NfConfigNla::NlBufSize(4096),
         NfConfigNla::Timeout(timeout),
         NfConfigNla::QThresh(1),
-        NfConfigNla::Flags(NfConfigFlags::SEQ),
+        NfConfigNla::Flags(NfConfigFlags::Seq),
         NfConfigNla::Other(other_nla.clone()),
     ];
     assert!(config_nlas[0].is_cmd());

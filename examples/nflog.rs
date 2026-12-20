@@ -68,7 +68,7 @@ fn main() {
         1,
         vec![
             NfConfigCmd::Bind.into(),
-            NfConfigFlags::SEQ_GLOBAL.into(),
+            NfConfigFlags::SeqGlobal.into(),
             NfConfigMode::PACKET_MAX.into(),
             timeout.into(),
         ],

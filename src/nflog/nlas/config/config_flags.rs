@@ -14,12 +14,12 @@ bitflags! {
     #[non_exhaustive]
     pub struct NfConfigFlags: u16 {
         /// Include instance-local sequence numbers (`NFULNL_CFG_F_SEQ`).
-        const SEQ = libc:: NFULNL_CFG_F_SEQ as u16;
+        const Seq = libc::NFULNL_CFG_F_SEQ as u16;
         /// Include global sequence numbers (`NFULNL_CFG_F_SEQ_GLOBAL`).
-        const SEQ_GLOBAL = libc:: NFULNL_CFG_F_SEQ_GLOBAL as u16;
+        const SeqGlobal = libc::NFULNL_CFG_F_SEQ_GLOBAL as u16;
         /// Include connection tracking information
         /// (`NFULNL_CFG_F_CONNTRACK`).
-        const CONNTRACK = libc:: NFULNL_CFG_F_CONNTRACK as u16;
+        const Conntrack = libc::NFULNL_CFG_F_CONNTRACK as u16;
     }
 }
 
