@@ -37,7 +37,7 @@ fn assert_netfilter_round_trip(
 }
 
 #[test]
-fn test_message_type_and_sub_system() {
+fn test_message_type_and_subsystem() {
     let message = NfMessage::new(
         NfHeader::new(NfProtoFamily::Unspec, 0, 0),
         NfConntrackMessage::Get(vec![]),
@@ -45,7 +45,7 @@ fn test_message_type_and_sub_system() {
     let expected_type = ((u8::from(NfSubsystem::Conntrack) as u16) << 8)
         | (u8::from(NfConntrackMessageType::Get) as u16);
 
-    assert_eq!(message.sub_system(), NfSubsystem::Conntrack);
+    assert_eq!(message.subsystem(), NfSubsystem::Conntrack);
     assert_eq!(message.message_type(), expected_type);
 }
 
@@ -947,7 +947,7 @@ fn test_unknown_subsystem_preserves_raw_payload() {
         NfMessageInner::Other(DefaultMessage::new(message_type, payload)),
     );
 
-    assert_eq!(expected.sub_system(), NfSubsystem::Other(0x42));
+    assert_eq!(expected.subsystem(), NfSubsystem::Other(0x42));
     assert_eq!(expected.message_type(), message_type);
     assert_netfilter_round_trip(&raw, message_type, &expected);
 }
@@ -1022,7 +1022,7 @@ fn test_unimplemented_subsystem_messages_preserve_raw_payload() {
             )),
         );
 
-        assert_eq!(expected.sub_system(), subsystem);
+        assert_eq!(expected.subsystem(), subsystem);
         assert_eq!(expected.message_type(), message_type);
         assert_netfilter_round_trip(&raw, message_type, &expected);
     }

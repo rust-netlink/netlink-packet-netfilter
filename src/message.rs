@@ -334,7 +334,7 @@ impl NfMessage {
 
     /// Return the netfilter subsystem inferred from the message payload or
     /// opaque message type.
-    pub fn sub_system(&self) -> NfSubsystem {
+    pub fn subsystem(&self) -> NfSubsystem {
         match &self.inner {
             NfMessageInner::Control(_) => NfSubsystem::Control,
             NfMessageInner::Ulog(_) => NfSubsystem::Ulog,
@@ -349,7 +349,7 @@ impl NfMessage {
     /// Return the combined 16-bit netlink message type:
     /// `(subsystem << 8) | subsystem_message_type`.
     pub fn message_type(&self) -> u16 {
-        ((u8::from(self.sub_system()) as u16) << 8)
+        ((u8::from(self.subsystem()) as u16) << 8)
             | self.inner_message_type() as u16
     }
 

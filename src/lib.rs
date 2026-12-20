@@ -40,7 +40,7 @@
 //! ```
 //!
 //! [`NfMessage::message_type`] returns this combined value and
-//! [`NfMessage::sub_system`] returns the corresponding [`NfSubsystem`].
+//! [`NfMessage::subsystem`] returns the corresponding [`NfSubsystem`].
 //! [`NfSubsystem::Control`] (0) carries control and batch messages;
 //! [`NfSubsystem::Conntrack`] (1), [`NfSubsystem::Ulog`] (4), and
 //! [`NfSubsystem::Nftables`] (10) map to the kernel subsystem IDs;

@@ -20,7 +20,7 @@ Every netfilter netlink message starts with a 4-byte `nfgenmsg` header
 (`NfHeader`) containing the protocol family, version, and 16-bit resource ID.
 The netlink message type is encoded as
 `(subsystem << 8) | subsystem_message_type`; `NfMessage::message_type()`
-returns the combined value and `NfMessage::sub_system()` returns the
+returns the combined value and `NfMessage::subsystem()` returns the
 `NfSubsystem`.
 
 Unknown messages are preserved as opaque payloads rather than rejected:

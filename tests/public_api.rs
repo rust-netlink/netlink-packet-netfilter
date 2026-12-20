@@ -1348,7 +1348,7 @@ fn message_variants_encode_expected_type() {
         );
         let nf = NfMessage::new(nf_header(), message);
         assert_eq!(nf.message_type(), raw);
-        assert_eq!(nf.sub_system(), subsystem);
+        assert_eq!(nf.subsystem(), subsystem);
     }
     assert_eq!(
         NfControlMessageType::from(0xfe),
@@ -1406,7 +1406,7 @@ fn message_variants_encode_expected_type() {
         assert_eq!(message.message_type(), message_type);
         let nf = NfMessage::new(nf_header(), message);
         assert_eq!(nf.message_type(), raw);
-        assert_eq!(nf.sub_system(), NfSubsystem::Conntrack);
+        assert_eq!(nf.subsystem(), NfSubsystem::Conntrack);
     }
 
     let ulog_msgs = [
@@ -1430,7 +1430,7 @@ fn message_variants_encode_expected_type() {
         assert_eq!(message.message_type(), message_type);
         let nf = NfMessage::new(nf_header(), message);
         assert_eq!(nf.message_type(), raw);
-        assert_eq!(nf.sub_system(), NfSubsystem::Ulog);
+        assert_eq!(nf.subsystem(), NfSubsystem::Ulog);
     }
 
     let nft_msgs = [
@@ -1546,14 +1546,14 @@ fn message_variants_encode_expected_type() {
         assert_eq!(u8::from(message.message_type()), raw as u8);
         let nf = NfMessage::new(nf_header(), message);
         assert_eq!(nf.message_type(), raw);
-        assert_eq!(nf.sub_system(), NfSubsystem::Nftables);
+        assert_eq!(nf.subsystem(), NfSubsystem::Nftables);
     }
 
     let unknown = NfMessage::new(
         nf_header(),
         NfMessageInner::Other(DefaultMessage::new(0x42fe, vec![0xaa])),
     );
-    assert_eq!(unknown.sub_system(), NfSubsystem::Other(0x42));
+    assert_eq!(unknown.subsystem(), NfSubsystem::Other(0x42));
     assert_eq!(unknown.message_type(), 0x42fe);
 
     let via_from =
@@ -1661,7 +1661,7 @@ fn nlmon_captured_messages_round_trip() {
     ];
     for (raw, expected) in conntrack_messages {
         let parsed = assert_nlmon_round_trip(raw);
-        assert_eq!(parsed.sub_system(), NfSubsystem::Conntrack);
+        assert_eq!(parsed.subsystem(), NfSubsystem::Conntrack);
         assert_eq!(parsed.inner, NfMessageInner::Conntrack(expected));
     }
 
@@ -2271,7 +2271,7 @@ fn nlmon_captured_messages_round_trip() {
 
     for (raw, expected_type) in nft_messages {
         let parsed = assert_nlmon_round_trip(raw);
-        assert_eq!(parsed.sub_system(), NfSubsystem::Nftables);
+        assert_eq!(parsed.subsystem(), NfSubsystem::Nftables);
         match parsed.inner {
             NfMessageInner::Nftables(NftablesMessage::Other(message)) => {
                 assert_eq!(

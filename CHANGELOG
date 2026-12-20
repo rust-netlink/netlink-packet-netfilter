@@ -23,7 +23,7 @@
  - Rename misspelled public identifiers: `NlBufSiz` -> `NlBufSize`,
    `GreatherThanEqual` -> `GreaterThanEqual`, `ObjectRefrence` ->
    `ObjectReference`, and `Persisent` -> `Persistent`.
- - Rename `NfMessage::subsys()` to `NfMessage::sub_system()` and expose the
+ - Rename `NfMessage::subsys()` to `NfMessage::subsystem()` and expose the
    combined 16-bit message type from `NfMessage::message_type()`.
  - Hide wire-format buffer types (`NetfilterHeaderBuffer`, `TCPFlagsBuffer`,
    `ConfigModeBuffer`, `HwAddrBuffer`, `PacketHdrBuffer`, `TimestampBuffer`).
@@ -60,12 +60,12 @@
    `NfTables` -> `Nftables`).
  - Update emission code for `netlink-packet-core` 1.0: `Emitable::emit` returns
    `Result<(), EncodeError>` and nested emitters receive an `EmitWriter`.
- - Replace calls to `NetfilterMessage::subsys()` with `sub_system()`.
+ - Replace calls to `NetfilterMessage::subsys()` with `subsystem()`.
 
 ### New features
  - Re-export `netlink_packet_core::DefaultMessage` and add `NfDefaultMessage`
    for opaque subsystem messages with an 8-bit message type.
- - Expose `NfMessage::message_type()` and `NfMessage::sub_system()`.
+ - Expose `NfMessage::message_type()` and `NfMessage::subsystem()`.
  - Expose `NfControlMessageType` from the `control` module.
  - Add constructors and accessors for `NfTcpFlags`, `NfConfigMode`,
    `NfTimeout`, `NfHwAddr`, `NfPacketHdr`, and `NfTimestamp`.
