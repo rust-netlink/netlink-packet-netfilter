@@ -34,17 +34,17 @@ use netlink_packet_netfilter::{
         NfArpHookNumber, NfBitwise, NfBitwiseOp, NfBridgeHookNumber,
         NfChainAttribute, NfChainFlags, NfChainMessage, NfChecksumFlags,
         NfChecksumType, NfCmp, NfCounterAttribute, NfDataAttribute, NfDataType,
-        NfDevHookNumber, NfDeviceAttribute, NfExpressionAttribute,
-        NfExpressions, NfGenAttribute, NfGenMessage, NfHook, NfHookNumber,
-        NfImmediate, NfInetHookNumber, NfListAttribute, NfLookup,
-        NfLookupFlags, NfMeta, NfMetaKey, NfObjectType, NfOperator, NfPayload,
-        NfPayloadBase, NfRegister, NfRuleAttribute, NfRuleCompatAttribute,
-        NfRuleCompatFlags, NfRuleCompatProtocol, NfRuleMessage, NfSetAttribute,
-        NfSetConcat, NfSetDescription, NfSetElementAttribute,
-        NfSetElementFlags, NfSetElementList, NfSetElementMessage, NfSetField,
-        NfSetFlags, NfSetMessage, NfSetPolicy, NfTableAttribute, NfTableFlags,
-        NfTableMessage, NfVerdict, NfVerdictAttribute, NftablesMessage,
-        NftablesMessageType,
+        NfDevHookNumber, NfDeviceAttribute, NfExpression,
+        NfExpressionAttribute, NfExpressions, NfGenAttribute, NfGenMessage,
+        NfHook, NfHookNumber, NfImmediate, NfInetHookNumber, NfListAttribute,
+        NfLookup, NfLookupFlags, NfMeta, NfMetaKey, NfObjectType, NfOperator,
+        NfPayload, NfPayloadBase, NfRegister, NfRuleAttribute,
+        NfRuleCompatAttribute, NfRuleCompatFlags, NfRuleCompatProtocol,
+        NfRuleMessage, NfSetAttribute, NfSetConcat, NfSetDescription,
+        NfSetElementAttribute, NfSetElementFlags, NfSetElementList,
+        NfSetElementMessage, NfSetField, NfSetFlags, NfSetMessage, NfSetPolicy,
+        NfTableAttribute, NfTableFlags, NfTableMessage, NfVerdict,
+        NfVerdictAttribute, NftablesMessage, NftablesMessageType,
     },
     DefaultMessage, EthernetProtocol, NfDefaultMessage, NfHeader, NfMessage,
     NfMessageInner, NfProtoFamily, NfSubsystem,
@@ -945,6 +945,13 @@ fn public_values_are_constructible() {
         NfDataAttribute::Other(other_nla.clone()),
     ];
     let expr_attr = NfExpressionAttribute::Name("cmp".to_string());
+    let expression = NfExpression::new(vec![
+        expr_attr.clone(),
+        NfExpressionAttribute::Data(NfExpressions::Other {
+            expression_type: "counter".to_string(),
+            attributes: vec![other_nla.clone()],
+        }),
+    ]);
     let set_elem_list_attrs = vec![
         NfListAttribute::Unspec,
         NfListAttribute::Element {
@@ -1026,6 +1033,18 @@ fn public_values_are_constructible() {
             attributes: vec![other_nla.clone()],
         },
     ];
+    let converted_expressions: Vec<NfExpression> = expressions
+        .iter()
+        .cloned()
+        .map(NfExpression::from)
+        .collect();
+    assert_eq!(converted_expressions[1].name(), Some("cmp"));
+    assert_eq!(converted_expressions[6].name(), None);
+    assert_eq!(converted_expressions[7].name(), Some("notrack"));
+    assert_eq!(
+        converted_expressions[6].data(),
+        Some(&NfExpressions::Unknown(vec![other_nla.clone()]))
+    );
     let _ = vec![
         NfExpressionAttribute::Unspec,
         expr_attr.clone(),
@@ -1144,7 +1163,7 @@ fn public_values_are_constructible() {
         NfSetAttribute::UserData(vec![0xaa]),
         NfSetAttribute::ObjectType(NfObjectType::Unspecified),
         NfSetAttribute::Handle(1),
-        NfSetAttribute::Expression(expr_attr.clone()),
+        NfSetAttribute::Expression(expression.clone()),
         NfSetAttribute::ListExpressions(expr_list_attrs.clone()),
         NfSetAttribute::Type("hash".to_string()),
         NfSetAttribute::Count(1),
@@ -1169,7 +1188,7 @@ fn public_values_are_constructible() {
         NfSetElementAttribute::Timeout(10),
         NfSetElementAttribute::Expiration(5),
         NfSetElementAttribute::UserData(vec![0xaa]),
-        NfSetElementAttribute::Expression(expr_attr),
+        NfSetElementAttribute::Expression(expression),
         NfSetElementAttribute::ObjectReference("counter".to_string()),
         NfSetElementAttribute::KeyEnd(data),
         NfSetElementAttribute::ListExpressions(expr_list_attrs),

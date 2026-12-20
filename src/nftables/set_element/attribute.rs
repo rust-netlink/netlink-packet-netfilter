@@ -5,13 +5,13 @@ use netlink_packet_core::EmitWriter;
 use netlink_packet_core::{
     append_u32_be, append_u64_be, parse_string, parse_u32_be, parse_u64_be,
     DecodeError, DefaultNla, Emitable, ErrorContext as _, Nla, NlaBuffer,
-    Parseable, ParseableParametrized as _, NLA_F_NESTED,
+    Parseable, NLA_F_NESTED,
 };
 
 use crate::nftables::{
     attributes::{
-        list::VecListAttribute, NfDataAttribute, NfExpressionAttribute,
-        NfListAttribute,
+        list::VecListAttribute, NfDataAttribute, NfExpression,
+        NfExpressionAttribute, NfListAttribute,
     },
     set_element::NfSetElementFlags,
 };
@@ -53,7 +53,7 @@ pub enum NfSetElementAttribute {
     /// User data attached to the element (`NFTA_SET_ELEM_USERDATA`).
     UserData(Vec<u8>),
     /// Element expression (`NFTA_SET_ELEM_EXPR`).
-    Expression(NfExpressionAttribute),
+    Expression(NfExpression),
     /// Stateful object reference.
     ObjectReference(String),
     /// Closing key value for the element (`NFTA_SET_ELEM_KEY_END`).
@@ -147,12 +147,8 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfSetElementAttribute {
             ),
             NFTA_SET_ELEM_USERDATA => Self::UserData(payload.to_vec()),
             NFTA_SET_ELEM_EXPR => Self::Expression(
-                NfExpressionAttribute::parse_with_param(
-                    &NlaBuffer::new(payload)?,
-                    None, /* FIXME: Figure out how the legacy behavior
-                           * determined the name */
-                )
-                .context("invalid NFTA_SET_ELEM_EXPR value")?,
+                NfExpression::parse(payload)
+                    .context("invalid NFTA_SET_ELEM_EXPR value")?,
             ),
             NFTA_SET_ELEM_OBJREF => Self::ObjectReference(
                 parse_string(payload)

@@ -5,12 +5,13 @@ use netlink_packet_core::EmitWriter;
 use netlink_packet_core::{
     append_u32_be, append_u64_be, parse_string, parse_u32_be, parse_u64_be,
     DecodeError, DefaultNla, Emitable, ErrorContext as _, Nla, NlaBuffer,
-    Parseable, ParseableParametrized, NLA_F_NESTED,
+    Parseable, NLA_F_NESTED,
 };
 
 use crate::nftables::{
     attributes::{
-        list::VecListAttribute, NfExpressionAttribute, NfListAttribute,
+        list::VecListAttribute, NfExpression, NfExpressionAttribute,
+        NfListAttribute,
     },
     set::{
         description::VecSetDescription, NfDataType, NfObjectType,
@@ -81,7 +82,7 @@ pub enum NfSetAttribute {
     /// Numeric handle of the set (`NFTA_SET_HANDLE`).
     Handle(u64),
     /// Set expression (`NFTA_SET_EXPR`).
-    Expression(NfExpressionAttribute),
+    Expression(NfExpression),
     /// List of set expressions (`NFTA_SET_EXPRESSIONS`).
     ListExpressions(Vec<NfListAttribute<NfExpressionAttribute>>),
     /// Backend type.
@@ -225,12 +226,8 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfSetAttribute {
                     .context("invalid NFTA_SET_HANDLE value")?,
             ),
             NFTA_SET_EXPR => Self::Expression(
-                NfExpressionAttribute::parse_with_param(
-                    &NlaBuffer::new(payload)?,
-                    None, /* FIXME: Figure out how the legacy behavior
-                           * determined the name */
-                )
-                .context("invalid NFTA_SET_EXPR value")?,
+                NfExpression::parse(payload)
+                    .context("invalid NFTA_SET_EXPR value")?,
             ),
             NFTA_SET_EXPRESSIONS => Self::ListExpressions(
                 VecListAttribute::parse(payload)

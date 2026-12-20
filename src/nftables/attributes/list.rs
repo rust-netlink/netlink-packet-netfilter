@@ -4,11 +4,11 @@ use netlink_packet_core::EmitWriter;
 
 use netlink_packet_core::{
     DecodeError, DefaultNla, Emitable as _, ErrorContext, Nla, NlaBuffer,
-    NlasIterator, Parseable, ParseableParametrized, NLA_F_NESTED,
+    NlasIterator, Parseable, NLA_F_NESTED,
 };
 use std::fmt::Debug;
 
-use crate::nftables::attributes::NfExpressionAttribute;
+use crate::nftables::attributes::{NfExpression, NfExpressionAttribute};
 use netlink_packet_core::EncodeError;
 
 const NFTA_LIST_UNSPEC: u16 = 0;
@@ -88,26 +88,12 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfListAttribute<NfExpressionAttribute> {
         match buf.kind_bare() {
             NFTA_LIST_UNSPEC => Ok(Self::Unspec),
             kind => {
-                let error_msg = "invalid list element";
-                let mut attributes = vec![];
-                let mut name = None;
-
-                for nla in NlasIterator::new(payload)? {
-                    let expression_attribute =
-                        NfExpressionAttribute::parse_with_param(
-                            &nla,
-                            name.take(),
-                        )
-                        .context(error_msg)?;
-                    if let NfExpressionAttribute::Name(parsed_name) =
-                        &expression_attribute
-                    {
-                        name = Some(parsed_name.clone());
-                    }
-
-                    attributes.push(expression_attribute);
-                }
-                Ok(Self::Element { kind, attributes })
+                let expression = NfExpression::parse(payload)
+                    .context("invalid list element")?;
+                Ok(Self::Element {
+                    kind,
+                    attributes: expression.attributes,
+                })
             }
         }
     }

@@ -4,24 +4,25 @@ use std::net::Ipv6Addr;
 use std::str::FromStr;
 
 use netlink_packet_core::{
-    Emitable as _, NetlinkBuffer, NetlinkMessage, NetlinkPayload, Parseable,
-    NLM_F_APPEND, NLM_F_CREATE, NLM_F_MATCH, NLM_F_REQUEST, NLM_F_ROOT,
+    DefaultNla, Emitable as _, NetlinkBuffer, NetlinkMessage, NetlinkPayload,
+    Parseable, NLM_F_APPEND, NLM_F_CREATE, NLM_F_MATCH, NLM_F_REQUEST,
+    NLM_F_ROOT,
 };
 
 use crate::nftables::{
     attributes::list::NFTA_LIST_ELEM, NfArpHookNumber, NfBitwise, NfBitwiseOp,
     NfBridgeHookNumber, NfChainAttribute, NfChainMessage, NfChecksumFlags,
     NfCmp, NfCounterAttribute, NfDataAttribute, NfDataType, NfDevHookNumber,
-    NfDeviceAttribute, NfExpressionAttribute, NfExpressions, NfGenAttribute,
-    NfGenMessage, NfHook, NfHookNumber, NfImmediate, NfInetHookNumber,
-    NfListAttribute, NfLookup, NfLookupFlags, NfMeta, NfMetaKey, NfObjectType,
-    NfOperator, NfPayload, NfPayloadBase, NfRegister, NfRuleAttribute,
-    NfRuleCompatAttribute, NfRuleCompatFlags, NfRuleCompatProtocol,
-    NfRuleMessage, NfSetAttribute, NfSetConcat, NfSetDescription,
-    NfSetElementAttribute, NfSetElementList, NfSetElementMessage, NfSetField,
-    NfSetFlags, NfSetMessage, NfSetPolicy, NfTableAttribute, NfTableFlags,
-    NfTableMessage, NfVerdict, NfVerdictAttribute, NftablesMessage,
-    NftablesMessageType,
+    NfDeviceAttribute, NfExpression, NfExpressionAttribute, NfExpressions,
+    NfGenAttribute, NfGenMessage, NfHook, NfHookNumber, NfImmediate,
+    NfInetHookNumber, NfListAttribute, NfLookup, NfLookupFlags, NfMeta,
+    NfMetaKey, NfObjectType, NfOperator, NfPayload, NfPayloadBase, NfRegister,
+    NfRuleAttribute, NfRuleCompatAttribute, NfRuleCompatFlags,
+    NfRuleCompatProtocol, NfRuleMessage, NfSetAttribute, NfSetConcat,
+    NfSetDescription, NfSetElementAttribute, NfSetElementList,
+    NfSetElementMessage, NfSetField, NfSetFlags, NfSetMessage, NfSetPolicy,
+    NfTableAttribute, NfTableFlags, NfTableMessage, NfVerdict,
+    NfVerdictAttribute, NftablesMessage, NftablesMessageType,
 };
 
 const NFNL_SUBSYS_NFTABLES: u8 = libc::NFNL_SUBSYS_NFTABLES as u8;
@@ -37,6 +38,19 @@ fn __parse_nlmon(raw: &[u8]) -> NfMessage {
     let mut emitted = Vec::new();
     parsed.emit(&mut emitted).unwrap();
     assert_eq!(emitted, raw);
+    match parsed.payload {
+        NetlinkPayload::InnerMessage(message) => message,
+        payload => panic!("unexpected payload: {payload:?}"),
+    }
+}
+
+fn __parse_nlmon_semantic(raw: &[u8]) -> NfMessage {
+    let parsed = NetlinkMessage::<NfMessage>::deserialize(raw).unwrap();
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    let reparsed = NetlinkMessage::<NfMessage>::deserialize(&emitted).unwrap();
+    assert_eq!(parsed.header.message_type, reparsed.header.message_type);
+    assert_eq!(parsed.payload, reparsed.payload);
     match parsed.payload {
         NetlinkPayload::InnerMessage(message) => message,
         payload => panic!("unexpected payload: {payload:?}"),
@@ -1567,6 +1581,100 @@ fn test_nft_set_element_list_preserves_element_kind() {
                     NfDataAttribute::Value(vec![192, 0, 2, 2]),
                 )],
             },
+        ]
+    );
+}
+
+// nlmon capture on dev of the kernel replies for:
+//   table ip nfmon_expr_test {
+//     set s {
+//       typeof ip saddr
+//       counter
+//       elements = { 192.0.2.1 counter }
+//     }
+//   }
+//
+// Kernel replies use deprecated no-flag nesting, while this crate emits
+// `NLA_F_NESTED`, so compare re-parsed messages rather than raw bytes.
+#[test]
+fn test_nft_singular_expressions() {
+    let counter_data = || NfExpressions::Other {
+        expression_type: "counter".to_string(),
+        attributes: vec![
+            DefaultNla::new(1, vec![0; 8]),
+            DefaultNla::new(2, vec![0; 8]),
+        ],
+    };
+    let counter_expression = || {
+        NfExpression::new(vec![
+            NfExpressionAttribute::Name("counter".to_string()),
+            NfExpressionAttribute::Data(counter_data()),
+        ])
+    };
+
+    let set_reply: [u8; 200] = [
+        0xc8, 0x00, 0x00, 0x00, 0x09, 0x0a, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x4f, 0x2f, 0x01, 0x00, 0x02, 0x00, 0x00, 0x19, 0x14, 0x00, 0x01, 0x00,
+        0x6e, 0x66, 0x6d, 0x6f, 0x6e, 0x5f, 0x65, 0x78, 0x70, 0x72, 0x5f, 0x74,
+        0x65, 0x73, 0x74, 0x00, 0x06, 0x00, 0x02, 0x00, 0x73, 0x00, 0x00, 0x00,
+        0x0c, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
+        0x08, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x07, 0x08, 0x00, 0x05, 0x00,
+        0x00, 0x00, 0x00, 0x04, 0x20, 0x00, 0x0d, 0x00, 0x00, 0x04, 0x02, 0x00,
+        0x00, 0x00, 0x03, 0x14, 0x00, 0x04, 0x07, 0x00, 0x00, 0x00, 0x01, 0x0c,
+        0x00, 0x04, 0x0c, 0x00, 0x00, 0x00, 0x01, 0x04, 0x0b, 0x00, 0x00, 0x00,
+        0x04, 0x00, 0x09, 0x00, 0x23, 0x00, 0x13, 0x00, 0x6e, 0x66, 0x74, 0x5f,
+        0x73, 0x65, 0x74, 0x5f, 0x72, 0x68, 0x61, 0x73, 0x68, 0x5f, 0x74, 0x79,
+        0x70, 0x65, 0x20, 0x5b, 0x6e, 0x66, 0x5f, 0x74, 0x61, 0x62, 0x6c, 0x65,
+        0x73, 0x5d, 0x00, 0x00, 0x08, 0x00, 0x14, 0x00, 0x00, 0x00, 0x00, 0x01,
+        0x2c, 0x00, 0x11, 0x00, 0x0c, 0x00, 0x01, 0x00, 0x63, 0x6f, 0x75, 0x6e,
+        0x74, 0x65, 0x72, 0x00, 0x1c, 0x00, 0x02, 0x00, 0x0c, 0x00, 0x01, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x02, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    ];
+    let message = __parse_nlmon_semantic(&set_reply);
+    match message.inner {
+        NfMessageInner::Nftables(NftablesMessage::NewSet(NfSetMessage {
+            attributes,
+        })) => {
+            assert!(attributes
+                .contains(&NfSetAttribute::Expression(counter_expression())));
+        }
+        inner => panic!("unexpected set reply: {inner:?}"),
+    }
+
+    let element_reply: [u8; 112] = [
+        0x70, 0x00, 0x00, 0x00, 0x0c, 0x0a, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x4f, 0x2f, 0x01, 0x00, 0x02, 0x00, 0x00, 0x19, 0x14, 0x00, 0x01, 0x00,
+        0x6e, 0x66, 0x6d, 0x6f, 0x6e, 0x5f, 0x65, 0x78, 0x70, 0x72, 0x5f, 0x74,
+        0x65, 0x73, 0x74, 0x00, 0x06, 0x00, 0x02, 0x00, 0x73, 0x00, 0x00, 0x00,
+        0x40, 0x00, 0x03, 0x00, 0x3c, 0x00, 0x01, 0x00, 0x0c, 0x00, 0x01, 0x00,
+        0x08, 0x00, 0x01, 0x00, 0xc0, 0x00, 0x02, 0x01, 0x2c, 0x00, 0x07, 0x00,
+        0x0c, 0x00, 0x01, 0x00, 0x63, 0x6f, 0x75, 0x6e, 0x74, 0x65, 0x72, 0x00,
+        0x1c, 0x00, 0x02, 0x00, 0x0c, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00,
+    ];
+    let message = __parse_nlmon_semantic(&element_reply);
+    let attributes = match message.inner {
+        NfMessageInner::Nftables(NftablesMessage::NewSetElement(
+            NfSetElementMessage { attributes },
+        )) => attributes,
+        inner => panic!("unexpected set element reply: {inner:?}"),
+    };
+    assert_eq!(
+        attributes,
+        vec![
+            NfSetElementList::Table("nfmon_expr_test".to_string()),
+            NfSetElementList::Set("s".to_string()),
+            NfSetElementList::Elements(vec![NfListAttribute::Element {
+                kind: 1,
+                attributes: vec![
+                    NfSetElementAttribute::Key(NfDataAttribute::Value(vec![
+                        192, 0, 2, 1,
+                    ])),
+                    NfSetElementAttribute::Expression(counter_expression()),
+                ],
+            }]),
         ]
     );
 }

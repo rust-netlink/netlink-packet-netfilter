@@ -80,7 +80,42 @@ pub enum NfExpressionAttribute {
     Other(DefaultNla),
 }
 
-impl From<NfExpressions> for NfListAttribute<NfExpressionAttribute> {
+/// Complete nftables expression (`NFTA_EXPR_*` list).
+///
+/// This represents the payload of a single expression container, such as
+/// `NFTA_SET_EXPR`, `NFTA_SET_ELEM_EXPR`, or an element of
+/// `NFTA_RULE_EXPRESSIONS`.
+#[derive(Debug, Clone, Eq, PartialEq)]
+#[non_exhaustive]
+pub struct NfExpression {
+    /// Ordered expression attributes.
+    pub attributes: Vec<NfExpressionAttribute>,
+}
+
+impl NfExpression {
+    /// Create an expression from its ordered attributes.
+    pub fn new(attributes: Vec<NfExpressionAttribute>) -> Self {
+        Self { attributes }
+    }
+
+    /// Return the expression type name, if present.
+    pub fn name(&self) -> Option<&str> {
+        self.attributes.iter().find_map(|attr| match attr {
+            NfExpressionAttribute::Name(name) => Some(name.as_str()),
+            _ => None,
+        })
+    }
+
+    /// Return the typed expression data, if present.
+    pub fn data(&self) -> Option<&NfExpressions> {
+        self.attributes.iter().find_map(|attr| match attr {
+            NfExpressionAttribute::Data(data) => Some(data),
+            _ => None,
+        })
+    }
+}
+
+impl From<NfExpressions> for NfExpression {
     fn from(ex: NfExpressions) -> Self {
         let name = match &ex {
             NfExpressions::Bitwise(_) => Some("bitwise"),
@@ -95,20 +130,50 @@ impl From<NfExpressions> for NfListAttribute<NfExpressionAttribute> {
                 ..
             } => Some(expression_type.as_str()),
         };
-        if let Some(name) = name {
-            NfListAttribute::Element {
-                kind: NFTA_LIST_ELEM,
-                attributes: vec![
-                    NfExpressionAttribute::Name(name.to_string()),
-                    NfExpressionAttribute::Data(ex),
-                ],
-            }
-        } else {
-            NfListAttribute::Element {
-                kind: NFTA_LIST_ELEM,
-                attributes: vec![NfExpressionAttribute::Data(ex)],
-            }
+        Self::new(match name {
+            Some(name) => vec![
+                NfExpressionAttribute::Name(name.to_string()),
+                NfExpressionAttribute::Data(ex),
+            ],
+            None => vec![NfExpressionAttribute::Data(ex)],
+        })
+    }
+}
+
+impl From<NfExpressions> for NfListAttribute<NfExpressionAttribute> {
+    fn from(ex: NfExpressions) -> Self {
+        NfListAttribute::Element {
+            kind: NFTA_LIST_ELEM,
+            attributes: NfExpression::from(ex).attributes,
         }
+    }
+}
+
+impl Emitable for NfExpression {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        self.attributes.as_slice().emit_nested(out)
+    }
+}
+
+impl Parseable<[u8]> for NfExpression {
+    fn parse(buf: &[u8]) -> Result<Self, DecodeError> {
+        let mut attributes = Vec::new();
+        let mut name = None;
+        for nla in NlasIterator::new(buf)? {
+            let parse_name = if nla.kind_bare() == NFTA_EXPR_DATA {
+                name.clone()
+            } else {
+                None
+            };
+            let attribute =
+                NfExpressionAttribute::parse_with_param(&nla, parse_name)
+                    .context("invalid expression attribute")?;
+            if let NfExpressionAttribute::Name(parsed_name) = &attribute {
+                name = Some(parsed_name.clone());
+            }
+            attributes.push(attribute);
+        }
+        Ok(Self::new(attributes))
     }
 }
 

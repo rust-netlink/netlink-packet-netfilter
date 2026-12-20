@@ -13,9 +13,9 @@ pub use self::{
     data::NfDataAttribute,
     expression::{
         NfBitwise, NfBitwiseOp, NfChecksumFlags, NfChecksumType, NfCmp,
-        NfExpressionAttribute, NfExpressions, NfImmediate, NfLookup,
-        NfLookupFlags, NfMeta, NfMetaKey, NfOperator, NfPayload, NfPayloadBase,
-        NfRegister,
+        NfExpression, NfExpressionAttribute, NfExpressions, NfImmediate,
+        NfLookup, NfLookupFlags, NfMeta, NfMetaKey, NfOperator, NfPayload,
+        NfPayloadBase, NfRegister,
     },
     list::NfListAttribute,
     verdict::{NfVerdict, NfVerdictAttribute},
