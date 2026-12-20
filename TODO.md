@@ -36,8 +36,6 @@
 
 ## Testing
 
-- Convert the remaining captured-message tests that still parse and emit
-  directly without a separately constructed `expected` value. This includes
-  the nftables expression, set, and compat captures, the conntrack captures
-  that currently only inspect parsed fields, and the public API nlmon capture
-  loop.
+- Convert the remaining nftables expression, set, and compat captures that
+  still parse and emit directly without a separately constructed `expected`
+  value.

@@ -47,6 +47,21 @@ fn assert_netfilter_round_trip(
     assert_eq!(emitted, raw);
 }
 
+fn assert_netlink_round_trip(
+    raw: &[u8],
+    mut expected: NetlinkMessage<NfMessage>,
+) {
+    let parsed = NetlinkMessage::<NfMessage>::deserialize(raw).unwrap();
+    expected.header.length = parsed.header.length;
+    expected.header.message_type = parsed.header.message_type;
+
+    assert_eq!(parsed, expected);
+
+    let mut emitted = Vec::new();
+    expected.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
+}
+
 fn assert_empty_attribute_round_trip<T>()
 where
     for<'a> T: Parseable<NlaBuffer<'a>>,
@@ -953,23 +968,15 @@ fn test_conntrack_filter_masks() {
         ),
     ];
 
-    for (raw, expected) in cases {
-        let parsed = NetlinkMessage::<NfMessage>::deserialize(&raw).unwrap();
-        let message = match &parsed.payload {
-            NetlinkPayload::InnerMessage(message) => message,
-            payload => panic!("unexpected payload: {payload:?}"),
-        };
-        let attributes = match &message.inner {
-            NfMessageInner::Conntrack(NfConntrackMessage::Get(attributes)) => {
-                attributes
-            }
-            inner => panic!("unexpected conntrack message: {inner:?}"),
-        };
-        assert_eq!(attributes, &expected);
-
-        let mut emitted = Vec::new();
-        parsed.emit(&mut emitted).unwrap();
-        assert_eq!(emitted, raw);
+    for (raw, expected_attributes) in cases {
+        let expected = NfMessage::new(
+            NfHeader::new(NfProtoFamily::Unspec, 0, 0),
+            NfConntrackMessage::Get(expected_attributes.into()),
+        );
+        let mut expected = NetlinkMessage::from(expected);
+        expected.header.flags = 0x0301;
+        expected.header.sequence_number = 1_797_733_259;
+        assert_netlink_round_trip(&raw, expected);
     }
 }
 
@@ -995,30 +1002,87 @@ fn test_conntrack_zone_and_synproxy() {
         0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
         0x08, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00,
     ];
-    let parsed = NetlinkMessage::<NfMessage>::deserialize(&raw).unwrap();
-    let message = match &parsed.payload {
-        NetlinkPayload::InnerMessage(message) => message,
-        payload => panic!("unexpected payload: {payload:?}"),
-    };
-    let attributes = match &message.inner {
-        NfMessageInner::Conntrack(NfConntrackMessage::New(attributes)) => {
-            attributes
-        }
-        inner => panic!("unexpected conntrack message: {inner:?}"),
-    };
-    assert!(attributes.contains(&NfConntrackAttribute::Zone(5)));
-    assert!(attributes.contains(&NfConntrackAttribute::SynProxy(
-        vec![
-            NfConntrackSynProxyAttribute::Isn(0),
-            NfConntrackSynProxyAttribute::Its(0),
-            NfConntrackSynProxyAttribute::Tsoff(0),
-        ]
-        .into()
-    )));
 
-    let mut emitted = Vec::new();
-    parsed.emit(&mut emitted).unwrap();
-    assert_eq!(emitted, raw);
+    let expected = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
+        NfConntrackMessage::New(
+            vec![
+                NfConntrackAttribute::TupleOrig(
+                    vec![
+                        NfTuple::Ip(
+                            vec![
+                                NfIpTuple::SourceAddress(
+                                    "192.0.2.10".parse().unwrap(),
+                                ),
+                                NfIpTuple::DestinationAddress(
+                                    "192.0.2.20".parse().unwrap(),
+                                ),
+                            ]
+                            .into(),
+                        ),
+                        NfTuple::Proto(
+                            vec![
+                                NfProtoTuple::Protocol(NfProtocol::Udp),
+                                NfProtoTuple::SourcePort(5353),
+                                NfProtoTuple::DestinationPort(53),
+                            ]
+                            .into(),
+                        ),
+                    ]
+                    .into(),
+                ),
+                NfConntrackAttribute::TupleReply(
+                    vec![
+                        NfTuple::Ip(
+                            vec![
+                                NfIpTuple::SourceAddress(
+                                    "192.0.2.20".parse().unwrap(),
+                                ),
+                                NfIpTuple::DestinationAddress(
+                                    "192.0.2.10".parse().unwrap(),
+                                ),
+                            ]
+                            .into(),
+                        ),
+                        NfTuple::Proto(
+                            vec![
+                                NfProtoTuple::Protocol(NfProtocol::Udp),
+                                NfProtoTuple::SourcePort(53),
+                                NfProtoTuple::DestinationPort(5353),
+                            ]
+                            .into(),
+                        ),
+                    ]
+                    .into(),
+                ),
+                NfConntrackAttribute::Zone(5),
+                NfConntrackAttribute::Status(
+                    NfStatus::SeenReply
+                        | NfStatus::Assured
+                        | NfStatus::Confirmed,
+                ),
+                NfConntrackAttribute::Mark(0x1234),
+                NfConntrackAttribute::Id(3_752_784_694),
+                NfConntrackAttribute::Use(1),
+                NfConntrackAttribute::Timeout(28),
+                NfConntrackAttribute::SynProxy(
+                    vec![
+                        NfConntrackSynProxyAttribute::Isn(0),
+                        NfConntrackSynProxyAttribute::Its(0),
+                        NfConntrackSynProxyAttribute::Tsoff(0),
+                    ]
+                    .into(),
+                ),
+            ]
+            .into(),
+        ),
+    );
+
+    let mut expected = NetlinkMessage::from(expected);
+    expected.header.flags = 2;
+    expected.header.sequence_number = 1_797_732_839;
+    expected.header.port_number = 36_938;
+    assert_netlink_round_trip(&raw, expected);
 }
 
 #[test]
