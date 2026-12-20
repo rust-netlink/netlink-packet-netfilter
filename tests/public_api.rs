@@ -534,16 +534,17 @@ fn public_values_are_constructible() {
     assert_eq!(NfArpHwType::from(1), NfArpHwType::Ether);
     assert_eq!(NfArpHwType::from(0xfe), NfArpHwType::Other(0xfe));
 
-    let hw_addr = NfHwAddr::new(&[0x02, 0xaa, 0xbb, 0xcc, 0xdd, 0xee]).unwrap();
-    assert_eq!(hw_addr.len(), 6);
+    let hw_addr = NfHwAddr::new([0x02, 0xaa, 0xbb, 0xcc, 0xdd, 0xee]).unwrap();
+    let hw_addr_len: usize = hw_addr.len();
+    assert_eq!(hw_addr_len, 6);
     assert!(!hw_addr.is_empty());
     assert_eq!(hw_addr.address(), &[0x02, 0xaa, 0xbb, 0xcc, 0xdd, 0xee]);
     assert_eq!(
         NfHwAddr::parse(&emit_nla_payload(&hw_addr)).unwrap(),
         hw_addr
     );
-    assert!(NfHwAddr::new(&[]).unwrap().is_empty());
-    assert!(NfHwAddr::new(&[0xff; 9]).is_err());
+    assert!(NfHwAddr::new([]).unwrap().is_empty());
+    assert!(NfHwAddr::new([0xff; 9]).is_err());
 
     let packet_hdr = NfPacketHdr::new(
         EthernetProtocol::Ip,
