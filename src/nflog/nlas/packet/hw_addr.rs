@@ -8,6 +8,8 @@ use netlink_packet_core::{append_bytes, EncodeError};
 use netlink_packet_core::{DecodeError, Nla};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
+use crate::nlas::validate_fixed_payload_len;
+
 const NFULA_HWADDR: u16 = libc::NFULA_HWADDR as u16;
 
 #[derive(
@@ -66,12 +68,11 @@ impl NfHwAddr {
 
     /// Parse a hardware address from its 12-byte payload.
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
+        let expected = size_of::<HwAddrBuffer>();
+        validate_fixed_payload_len(payload, expected, "NFULA_HWADDR")?;
         let (raw, _) =
             HwAddrBuffer::ref_from_prefix(payload).map_err(|_| {
-                DecodeError::buffer_too_small(
-                    payload.len(),
-                    size_of::<HwAddrBuffer>(),
-                )
+                DecodeError::buffer_too_small(payload.len(), expected)
             })?;
         Ok(Self {
             len: u16::from_be(raw.hw_addr_len),
@@ -127,5 +128,14 @@ mod tests {
 
         assert_eq!(address.len(), 8);
         assert_eq!(address.address(), &[0xff; 8]);
+    }
+
+    #[test]
+    fn parse_requires_exact_twelve_byte_payload() {
+        let short = NfHwAddr::parse(&[0; 11]).unwrap_err();
+        assert!(short.is_buffer_too_small());
+
+        let long = NfHwAddr::parse(&[0; 13]).unwrap_err();
+        assert!(long.is_invalid_length());
     }
 }

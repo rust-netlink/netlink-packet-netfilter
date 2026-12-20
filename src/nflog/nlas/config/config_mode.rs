@@ -8,6 +8,8 @@ use netlink_packet_core::{append_bytes, EncodeError};
 use netlink_packet_core::{DecodeError, Nla};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
+use crate::nlas::validate_fixed_payload_len;
+
 const NFULA_CFG_MODE: u16 = libc::NFULA_CFG_MODE as u16;
 const NFULNL_COPY_NONE: u8 = libc::NFULNL_COPY_NONE as u8;
 const NFULNL_COPY_META: u8 = libc::NFULNL_COPY_META as u8;
@@ -121,12 +123,11 @@ impl NfConfigMode {
 
     /// Parse an NFLOG configuration mode from its 6-byte payload.
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
+        let expected = size_of::<ConfigModeBuffer>();
+        validate_fixed_payload_len(payload, expected, "NFULA_CFG_MODE")?;
         let (raw, _) =
             ConfigModeBuffer::ref_from_prefix(payload).map_err(|_| {
-                DecodeError::buffer_too_small(
-                    payload.len(),
-                    size_of::<ConfigModeBuffer>(),
-                )
+                DecodeError::buffer_too_small(payload.len(), expected)
             })?;
         Ok(Self {
             copy_range: u32::from_be(raw.copy_range),
@@ -171,5 +172,14 @@ mod tests {
         assert_eq!(mode.copy_range(), 128);
         assert_eq!(mode.copy_mode(), NfCopyMode::Packet);
         assert_eq!(NfConfigMode::parse(&buffer).unwrap(), mode);
+    }
+
+    #[test]
+    fn parse_requires_exact_six_byte_payload() {
+        let short = NfConfigMode::parse(&[0; 5]).unwrap_err();
+        assert!(short.is_buffer_too_small());
+
+        let long = NfConfigMode::parse(&[0; 7]).unwrap_err();
+        assert!(long.is_invalid_length());
     }
 }

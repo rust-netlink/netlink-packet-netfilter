@@ -9,6 +9,7 @@ use netlink_packet_core::{DecodeError, Nla};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 use crate::nflog::NfPacketHook;
+use crate::nlas::validate_fixed_payload_len;
 use crate::NfProtoFamily;
 
 const NFULA_PACKET_HDR: u16 = libc::NFULA_PACKET_HDR as u16;
@@ -70,12 +71,11 @@ impl NfPacketHdr {
         payload: &[u8],
         family: NfProtoFamily,
     ) -> Result<Self, DecodeError> {
+        let expected = size_of::<PacketHdrBuffer>();
+        validate_fixed_payload_len(payload, expected, "NFULA_PACKET_HDR")?;
         let (raw, _) =
             PacketHdrBuffer::ref_from_prefix(payload).map_err(|_| {
-                DecodeError::buffer_too_small(
-                    payload.len(),
-                    size_of::<PacketHdrBuffer>(),
-                )
+                DecodeError::buffer_too_small(payload.len(), expected)
             })?;
         Ok(Self {
             hw_protocol: EthernetProtocol::from(u16::from_be(raw.hw_protocol)),
@@ -148,5 +148,14 @@ mod tests {
             .emit_value(&mut EmitWriter::new(&mut buffer))
             .unwrap();
         assert_eq!(NfPacketHdr::parse(&buffer).unwrap(), unknown);
+    }
+
+    #[test]
+    fn parse_requires_exact_four_byte_payload() {
+        let short = NfPacketHdr::parse(&[0; 3]).unwrap_err();
+        assert!(short.is_buffer_too_small());
+
+        let long = NfPacketHdr::parse(&[0; 5]).unwrap_err();
+        assert!(long.is_invalid_length());
     }
 }

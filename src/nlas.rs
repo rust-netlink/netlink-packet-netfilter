@@ -1,6 +1,28 @@
 // SPDX-License-Identifier: MIT
 
-use netlink_packet_core::{DecodeError, ErrorContext, NlaBuffer, NlasIterator};
+use netlink_packet_core::{
+    DecodeError, DecodeErrorKind, ErrorContext, NlaBuffer, NlasIterator,
+};
+
+pub(crate) fn validate_fixed_payload_len(
+    payload: &[u8],
+    expected: usize,
+    field: &str,
+) -> Result<(), DecodeError> {
+    if payload.len() < expected {
+        return Err(DecodeError::buffer_too_small(payload.len(), expected));
+    }
+    if payload.len() > expected {
+        return Err(DecodeError::new(
+            DecodeErrorKind::InvalidLength,
+            format!(
+                "invalid {field} payload length: expected {expected} bytes, got {}",
+                payload.len()
+            ),
+        ));
+    }
+    Ok(())
+}
 
 pub(crate) fn parse_all_nlas<F, U>(
     payload: &[u8],
