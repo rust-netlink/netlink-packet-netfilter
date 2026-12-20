@@ -20,7 +20,7 @@ use netlink_packet_netfilter::{
         NfConntrackSecCtxAttribute, NfConntrackSequenceAdjustAttribute,
         NfConntrackSynProxyAttribute, NfConntrackTimestampAttribute, NfIpTuple,
         NfProtoInfo, NfProtoInfoTcp, NfProtoTuple, NfProtocol, NfStatus,
-        NfTcpFlags, NfTcpState, NfTuple,
+        NfTcpFlag, NfTcpFlags, NfTcpState, NfTuple,
     },
     control::{NfBatchAttribute, NfControlMessage, NfControlMessageType},
     nflog::{
@@ -160,9 +160,14 @@ fn public_values_are_constructible() {
     assert_u8_roundtrip(NfProtocol::UdpLite, 136);
     assert_u8_roundtrip(NfProtocol::Other(0xfe), 0xfe);
 
-    let tcp_flags = NfTcpFlags::new(0x12, 0x34);
-    assert_eq!(tcp_flags.flags, 0x12);
-    assert_eq!(tcp_flags.mask, 0x34);
+    let tcp_flags = NfTcpFlags::new(
+        NfTcpFlag::SackPermitted | NfTcpFlag::DataUnacknowledged,
+        NfTcpFlag::CloseInit
+            | NfTcpFlag::DataUnacknowledged
+            | NfTcpFlag::MaxackSet,
+    );
+    assert_eq!(tcp_flags.flags.bits(), 0x12);
+    assert_eq!(tcp_flags.mask.bits(), 0x34);
     let mut tcp_flags_buf = Vec::new();
     tcp_flags.emit(&mut tcp_flags_buf).unwrap();
     assert_eq!(NfTcpFlags::parse(&tcp_flags_buf).unwrap(), tcp_flags);
@@ -1580,9 +1585,9 @@ fn nlmon_captured_messages_round_trip() {
         inner => panic!("unexpected NFLOG conntrack packet: {inner:?}"),
     }
 
-    // Captured on `dev` with `nlmon0` at the output hook after a loopback TCP
-    // handshake, where the first reply-direction packet carries
-    // `NFULA_CT_INFO = 3` and NFLOG conntrack attributes are enabled.
+    // Captured on `dev` with `nlmon0` at the output hook of a loopback TCP
+    // connection, where a reply-direction packet carries `NFULA_CT_INFO = 3`
+    // and NFLOG conntrack attributes are enabled.
     let nflog_conntrack_reply: [u8; 300] = [
         0x2c, 0x01, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x07, 0x08, 0x00, 0x01, 0x00,
@@ -1615,6 +1620,31 @@ fn nlmon_captured_messages_round_trip() {
         NfMessageInner::Ulog(NfUlogMessage::Packet(nlas)) => {
             assert!(nlas.contains(&NfPacketNla::ConntrackInfo(
                 NfConntrackInfo::EstablishedReply
+            )));
+            assert!(nlas.iter().any(|nla| matches!(
+                nla,
+                NfPacketNla::Conntrack(attributes)
+                    if attributes.contains(&NfConntrackAttribute::ProtoInfo(
+                        vec![NfProtoInfo::TCP(vec![
+                            NfProtoInfoTcp::State(NfTcpState::TimeWait),
+                            NfProtoInfoTcp::OriginalWindowScale(10),
+                            NfProtoInfoTcp::ReplyWindowScale(10),
+                            NfProtoInfoTcp::OriginalFlags(NfTcpFlags::new(
+                                NfTcpFlag::WindowScale
+                                    | NfTcpFlag::SackPermitted
+                                    | NfTcpFlag::CloseInit
+                                    | NfTcpFlag::MaxackSet,
+                                NfTcpFlag::empty(),
+                            )),
+                            NfProtoInfoTcp::ReplyFlags(NfTcpFlags::new(
+                                NfTcpFlag::WindowScale
+                                    | NfTcpFlag::SackPermitted
+                                    | NfTcpFlag::DataUnacknowledged
+                                    | NfTcpFlag::MaxackSet,
+                                NfTcpFlag::empty(),
+                            )),
+                        ])]
+                    ))
             )));
         }
         inner => panic!("unexpected NFLOG reply packet: {inner:?}"),

@@ -31,7 +31,7 @@ pub use secctx::NfConntrackSecCtxAttribute;
 pub use seqadj::NfConntrackSequenceAdjustAttribute;
 pub use status::NfStatus;
 pub use synproxy::NfConntrackSynProxyAttribute;
-pub use tcp_flags::NfTcpFlags;
+pub use tcp_flags::{NfTcpFlag, NfTcpFlags};
 pub use tcp_state::NfTcpState;
 pub use timestamp::NfConntrackTimestampAttribute;
 pub use tuple::NfTuple;

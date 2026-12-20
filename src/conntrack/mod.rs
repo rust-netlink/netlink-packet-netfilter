@@ -16,6 +16,7 @@ pub use self::attributes::{
     NfConntrackProtoNatAttribute, NfConntrackSecCtxAttribute,
     NfConntrackSequenceAdjustAttribute, NfConntrackSynProxyAttribute,
     NfConntrackTimestampAttribute, NfIpTuple, NfProtoInfo, NfProtoInfoTcp,
-    NfProtoTuple, NfProtocol, NfStatus, NfTcpFlags, NfTcpState, NfTuple,
+    NfProtoTuple, NfProtocol, NfStatus, NfTcpFlag, NfTcpFlags, NfTcpState,
+    NfTuple,
 };
 pub use self::message::{NfConntrackMessage, NfConntrackMessageType};

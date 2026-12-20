@@ -14,7 +14,7 @@ use crate::{
         NfConntrackMessageType, NfConntrackNatAttribute,
         NfConntrackSynProxyAttribute, NfConntrackTimestampAttribute, NfIpTuple,
         NfProtoInfo, NfProtoInfoTcp, NfProtoTuple, NfProtocol, NfStatus,
-        NfTcpFlags, NfTcpState, NfTuple,
+        NfTcpFlag, NfTcpFlags, NfTcpState, NfTuple,
     },
     control::NfControlMessage,
     message::{NfProtoFamily, NfSubsystem},
@@ -266,14 +266,14 @@ fn test_get_conntrack_tcp_ipv4() {
     let proto_tuple = NfTuple::Proto(vec![proto_num, src_port, dst_port]);
 
     let proto_info = NfProtoInfo::TCP(vec![
-        NfProtoInfoTcp::OriginalFlags(NfTcpFlags {
-            flags: 10,
-            mask: 10,
-        }),
-        NfProtoInfoTcp::ReplyFlags(NfTcpFlags {
-            flags: 10,
-            mask: 10,
-        }),
+        NfProtoInfoTcp::OriginalFlags(NfTcpFlags::new(
+            NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
+            NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
+        )),
+        NfProtoInfoTcp::ReplyFlags(NfTcpFlags::new(
+            NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
+            NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
+        )),
     ]);
 
     let attributes = vec![
@@ -418,8 +418,18 @@ fn test_delete_conntrack_tcp_ipv4() {
 
     let proto_info = vec![NfProtoInfo::TCP(vec![
         NfProtoInfoTcp::State(NfTcpState::Established),
-        NfProtoInfoTcp::OriginalFlags(NfTcpFlags { flags: 35, mask: 0 }),
-        NfProtoInfoTcp::ReplyFlags(NfTcpFlags { flags: 35, mask: 0 }),
+        NfProtoInfoTcp::OriginalFlags(NfTcpFlags::new(
+            NfTcpFlag::WindowScale
+                | NfTcpFlag::SackPermitted
+                | NfTcpFlag::MaxackSet,
+            NfTcpFlag::empty(),
+        )),
+        NfProtoInfoTcp::ReplyFlags(NfTcpFlags::new(
+            NfTcpFlag::WindowScale
+                | NfTcpFlag::SackPermitted
+                | NfTcpFlag::MaxackSet,
+            NfTcpFlag::empty(),
+        )),
         NfProtoInfoTcp::OriginalWindowScale(10),
         NfProtoInfoTcp::ReplyWindowScale(10),
     ])];
@@ -603,14 +613,14 @@ fn test_new_conntrack() {
 
     let proto_info = NfProtoInfo::TCP(vec![
         NfProtoInfoTcp::State(NfTcpState::SynSent),
-        NfProtoInfoTcp::OriginalFlags(NfTcpFlags {
-            flags: 10,
-            mask: 10,
-        }),
-        NfProtoInfoTcp::ReplyFlags(NfTcpFlags {
-            flags: 10,
-            mask: 10,
-        }),
+        NfProtoInfoTcp::OriginalFlags(NfTcpFlags::new(
+            NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
+            NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
+        )),
+        NfProtoInfoTcp::ReplyFlags(NfTcpFlags::new(
+            NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
+            NfTcpFlag::SackPermitted | NfTcpFlag::BeLiberal,
+        )),
     ]);
 
     let attributes = vec![
