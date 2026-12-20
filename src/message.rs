@@ -13,6 +13,8 @@ use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 use crate::acct::NfAcctMessage;
 #[cfg(feature = "conntrack")]
 use crate::conntrack::NfConntrackMessage;
+#[cfg(feature = "conntrack-timeout")]
+use crate::conntrack_timeout::NfConntrackTimeoutMessage;
 #[cfg(feature = "control")]
 use crate::control::NfControlMessage;
 #[cfg(feature = "nflog")]
@@ -276,6 +278,9 @@ pub enum NfMessageInner {
     /// Connection tracking message.
     #[cfg(feature = "conntrack")]
     Conntrack(NfConntrackMessage),
+    /// Connection tracking timeout message.
+    #[cfg(feature = "conntrack-timeout")]
+    ConntrackTimeout(NfConntrackTimeoutMessage),
     /// nftables compatibility message.
     #[cfg(feature = "nft-compat")]
     NftCompat(NfNftCompatMessage),
@@ -312,6 +317,13 @@ impl From<NfConntrackMessage> for NfMessageInner {
     }
 }
 
+#[cfg(feature = "conntrack-timeout")]
+impl From<NfConntrackTimeoutMessage> for NfMessageInner {
+    fn from(message: NfConntrackTimeoutMessage) -> Self {
+        Self::ConntrackTimeout(message)
+    }
+}
+
 #[cfg(feature = "nft-compat")]
 impl From<NfNftCompatMessage> for NfMessageInner {
     fn from(message: NfNftCompatMessage) -> Self {
@@ -344,6 +356,10 @@ impl Emitable for NfMessageInner {
             NfMessageInner::Ulog(message) => message.emit_nested(out)?,
             #[cfg(feature = "conntrack")]
             NfMessageInner::Conntrack(message) => message.emit_nested(out)?,
+            #[cfg(feature = "conntrack-timeout")]
+            NfMessageInner::ConntrackTimeout(message) => {
+                message.emit_nested(out)?
+            }
             #[cfg(feature = "nft-compat")]
             NfMessageInner::NftCompat(message) => message.emit_nested(out)?,
             #[cfg(feature = "nftables")]
@@ -389,6 +405,10 @@ impl NfMessage {
             NfMessageInner::Ulog(_) => NfSubsystem::Ulog,
             #[cfg(feature = "conntrack")]
             NfMessageInner::Conntrack(_) => NfSubsystem::Conntrack,
+            #[cfg(feature = "conntrack-timeout")]
+            NfMessageInner::ConntrackTimeout(_) => {
+                NfSubsystem::ConntrackTimeout
+            }
             #[cfg(feature = "nft-compat")]
             NfMessageInner::NftCompat(_) => NfSubsystem::NftCompat,
             #[cfg(feature = "nftables")]
@@ -416,6 +436,10 @@ impl NfMessage {
             NfMessageInner::Ulog(message) => message.message_type().into(),
             #[cfg(feature = "conntrack")]
             NfMessageInner::Conntrack(message) => message.message_type().into(),
+            #[cfg(feature = "conntrack-timeout")]
+            NfMessageInner::ConntrackTimeout(message) => {
+                message.message_type().into()
+            }
             #[cfg(feature = "nft-compat")]
             NfMessageInner::NftCompat(message) => message.message_type().into(),
             #[cfg(feature = "nftables")]
@@ -469,6 +493,14 @@ impl ParseableParametrized<[u8], u16> for NfMessage {
                     message_type,
                 )
                 .context("failed to parse conntrack payload")?,
+            ),
+            #[cfg(feature = "conntrack-timeout")]
+            NfSubsystem::ConntrackTimeout => NfMessageInner::ConntrackTimeout(
+                NfConntrackTimeoutMessage::parse_with_param(
+                    &buf[NETFILTER_HEADER_LEN..],
+                    message_type,
+                )
+                .context("failed to parse conntrack timeout payload")?,
             ),
             #[cfg(feature = "nft-compat")]
             NfSubsystem::NftCompat => NfMessageInner::NftCompat(

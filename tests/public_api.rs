@@ -30,6 +30,10 @@ use netlink_packet_netfilter::{
         NfProtoInfoSctp, NfProtoInfoTcp, NfProtoTuple, NfProtocol, NfSctpState,
         NfStatus, NfTcpFlag, NfTcpFlags, NfTcpState, NfTuple,
     },
+    conntrack_timeout::{
+        NfConntrackTimeoutAttribute, NfConntrackTimeoutMessage,
+        NfConntrackTimeoutMessageType,
+    },
     control::{NfBatchAttribute, NfControlMessage, NfControlMessageType},
     nflog::{
         config_request, NfArpHwType, NfConfigCmd, NfConfigFlags, NfConfigMode,
@@ -1156,6 +1160,18 @@ fn public_values_are_constructible() {
     ];
 
     let _ = vec![
+        NfConntrackTimeoutAttribute::Unspecified,
+        NfConntrackTimeoutAttribute::Name("default".to_string()),
+        NfConntrackTimeoutAttribute::L3Proto(NfProtoFamily::Ipv4),
+        NfConntrackTimeoutAttribute::L4Proto(6),
+        NfConntrackTimeoutAttribute::Data(
+            vec![DefaultNla::new(1, vec![0, 0, 0, 30])].into(),
+        ),
+        NfConntrackTimeoutAttribute::Use(1),
+        NfConntrackTimeoutAttribute::Other(other_nla.clone()),
+    ];
+
+    let _ = vec![
         NfNftCompatAttribute::Unspecified,
         NfNftCompatAttribute::Name("tcp".to_string()),
         NfNftCompatAttribute::Revision(1),
@@ -2146,6 +2162,48 @@ fn message_variants_encode_expected_type() {
         let nf = NfMessage::new(nf_header(), message);
         assert_eq!(nf.message_type(), raw);
         assert_eq!(nf.subsystem(), NfSubsystem::Acct);
+    }
+
+    let conntrack_timeout_msgs = [
+        (
+            NfConntrackTimeoutMessage::New(vec![].into()),
+            0x0800u16,
+            NfConntrackTimeoutMessageType::New,
+        ),
+        (
+            NfConntrackTimeoutMessage::Get(vec![].into()),
+            0x0801,
+            NfConntrackTimeoutMessageType::Get,
+        ),
+        (
+            NfConntrackTimeoutMessage::Delete(vec![].into()),
+            0x0802,
+            NfConntrackTimeoutMessageType::Delete,
+        ),
+        (
+            NfConntrackTimeoutMessage::DefaultSet(vec![].into()),
+            0x0803,
+            NfConntrackTimeoutMessageType::DefaultSet,
+        ),
+        (
+            NfConntrackTimeoutMessage::DefaultGet(vec![].into()),
+            0x0804,
+            NfConntrackTimeoutMessageType::DefaultGet,
+        ),
+        (
+            NfConntrackTimeoutMessage::Other(NfDefaultMessage::new(
+                0xfe,
+                vec![],
+            )),
+            0x08fe,
+            NfConntrackTimeoutMessageType::Other(0xfe),
+        ),
+    ];
+    for (message, raw, expected_type) in conntrack_timeout_msgs {
+        assert_eq!(message.message_type(), expected_type);
+        let nf = NfMessage::new(nf_header(), message);
+        assert_eq!(nf.message_type(), raw);
+        assert_eq!(nf.subsystem(), NfSubsystem::ConntrackTimeout);
     }
 
     let nft_compat_msgs = [

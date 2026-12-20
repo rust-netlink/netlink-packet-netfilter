@@ -10,6 +10,7 @@ The crate provides typed modules for the implemented netfilter subsystems:
 - `acct`: netfilter accounting objects and counters.
 - `conntrack`: connection tracking messages and attributes, similar to the
   `conntrack` tool.
+- `conntrack_timeout`: connection tracking timeout policies.
 - `nflog`: NFLOG configuration and logged packet messages.
 - `nftables`: tables, chains, rules, sets, set elements, generations, the
   common expression families used by `nft`, and typed stateful object data.
@@ -22,8 +23,8 @@ unknown subsystems retain their full message type and raw payload.
 ## Feature flags
 
 Each typed subsystem has a Cargo feature of the same name: `acct`, `control`,
-`conntrack`, `nflog`, `nft-compat`, and `nftables`. The default `all` feature
-enables every
+`conntrack`, `conntrack-timeout`, `nflog`, `nft-compat`, and `nftables`. The
+default `all` feature enables every
 module and preserves the pre-feature-gate API. Disabled subsystems remain
 available as opaque `NfMessageInner::Other` payloads. `nflog` enables
 `conntrack` and `nftables` because its packet attributes reuse conntrack

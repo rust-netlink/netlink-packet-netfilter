@@ -20,6 +20,9 @@ use crate::{
         NfProtoInfo, NfProtoInfoTcp, NfProtoTuple, NfProtocol, NfStatus,
         NfTcpFlag, NfTcpFlags, NfTcpState, NfTuple,
     },
+    conntrack_timeout::{
+        NfConntrackTimeoutAttribute, NfConntrackTimeoutMessage,
+    },
     control::NfControlMessage,
     message::{NfProtoFamily, NfSubsystem},
     nflog::{NfPacketHook, NfPacketNla, NfUlogMessage, NfUlogMessageType},
@@ -1124,45 +1127,52 @@ fn test_unknown_subsystem_messages_preserve_raw_payload() {
     let mut raw = vec![0x02, 0x00, 0x00, 0x00];
     raw.extend_from_slice(&payload);
 
-    let cases =
-        vec![
-            (
-                0x07fe,
-                NfMessageInner::Acct(NfAcctMessage::Other(
-                    NfDefaultMessage::new(0xfe, payload.clone()),
-                )),
-            ),
-            (
-                0x01fe,
-                NfMessageInner::Conntrack(NfConntrackMessage::Other(
-                    NfDefaultMessage::new(0xfe, payload.clone()),
-                )),
-            ),
-            (
-                0x04fe,
-                NfMessageInner::Ulog(NfUlogMessage::Other(
-                    NfDefaultMessage::new(0xfe, payload.clone()),
-                )),
-            ),
-            (
-                0x0bfe,
-                NfMessageInner::NftCompat(NfNftCompatMessage::Other(
-                    NfDefaultMessage::new(0xfe, payload.clone()),
-                )),
-            ),
-            (
-                0x0afe,
-                NfMessageInner::Nftables(NftablesMessage::Other(
-                    NfDefaultMessage::new(0xfe, payload.clone()),
-                )),
-            ),
-            (
-                0x00fe,
-                NfMessageInner::Control(NfControlMessage::Other(
-                    NfDefaultMessage::new(0xfe, payload.clone()),
-                )),
-            ),
-        ];
+    let cases = vec![
+        (
+            0x07fe,
+            NfMessageInner::Acct(NfAcctMessage::Other(NfDefaultMessage::new(
+                0xfe,
+                payload.clone(),
+            ))),
+        ),
+        (
+            0x01fe,
+            NfMessageInner::Conntrack(NfConntrackMessage::Other(
+                NfDefaultMessage::new(0xfe, payload.clone()),
+            )),
+        ),
+        (
+            0x04fe,
+            NfMessageInner::Ulog(NfUlogMessage::Other(NfDefaultMessage::new(
+                0xfe,
+                payload.clone(),
+            ))),
+        ),
+        (
+            0x08fe,
+            NfMessageInner::ConntrackTimeout(NfConntrackTimeoutMessage::Other(
+                NfDefaultMessage::new(0xfe, payload.clone()),
+            )),
+        ),
+        (
+            0x0bfe,
+            NfMessageInner::NftCompat(NfNftCompatMessage::Other(
+                NfDefaultMessage::new(0xfe, payload.clone()),
+            )),
+        ),
+        (
+            0x0afe,
+            NfMessageInner::Nftables(NftablesMessage::Other(
+                NfDefaultMessage::new(0xfe, payload.clone()),
+            )),
+        ),
+        (
+            0x00fe,
+            NfMessageInner::Control(NfControlMessage::Other(
+                NfDefaultMessage::new(0xfe, payload.clone()),
+            )),
+        ),
+    ];
 
     for (message_type, inner) in cases {
         let expected =
@@ -1183,7 +1193,6 @@ fn test_unimplemented_subsystem_messages_preserve_raw_payload() {
         (NfSubsystem::Queue, 3),
         (NfSubsystem::Osf, 5),
         (NfSubsystem::IpSet, 6),
-        (NfSubsystem::ConntrackTimeout, 8),
         (NfSubsystem::ConntrackHelper, 9),
         (NfSubsystem::Hook, 12),
     ];
@@ -1331,6 +1340,7 @@ fn test_empty_wire_attributes_preserve_exact_length() {
     assert_wire_attribute_empty_policy::<NfAcctAttribute>();
     assert_wire_attribute_empty_policy::<NfAcctFilterAttribute>();
     assert_wire_attribute_empty_policy::<NfNftCompatAttribute>();
+    assert_wire_attribute_empty_policy::<NfConntrackTimeoutAttribute>();
     assert_wire_attribute_empty_policy::<NfConntrackAttribute>();
     assert_wire_attribute_empty_policy::<NfIpTuple>();
     assert_wire_attribute_empty_policy::<NfTuple>();
