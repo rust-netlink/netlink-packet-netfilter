@@ -7,7 +7,7 @@ use netlink_packet_core::{
     ErrorContext, Nla, NlaBuffer, Parseable, ParseableParametrized,
 };
 
-use crate::nlas::parse_all_nlas;
+use crate::nlas::{parse_all_nlas, validate_fixed_payload_len};
 use crate::NfDefaultMessage;
 use netlink_packet_core::EncodeError;
 
@@ -64,7 +64,10 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfBatchAttribute {
     fn parse(buf: &NlaBuffer<'buffer>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            NFNL_BATCH_UNSPEC => Self::Unspecified,
+            NFNL_BATCH_UNSPEC => {
+                validate_fixed_payload_len(payload, 0, "NFNL_BATCH_UNSPEC")?;
+                Self::Unspecified
+            }
             NFNL_BATCH_GENID => Self::GenId(
                 parse_u32_be(payload)
                     .context("invalid NFNL_BATCH_GENID value")?,
@@ -142,10 +145,29 @@ impl ParseableParametrized<[u8], u8> for NfControlMessage {
                 })?;
                 Self::BatchBegin(attributes)
             }
-            NfControlMessageType::BatchEnd => Self::BatchEnd,
+            NfControlMessageType::BatchEnd => {
+                validate_fixed_payload_len(buf, 0, "NFNL_MSG_BATCH_END")?;
+                Self::BatchEnd
+            }
             NfControlMessageType::Other(message_type) => {
                 Self::Other(NfDefaultMessage::new(message_type, buf.to_vec()))
             }
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_payloads_on_empty_wire_attributes_and_messages() {
+        let raw = [0x05, 0x00, 0x00, 0x00, 0xaa, 0x00, 0x00, 0x00];
+        let buf = NlaBuffer::new(&raw).unwrap();
+        assert!(NfBatchAttribute::parse(&buf).is_err());
+
+        let error =
+            NfControlMessage::parse_with_param(&[0xaa], 17).unwrap_err();
+        assert!(error.is_invalid_length());
     }
 }

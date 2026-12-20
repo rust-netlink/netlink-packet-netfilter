@@ -9,6 +9,8 @@ use netlink_packet_core::{
     NlaBuffer, Parseable,
 };
 
+use crate::nlas::validate_fixed_payload_len;
+
 const NFULA_VLAN_UNSPEC: u16 = libc::NFULA_VLAN_UNSPEC as u16;
 const NFULA_VLAN_PROTO: u16 = libc::NFULA_VLAN_PROTO as u16;
 const NFULA_VLAN_TCI: u16 = libc::NFULA_VLAN_TCI as u16;
@@ -52,7 +54,10 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfVlanAttribute {
     fn parse(buf: &NlaBuffer<'buffer>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            NFULA_VLAN_UNSPEC => Self::Unspecified,
+            NFULA_VLAN_UNSPEC => {
+                validate_fixed_payload_len(payload, 0, "NFULA_VLAN_UNSPEC")?;
+                Self::Unspecified
+            }
             NFULA_VLAN_PROTO => Self::Protocol(
                 parse_u16_be(payload)
                     .context("invalid NFULA_VLAN_PROTO value")?
@@ -82,5 +87,13 @@ mod tests {
         let parsed =
             NfVlanAttribute::parse(&NlaBuffer::new(&buffer).unwrap()).unwrap();
         assert_eq!(parsed, attribute);
+    }
+
+    #[test]
+    fn rejects_payload_on_unspecified_attribute() {
+        let raw = [0x05, 0x00, 0x00, 0x00, 0xaa, 0x00, 0x00, 0x00];
+        let buffer = NlaBuffer::new(&raw).unwrap();
+
+        assert!(NfVlanAttribute::parse(&buffer).is_err());
     }
 }
