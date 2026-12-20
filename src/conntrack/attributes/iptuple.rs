@@ -6,6 +6,7 @@ use netlink_packet_core::{append_bytes, EncodeError};
 use netlink_packet_core::{DecodeError, DefaultNla, Nla, NlaBuffer, Parseable};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
+const CTA_IP_UNSPEC: u16 = 0;
 const CTA_IP_V4_SRC: u16 = 1;
 const CTA_IP_V6_SRC: u16 = 3;
 const CTA_IP_V4_DST: u16 = 2;
@@ -15,6 +16,8 @@ const CTA_IP_V6_DST: u16 = 4;
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NfIpTuple {
+    /// Unspecified attribute (`CTA_IP_UNSPEC`).
+    Unspecified,
     /// Source IP address.
     SourceAddress(IpAddr),
     /// Destination IP address.
@@ -38,6 +41,7 @@ fn emit_ip(addr: &IpAddr, out: &mut EmitWriter<'_>) {
 impl Nla for NfIpTuple {
     fn kind(&self) -> u16 {
         match self {
+            NfIpTuple::Unspecified => CTA_IP_UNSPEC,
             NfIpTuple::SourceAddress(attr) => match *attr {
                 IpAddr::V4(_) => CTA_IP_V4_SRC,
                 IpAddr::V6(_) => CTA_IP_V6_SRC,
@@ -52,6 +56,7 @@ impl Nla for NfIpTuple {
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
+            NfIpTuple::Unspecified => {}
             NfIpTuple::SourceAddress(attr) => emit_ip(attr, out),
             NfIpTuple::DestinationAddress(attr) => emit_ip(attr, out),
             NfIpTuple::Other(attr) => return attr.emit_value(out),
@@ -64,6 +69,7 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfIpTuple {
         let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
+            CTA_IP_UNSPEC if payload.is_empty() => Self::Unspecified,
             CTA_IP_V4_SRC => Self::SourceAddress(
                 parse_ipv4(payload, "invalid CTA_IP_V4_SRC value")?.into(),
             ),

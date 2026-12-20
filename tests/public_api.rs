@@ -294,12 +294,15 @@ fn public_values_are_constructible() {
 
     let other_nla = DefaultNla::new(0x1234, vec![0xaa]);
     let conntrack_attrs = vec![
+        NfConntrackAttribute::Unspecified,
         NfConntrackAttribute::TupleOrig(vec![NfTuple::Ip(vec![
+            NfIpTuple::Unspecified,
             NfIpTuple::SourceAddress(IpAddr::V4(Ipv4Addr::LOCALHOST)),
             NfIpTuple::DestinationAddress(IpAddr::V6(Ipv6Addr::LOCALHOST)),
             NfIpTuple::Other(other_nla.clone()),
         ])]),
         NfConntrackAttribute::TupleReply(vec![NfTuple::Proto(vec![
+            NfProtoTuple::Unspecified,
             NfProtoTuple::Protocol(NfProtocol::Tcp),
             NfProtoTuple::SourcePort(1234),
             NfProtoTuple::DestinationPort(443),
@@ -312,6 +315,7 @@ fn public_values_are_constructible() {
             NfProtoTuple::Other(other_nla.clone()),
         ])]),
         NfConntrackAttribute::ProtoInfo(vec![
+            NfProtoInfo::Unspecified,
             NfProtoInfo::Tcp(vec![
                 NfProtoInfoTcp::State(NfTcpState::SynSent),
                 NfProtoInfoTcp::OriginalWindowScale(7),
@@ -378,6 +382,7 @@ fn public_values_are_constructible() {
             NfConntrackNatAttribute::Ipv4Min(Ipv4Addr::LOCALHOST),
         ]),
         NfConntrackAttribute::TupleMaster(vec![
+            NfTuple::Unspecified,
             NfTuple::Zone(5),
             NfTuple::Other(other_nla.clone()),
         ]),

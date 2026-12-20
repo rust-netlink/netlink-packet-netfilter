@@ -12,6 +12,7 @@ use crate::conntrack::attributes::{
 };
 use netlink_packet_core::EncodeError;
 
+const CTA_TUPLE_UNSPEC: u16 = 0;
 const CTA_TUPLE_IP: u16 = 1;
 const CTA_TUPLE_PROTO: u16 = 2;
 const CTA_TUPLE_ZONE: u16 = 3;
@@ -20,6 +21,8 @@ const CTA_TUPLE_ZONE: u16 = 3;
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NfTuple {
+    /// Unspecified attribute (`CTA_TUPLE_UNSPEC`).
+    Unspecified,
     /// IP address tuple (`CTA_TUPLE_IP`).
     Ip(Vec<NfIpTuple>),
     /// Protocol tuple (`CTA_TUPLE_PROTO`).
@@ -33,6 +36,7 @@ pub enum NfTuple {
 impl Nla for NfTuple {
     fn kind(&self) -> u16 {
         match self {
+            NfTuple::Unspecified => CTA_TUPLE_UNSPEC,
             NfTuple::Ip(_) => CTA_TUPLE_IP,
             NfTuple::Proto(_) => CTA_TUPLE_PROTO,
             NfTuple::Zone(_) => CTA_TUPLE_ZONE,
@@ -41,6 +45,7 @@ impl Nla for NfTuple {
     }
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
+            NfTuple::Unspecified => {}
             NfTuple::Ip(nlas) => {
                 for op in nlas {
                     op.emit_nested(out)?;
@@ -66,6 +71,7 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfTuple {
         let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
+            CTA_TUPLE_UNSPEC if payload.is_empty() => NfTuple::Unspecified,
             CTA_TUPLE_IP => {
                 let mut ip_tuples = Vec::new();
                 for nlas in NlasIterator::new(payload)? {

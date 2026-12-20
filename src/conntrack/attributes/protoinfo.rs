@@ -13,6 +13,7 @@ use crate::conntrack::attributes::{
 };
 use netlink_packet_core::EncodeError;
 
+const CTA_PROTOINFO_UNSPEC: u16 = 0;
 const CTA_PROTOINFO_TCP: u16 = 1;
 const CTA_PROTOINFO_DCCP: u16 = 2;
 const CTA_PROTOINFO_SCTP: u16 = 3;
@@ -21,6 +22,8 @@ const CTA_PROTOINFO_SCTP: u16 = 3;
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NfProtoInfo {
+    /// Unspecified attribute (`CTA_PROTOINFO_UNSPEC`).
+    Unspecified,
     /// TCP connection tracking information (`CTA_PROTOINFO_TCP`).
     Tcp(Vec<NfProtoInfoTcp>),
     /// DCCP connection tracking information (`CTA_PROTOINFO_DCCP`).
@@ -33,6 +36,7 @@ pub enum NfProtoInfo {
 impl Nla for NfProtoInfo {
     fn kind(&self) -> u16 {
         match self {
+            NfProtoInfo::Unspecified => CTA_PROTOINFO_UNSPEC,
             NfProtoInfo::Tcp(_) => CTA_PROTOINFO_TCP,
             NfProtoInfo::Dccp(_) => CTA_PROTOINFO_DCCP,
             NfProtoInfo::Sctp(_) => CTA_PROTOINFO_SCTP,
@@ -41,6 +45,7 @@ impl Nla for NfProtoInfo {
     }
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
+            NfProtoInfo::Unspecified => {}
             NfProtoInfo::Tcp(nlas) => {
                 for op in nlas {
                     op.emit_nested(out)?;
@@ -73,6 +78,9 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfProtoInfo {
         let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
+            CTA_PROTOINFO_UNSPEC if payload.is_empty() => {
+                NfProtoInfo::Unspecified
+            }
             CTA_PROTOINFO_TCP => {
                 let mut proto_info_tcps = Vec::new();
                 for nlas in NlasIterator::new(payload)? {

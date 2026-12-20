@@ -18,6 +18,7 @@ use crate::conntrack::attributes::{
 };
 use netlink_packet_core::EncodeError;
 
+const CTA_UNSPEC: u16 = 0;
 const CTA_TUPLE_ORIG: u16 = 1;
 const CTA_TUPLE_REPLY: u16 = 2;
 const CTA_STATUS: u16 = 3;
@@ -50,6 +51,8 @@ const CTA_TIMESTAMP_EVENT: u16 = 27;
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NfConntrackAttribute {
+    /// Unspecified attribute (`CTA_UNSPEC`).
+    Unspecified,
     /// Tuple for the original direction (`CTA_TUPLE_ORIG`).
     TupleOrig(Vec<NfTuple>),
     /// Tuple for the reply direction (`CTA_TUPLE_REPLY`).
@@ -111,6 +114,7 @@ pub enum NfConntrackAttribute {
 impl Nla for NfConntrackAttribute {
     fn kind(&self) -> u16 {
         match self {
+            Self::Unspecified => CTA_UNSPEC,
             Self::TupleOrig(_) => CTA_TUPLE_ORIG | NLA_F_NESTED,
             Self::TupleReply(_) => CTA_TUPLE_REPLY | NLA_F_NESTED,
             Self::ProtoInfo(_) => CTA_PROTOINFO | NLA_F_NESTED,
@@ -144,6 +148,7 @@ impl Nla for NfConntrackAttribute {
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
+            Self::Unspecified => {}
             Self::TupleOrig(attributes)
             | Self::TupleReply(attributes)
             | Self::TupleMaster(attributes) => {
@@ -238,6 +243,7 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfConntrackAttribute {
         let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
+            CTA_UNSPEC if payload.is_empty() => Self::Unspecified,
             CTA_TUPLE_ORIG => Self::TupleOrig(parse_nested(
                 payload,
                 "invalid CTA_TUPLE_ORIG value",

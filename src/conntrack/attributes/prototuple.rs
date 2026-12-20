@@ -204,6 +204,7 @@ impl From<u8> for NfProtocol {
     }
 }
 
+const CTA_PROTO_UNSPEC: u16 = 0;
 const CTA_PROTO_NUM: u16 = 1;
 const CTA_PROTO_SRC_PORT: u16 = 2;
 const CTA_PROTO_DST_PORT: u16 = 3;
@@ -218,6 +219,8 @@ const CTA_PROTO_ICMPV6_CODE: u16 = 9;
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NfProtoTuple {
+    /// Unspecified attribute (`CTA_PROTO_UNSPEC`).
+    Unspecified,
     /// IP protocol number (`CTA_PROTO_NUM`).
     Protocol(NfProtocol),
     /// Source port (`CTA_PROTO_SRC_PORT`).
@@ -243,6 +246,7 @@ pub enum NfProtoTuple {
 impl Nla for NfProtoTuple {
     fn kind(&self) -> u16 {
         match self {
+            NfProtoTuple::Unspecified => CTA_PROTO_UNSPEC,
             NfProtoTuple::Protocol(_) => CTA_PROTO_NUM,
             NfProtoTuple::SourcePort(_) => CTA_PROTO_SRC_PORT,
             NfProtoTuple::DestinationPort(_) => CTA_PROTO_DST_PORT,
@@ -258,6 +262,7 @@ impl Nla for NfProtoTuple {
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
+            NfProtoTuple::Unspecified => {}
             NfProtoTuple::Protocol(attr) => out.push((*attr).into()),
             NfProtoTuple::SourcePort(attr) => append_u16_be(out, *attr),
             NfProtoTuple::DestinationPort(attr) => append_u16_be(out, *attr),
@@ -279,6 +284,7 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfProtoTuple {
         let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
+            CTA_PROTO_UNSPEC if payload.is_empty() => NfProtoTuple::Unspecified,
             CTA_PROTO_NUM => NfProtoTuple::Protocol(
                 parse_u8(payload)
                     .context("invalid CTA_PROTO_NUM value")?
