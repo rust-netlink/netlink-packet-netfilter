@@ -40,14 +40,14 @@ use netlink_packet_netfilter::{
         NfFlowTableFlags, NfFlowTableHook, NfFlowTableMessage, NfGenAttribute,
         NfGenMessage, NfHook, NfHookNumber, NfImmediate, NfInetHookNumber,
         NfListAttribute, NfLookup, NfLookupFlags, NfMeta, NfMetaKey,
-        NfObjectType, NfOperator, NfPayload, NfPayloadBase, NfRegister,
-        NfRuleAttribute, NfRuleCompatAttribute, NfRuleCompatFlags,
-        NfRuleCompatProtocol, NfRuleMessage, NfSetAttribute, NfSetConcat,
-        NfSetDescription, NfSetElementAttribute, NfSetElementFlags,
-        NfSetElementList, NfSetElementMessage, NfSetField, NfSetFlags,
-        NfSetMessage, NfSetPolicy, NfTableAttribute, NfTableFlags,
-        NfTableMessage, NfVerdict, NfVerdictAttribute, NftablesMessage,
-        NftablesMessageType,
+        NfObjectAttribute, NfObjectData, NfObjectMessage, NfObjectType,
+        NfOperator, NfPayload, NfPayloadBase, NfRegister, NfRuleAttribute,
+        NfRuleCompatAttribute, NfRuleCompatFlags, NfRuleCompatProtocol,
+        NfRuleMessage, NfSetAttribute, NfSetConcat, NfSetDescription,
+        NfSetElementAttribute, NfSetElementFlags, NfSetElementList,
+        NfSetElementMessage, NfSetField, NfSetFlags, NfSetMessage, NfSetPolicy,
+        NfTableAttribute, NfTableFlags, NfTableMessage, NfVerdict,
+        NfVerdictAttribute, NftablesMessage, NftablesMessageType,
     },
     DefaultMessage, EthernetProtocol, NfDefaultMessage, NfHeader, NfMessage,
     NfMessageInner, NfProtoFamily, NfSubsystem,
@@ -1396,6 +1396,53 @@ fn public_values_are_constructible() {
     ]
     .into();
 
+    let mut flow_table_message = NfFlowTableMessage::default();
+    flow_table_message.attributes = vec![
+        NfFlowTableAttribute::Unspecified,
+        NfFlowTableAttribute::Table("filter".to_string()),
+        NfFlowTableAttribute::Name("ft".to_string()),
+        NfFlowTableAttribute::Hook(
+            vec![
+                NfFlowTableHook::Unspecified,
+                NfFlowTableHook::Number(NfDevHookNumber::Ingress),
+                NfFlowTableHook::Priority(0),
+                NfFlowTableHook::Devices(
+                    vec![NfDeviceAttribute::Name("lo".to_string())].into(),
+                ),
+                NfFlowTableHook::Other(other_nla.clone()),
+            ]
+            .into(),
+        ),
+        NfFlowTableAttribute::Use(1),
+        NfFlowTableAttribute::Handle(1),
+        NfFlowTableAttribute::Flags(NfFlowTableFlags::Counter),
+        NfFlowTableAttribute::Other(other_nla.clone()),
+    ]
+    .into();
+
+    let mut object_message = NfObjectMessage::default();
+    object_message.attributes = vec![
+        NfObjectAttribute::Unspecified,
+        NfObjectAttribute::Table("filter".to_string()),
+        NfObjectAttribute::Name("counter".to_string()),
+        NfObjectAttribute::Type(NfObjectType::Counter),
+        NfObjectAttribute::Data(NfObjectData::Counter(
+            vec![NfCounterAttribute::Bytes(1), NfCounterAttribute::Packets(2)]
+                .into(),
+        )),
+        NfObjectAttribute::Use(1),
+        NfObjectAttribute::Handle(1),
+        NfObjectAttribute::UserData(vec![0xaa]),
+        NfObjectAttribute::Other(other_nla.clone()),
+    ]
+    .into();
+    assert_eq!(object_message.object_type(), Some(NfObjectType::Counter));
+    assert!(matches!(
+        object_message.data(),
+        Some(NfObjectData::Counter(_))
+    ));
+    let _ = NfObjectData::Unknown(vec![other_nla.clone()].into());
+
     let _ = vec![
         NfSetElementAttribute::Unspecified,
         NfSetElementAttribute::Key(data.clone()),
@@ -1618,67 +1665,64 @@ fn message_variants_encode_expected_type() {
         (NftablesMessage::GetGen(NfGenMessage::default()), 0x0a10),
         (nftables_other(NftablesMessageType::Trace, vec![]), 0x0a11),
         (
-            nftables_other(NftablesMessageType::NewObject, vec![]),
+            NftablesMessage::NewObject(NfObjectMessage::default()),
             0x0a12,
         ),
         (
-            nftables_other(NftablesMessageType::GetObject, vec![]),
+            NftablesMessage::GetObject(NfObjectMessage::default()),
             0x0a13,
         ),
         (
-            nftables_other(NftablesMessageType::DeleteObject, vec![]),
+            NftablesMessage::DeleteObject(NfObjectMessage::default()),
             0x0a14,
         ),
         (
-            nftables_other(NftablesMessageType::GetObjectReset, vec![]),
+            NftablesMessage::GetObjectReset(NfObjectMessage::default()),
             0x0a15,
         ),
         (
-            nftables_other(NftablesMessageType::NewFlowTable, vec![]),
+            NftablesMessage::NewFlowTable(NfFlowTableMessage::default()),
             0x0a16,
         ),
         (
-            nftables_other(NftablesMessageType::GetFlowTable, vec![]),
+            NftablesMessage::GetFlowTable(NfFlowTableMessage::default()),
             0x0a17,
         ),
         (
-            nftables_other(NftablesMessageType::DeleteFlowTable, vec![]),
+            NftablesMessage::DeleteFlowTable(NfFlowTableMessage::default()),
             0x0a18,
         ),
         (
-            nftables_other(NftablesMessageType::GetRuleReset, vec![]),
+            NftablesMessage::GetRuleReset(NfRuleMessage::default()),
             0x0a19,
         ),
         (
-            nftables_other(NftablesMessageType::DestroyTable, vec![]),
+            NftablesMessage::DestroyTable(NfTableMessage::default()),
             0x0a1a,
         ),
         (
-            nftables_other(NftablesMessageType::DestroyChain, vec![]),
+            NftablesMessage::DestroyChain(NfChainMessage::default()),
             0x0a1b,
         ),
         (
-            nftables_other(NftablesMessageType::DestroyRule, vec![]),
+            NftablesMessage::DestroyRule(NfRuleMessage::default()),
             0x0a1c,
         ),
+        (NftablesMessage::DestroySet(NfSetMessage::default()), 0x0a1d),
         (
-            nftables_other(NftablesMessageType::DestroySet, vec![]),
-            0x0a1d,
-        ),
-        (
-            nftables_other(NftablesMessageType::DestroySetElement, vec![]),
+            NftablesMessage::DestroySetElement(NfSetElementMessage::default()),
             0x0a1e,
         ),
         (
-            nftables_other(NftablesMessageType::DestroyObject, vec![]),
+            NftablesMessage::DestroyObject(NfObjectMessage::default()),
             0x0a1f,
         ),
         (
-            nftables_other(NftablesMessageType::DestroyFlowTable, vec![]),
+            NftablesMessage::DestroyFlowTable(NfFlowTableMessage::default()),
             0x0a20,
         ),
         (
-            nftables_other(NftablesMessageType::GetSetElementReset, vec![]),
+            NftablesMessage::GetSetElementReset(NfSetElementMessage::default()),
             0x0a21,
         ),
         (
@@ -2590,6 +2634,73 @@ fn nlmon_captured_messages_round_trip() {
                 ]
                 .into();
                 NftablesMessage::GetSetElementReset(message)
+            }
+            NftablesMessageType::NewObject => {
+                let mut message = NfObjectMessage::default();
+                message.attributes = vec![
+                    NfObjectAttribute::Table("nfmon_test".to_string()),
+                    NfObjectAttribute::Name("mycounter".to_string()),
+                    NfObjectAttribute::Type(NfObjectType::Counter),
+                    NfObjectAttribute::Data(NfObjectData::Counter(
+                        vec![
+                            NfCounterAttribute::Bytes(0),
+                            NfCounterAttribute::Packets(0),
+                        ]
+                        .into(),
+                    )),
+                ]
+                .into();
+                NftablesMessage::NewObject(message)
+            }
+            NftablesMessageType::GetObject => {
+                let mut message = NfObjectMessage::default();
+                message.attributes = vec![
+                    NfObjectAttribute::Table("nfmon_test".to_string()),
+                    NfObjectAttribute::Name("mycounter".to_string()),
+                    NfObjectAttribute::Type(NfObjectType::Counter),
+                    NfObjectAttribute::Data(NfObjectData::Counter(
+                        vec![].into(),
+                    )),
+                ]
+                .into();
+                NftablesMessage::GetObject(message)
+            }
+            NftablesMessageType::DeleteObject => {
+                let mut message = NfObjectMessage::default();
+                message.attributes = vec![
+                    NfObjectAttribute::Table("nfmon_test".to_string()),
+                    NfObjectAttribute::Name("mycounter".to_string()),
+                    NfObjectAttribute::Type(NfObjectType::Counter),
+                    NfObjectAttribute::Data(NfObjectData::Counter(
+                        vec![].into(),
+                    )),
+                ]
+                .into();
+                NftablesMessage::DeleteObject(message)
+            }
+            NftablesMessageType::GetObjectReset => {
+                let mut message = NfObjectMessage::default();
+                message.attributes = vec![
+                    NfObjectAttribute::Type(NfObjectType::Counter),
+                    NfObjectAttribute::Data(NfObjectData::Counter(
+                        vec![].into(),
+                    )),
+                ]
+                .into();
+                NftablesMessage::GetObjectReset(message)
+            }
+            NftablesMessageType::DestroyObject => {
+                let mut message = NfObjectMessage::default();
+                message.attributes = vec![
+                    NfObjectAttribute::Table("nlmon_todo".to_string()),
+                    NfObjectAttribute::Name("co".to_string()),
+                    NfObjectAttribute::Type(NfObjectType::Counter),
+                    NfObjectAttribute::Data(NfObjectData::Counter(
+                        vec![].into(),
+                    )),
+                ]
+                .into();
+                NftablesMessage::DestroyObject(message)
             }
             expected_type => NftablesMessage::Other(NfDefaultMessage::new(
                 u8::from(expected_type),

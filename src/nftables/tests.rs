@@ -16,21 +16,18 @@ use crate::nftables::{
     NfDevHookNumber, NfDeviceAttribute, NfExpressionAttribute, NfExpressions,
     NfFlowTableMessage, NfGenAttribute, NfGenMessage, NfHook, NfHookNumber,
     NfImmediate, NfInetHookNumber, NfListAttribute, NfLookup, NfLookupFlags,
-    NfMeta, NfMetaKey, NfObjectType, NfOperator, NfPayload, NfPayloadBase,
-    NfRegister, NfRuleAttribute, NfRuleCompatAttribute, NfRuleCompatFlags,
-    NfRuleCompatProtocol, NfRuleMessage, NfSetAttribute, NfSetConcat,
-    NfSetDescription, NfSetElementAttribute, NfSetElementList,
+    NfMeta, NfMetaKey, NfObjectMessage, NfObjectType, NfOperator, NfPayload,
+    NfPayloadBase, NfRegister, NfRuleAttribute, NfRuleCompatAttribute,
+    NfRuleCompatFlags, NfRuleCompatProtocol, NfRuleMessage, NfSetAttribute,
+    NfSetConcat, NfSetDescription, NfSetElementAttribute, NfSetElementList,
     NfSetElementMessage, NfSetField, NfSetFlags, NfSetMessage, NfSetPolicy,
     NfTableAttribute, NfTableFlags, NfTableMessage, NfVerdict,
-    NfVerdictAttribute, NftablesMessage, NftablesMessageType,
+    NfVerdictAttribute, NftablesMessage,
 };
 
 const NFNL_SUBSYS_NFTABLES: u8 = libc::NFNL_SUBSYS_NFTABLES as u8;
 use crate::control::NfControlMessage;
-use crate::{
-    NfDefaultMessage, NfHeader, NfMessage, NfMessageInner, NfNlaList,
-    NfProtoFamily,
-};
+use crate::{NfHeader, NfMessage, NfMessageInner, NfNlaList, NfProtoFamily};
 
 const IPV6_TYPE_NFT: u32 = 0x08;
 
@@ -145,10 +142,7 @@ fn test_nft_list_ruleset() {
 
     let mut get_obj = NetlinkMessage::from(NfMessage::new(
         NfHeader::new(NfProtoFamily::Unspec, 0, 0),
-        NftablesMessage::Other(NfDefaultMessage::new(
-            u8::from(NftablesMessageType::GetObject),
-            vec![],
-        )),
+        NftablesMessage::GetObject(NfObjectMessage::default()),
     ));
     get_obj.header.flags = NLM_F_ROOT | NLM_F_MATCH;
     msgs.push((raw_get_obj, get_obj));

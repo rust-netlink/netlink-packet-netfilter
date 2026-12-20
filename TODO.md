@@ -2,8 +2,8 @@
 
 ## API coverage
 
-- Add typed nftables trace and stateful object messages. These known
-  message types currently round-trip through `NftablesMessage::Other`.
+- Add typed nftables trace messages. This known message type currently
+  round-trips through `NftablesMessage::Other`.
 - Model the remaining nftables expression families, such as `ct`, `fib`,
   `hash`, `limit`, `log`, `nat`, `numgen`, `queue`, `quota`, `reject`, `rt`,
   `socket`, `synproxy`, `tproxy`, `tunnel`, and `xt`, plus stateful object

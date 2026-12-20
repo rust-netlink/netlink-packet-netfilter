@@ -38,6 +38,10 @@
   devices and flow table flags.
 - Add typed nftables reset and destroy messages for rules, tables, chains,
   sets, and set elements, reusing the existing message attribute types.
+- Add typed nftables stateful object messages and attributes for
+  `NFT_MSG_NEWOBJ`, `NFT_MSG_GETOBJ`, `NFT_MSG_DELOBJ`,
+  `NFT_MSG_GETOBJ_RESET`, and `NFT_MSG_DESTROYOBJ`, including counter
+  object data.
 - Recognize every current `NFNL_SUBSYS_*` identifier and add
   `NfConntrackMessage` variants for counter-zero, statistics, dying, and
   unconfirmed queries.

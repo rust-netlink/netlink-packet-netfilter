@@ -4,8 +4,8 @@
 //!
 //! This module covers the `NFNL_SUBSYS_NFTABLES` subsystem: tables, chains,
 //! rules, sets, set elements, generations, and selected expression families
-//! and verdict types. Trace and stateful object message types remain available
-//! through [`NftablesMessage::Other`].
+//! and verdict types. The trace message type remains available through
+//! [`NftablesMessage::Other`].
 
 // test data are using hard coded little endian byte order, not for big-endian
 #[cfg(all(test, not(target_endian = "big")))]
@@ -16,6 +16,7 @@ mod chain;
 mod flowtable;
 mod gen;
 mod message;
+mod object;
 mod rule;
 mod set;
 mod set_element;
@@ -40,6 +41,7 @@ pub use self::{
     },
     gen::{NfGenAttribute, NfGenMessage},
     message::{NftablesMessage, NftablesMessageType},
+    object::{NfObjectAttribute, NfObjectData, NfObjectMessage},
     rule::{
         NfRuleAttribute, NfRuleCompatAttribute, NfRuleCompatFlags,
         NfRuleCompatProtocol, NfRuleMessage,

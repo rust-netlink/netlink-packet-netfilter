@@ -3,9 +3,9 @@
 use netlink_packet_core::EmitWriter;
 
 use crate::nftables::{
-    chain::NfChainMessage, flowtable::NfFlowTableMessage, r#gen::NfGenMessage,
-    rule::NfRuleMessage, set::NfSetMessage, set_element::NfSetElementMessage,
-    table::NfTableMessage,
+    chain::NfChainMessage, flowtable::NfFlowTableMessage,
+    object::NfObjectMessage, r#gen::NfGenMessage, rule::NfRuleMessage,
+    set::NfSetMessage, set_element::NfSetElementMessage, table::NfTableMessage,
 };
 use crate::{NfDefaultMessage, NfProtoFamily};
 
@@ -75,11 +75,21 @@ pub enum NftablesMessage {
     /// Query set elements and reset attached expressions
     /// (`NFT_MSG_GETSETELEM_RESET`).
     GetSetElementReset(NfSetElementMessage),
+    /// Create a stateful object (`NFT_MSG_NEWOBJ`).
+    NewObject(NfObjectMessage),
+    /// Query a stateful object (`NFT_MSG_GETOBJ`).
+    GetObject(NfObjectMessage),
+    /// Delete a stateful object (`NFT_MSG_DELOBJ`).
+    DeleteObject(NfObjectMessage),
+    /// Query and reset a stateful object (`NFT_MSG_GETOBJ_RESET`).
+    GetObjectReset(NfObjectMessage),
+    /// Destroy a stateful object (`NFT_MSG_DESTROYOBJ`).
+    DestroyObject(NfObjectMessage),
     /// An nftables message that is preserved as an opaque payload.
     ///
-    /// Trace and stateful object messages are kept here until typed
-    /// representations are added, together with message types unknown to
-    /// this crate. The subsystem-specific message type is available from
+    /// Trace messages are kept here until a typed representation is added,
+    /// together with message types unknown to this crate. The
+    /// subsystem-specific message type is available from
     /// [`NfDefaultMessage::message_type`].
     Other(NfDefaultMessage),
 }
@@ -123,7 +133,7 @@ const NFT_MSG_GETSETELEM_RESET: u8 = 33;
 
 /// nftables message type (`NFT_MSG_*`).
 ///
-/// Trace and stateful object message types are currently represented by
+/// The trace message type is currently represented by
 /// [`NftablesMessage::Other`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
@@ -321,6 +331,11 @@ impl NftablesMessage {
             Self::GetSetElementReset(_) => {
                 NftablesMessageType::GetSetElementReset
             }
+            Self::NewObject(_) => NftablesMessageType::NewObject,
+            Self::GetObject(_) => NftablesMessageType::GetObject,
+            Self::DeleteObject(_) => NftablesMessageType::DeleteObject,
+            Self::GetObjectReset(_) => NftablesMessageType::GetObjectReset,
+            Self::DestroyObject(_) => NftablesMessageType::DestroyObject,
             Self::Other(message) => message.message_type().into(),
         }
     }
@@ -413,6 +428,21 @@ impl Emitable for NftablesMessage {
             NftablesMessage::GetSetElementReset(NfSetElementMessage {
                 attributes,
             }) => attributes.emit_nested(out)?,
+            NftablesMessage::NewObject(NfObjectMessage { attributes }) => {
+                attributes.emit_nested(out)?
+            }
+            NftablesMessage::GetObject(NfObjectMessage { attributes }) => {
+                attributes.emit_nested(out)?
+            }
+            NftablesMessage::DeleteObject(NfObjectMessage { attributes }) => {
+                attributes.emit_nested(out)?
+            }
+            NftablesMessage::GetObjectReset(NfObjectMessage { attributes }) => {
+                attributes.emit_nested(out)?
+            }
+            NftablesMessage::DestroyObject(NfObjectMessage { attributes }) => {
+                attributes.emit_nested(out)?
+            }
             NftablesMessage::Other(message) => message.emit_nested(out)?,
         };
         Ok(())
@@ -524,17 +554,30 @@ impl NftablesMessage {
                 Self::GetSetElementReset(NfSetElementMessage::parse(buf)?)
             }
 
-            // Trace and stateful object messages are kept as opaque payloads
-            // until typed representations are added.
-            NftablesMessageType::Trace
-            | NftablesMessageType::NewObject
-            | NftablesMessageType::GetObject
-            | NftablesMessageType::DeleteObject
-            | NftablesMessageType::GetObjectReset
-            | NftablesMessageType::DestroyObject
-            | NftablesMessageType::Other(_) => NftablesMessage::Other(
-                NfDefaultMessage::new(message_type, buf.to_vec()),
-            ),
+            NftablesMessageType::NewObject => {
+                Self::NewObject(NfObjectMessage::parse(buf)?)
+            }
+            NftablesMessageType::GetObject => {
+                Self::GetObject(NfObjectMessage::parse(buf)?)
+            }
+            NftablesMessageType::DeleteObject => {
+                Self::DeleteObject(NfObjectMessage::parse(buf)?)
+            }
+            NftablesMessageType::GetObjectReset => {
+                Self::GetObjectReset(NfObjectMessage::parse(buf)?)
+            }
+            NftablesMessageType::DestroyObject => {
+                Self::DestroyObject(NfObjectMessage::parse(buf)?)
+            }
+
+            // Trace messages are kept as opaque payloads until a typed
+            // representation is added.
+            NftablesMessageType::Trace | NftablesMessageType::Other(_) => {
+                NftablesMessage::Other(NfDefaultMessage::new(
+                    message_type,
+                    buf.to_vec(),
+                ))
+            }
         })
     }
 }
