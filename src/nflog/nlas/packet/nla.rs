@@ -13,7 +13,7 @@ use netlink_packet_core::{
 
 use crate::conntrack::NfConntrackAttribute;
 use crate::nflog::nlas::packet::{
-    conntrack_info::NfConntrackInfo, hw_addr::NfHwAddr,
+    conntrack_info::NfConntrackInfo, hw_addr::NfHwAddr, hw_type::NfArpHwType,
     packet_hdr::NfPacketHdr, timestamp::NfTimestamp, vlan::NfVlanAttribute,
 };
 use netlink_packet_core::{append_bytes, EncodeError};
@@ -76,7 +76,7 @@ pub enum NfPacketNla {
     /// Group ID of the socket that generated the packet (`NFULA_GID`).
     Gid(u32),
     /// Hardware type (`NFULA_HWTYPE`).
-    HwType(u16),
+    HwType(NfArpHwType),
     /// Hardware header (`NFULA_HWHEADER`).
     HwHeader(Vec<u8>),
     /// Hardware header length (`NFULA_HWLEN`).
@@ -274,7 +274,7 @@ impl Nla for NfPacketNla {
                 append_u32_be(out, *value);
             }
             NfPacketNla::HwType(value) => {
-                append_u16_be(out, *value);
+                append_u16_be(out, (*value).into());
             }
             NfPacketNla::HwHeader(vec) => append_bytes(out, vec),
             NfPacketNla::HwHeaderLen(value) => {
@@ -353,7 +353,9 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfPacketNla {
                 parse_u32_be(payload).context("invalid NFULA_GID value")?,
             ),
             NFULA_HWTYPE => NfPacketNla::HwType(
-                parse_u16_be(payload).context("invalid NFULA_HWTYPE value")?,
+                parse_u16_be(payload)
+                    .context("invalid NFULA_HWTYPE value")?
+                    .into(),
             ),
             NFULA_HWHEADER => NfPacketNla::HwHeader(payload.to_vec()),
             NFULA_HWLEN => NfPacketNla::HwHeaderLen(

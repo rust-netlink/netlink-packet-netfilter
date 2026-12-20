@@ -9,7 +9,7 @@ pub use self::{
         NfTimeout,
     },
     packet::{
-        NfConntrackInfo, NfHwAddr, NfPacketHdr, NfPacketNla, NfTimestamp,
-        NfVlanAttribute,
+        NfArpHwType, NfConntrackInfo, NfHwAddr, NfPacketHdr, NfPacketNla,
+        NfTimestamp, NfVlanAttribute,
     },
 };

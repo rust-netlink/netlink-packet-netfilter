@@ -19,9 +19,9 @@ use netlink_packet_netfilter::{
     },
     control::{NfBatchAttribute, NfControlMessage, NfControlMessageType},
     nflog::{
-        config_request, NfConfigCmd, NfConfigFlags, NfConfigMode, NfConfigNla,
-        NfConntrackInfo, NfCopyMode, NfHwAddr, NfPacketHdr, NfPacketNla,
-        NfTimeout, NfTimestamp, NfUlogMessage, NfUlogMessageType,
+        config_request, NfArpHwType, NfConfigCmd, NfConfigFlags, NfConfigMode,
+        NfConfigNla, NfConntrackInfo, NfCopyMode, NfHwAddr, NfPacketHdr,
+        NfPacketNla, NfTimeout, NfTimestamp, NfUlogMessage, NfUlogMessageType,
         NfVlanAttribute,
     },
     nftables::{
@@ -286,6 +286,15 @@ fn public_values_are_constructible() {
     assert_eq!(timeout.hundredths(), 250);
     assert_eq!(NfTimeout::from(Duration::from_millis(2500)), timeout);
 
+    assert_eq!(u16::from(NfArpHwType::Netrom), 0);
+    assert_eq!(u16::from(NfArpHwType::Ether), 1);
+    assert_eq!(u16::from(NfArpHwType::Infiniband), 32);
+    assert_eq!(u16::from(NfArpHwType::SixLowPan), 825);
+    assert_eq!(u16::from(NfArpHwType::None), 0xfffe);
+    assert_eq!(u16::from(NfArpHwType::Void), 0xffff);
+    assert_eq!(NfArpHwType::from(1), NfArpHwType::Ether);
+    assert_eq!(NfArpHwType::from(0xfe), NfArpHwType::Other(0xfe));
+
     let hw_addr = NfHwAddr::new(&[0x02, 0xaa, 0xbb, 0xcc, 0xdd, 0xee]);
     assert_eq!(hw_addr.len(), 6);
     assert!(!hw_addr.is_empty());
@@ -344,7 +353,7 @@ fn public_values_are_constructible() {
         NfPacketNla::Seq(1),
         NfPacketNla::SeqGlobal(2),
         NfPacketNla::Gid(1000),
-        NfPacketNla::HwType(1),
+        NfPacketNla::HwType(NfArpHwType::Ether),
         NfPacketNla::HwHeader(vec![0xaa, 0xbb]),
         NfPacketNla::HwHeaderLen(2),
         NfPacketNla::Conntrack(vec![NfConntrackAttribute::Timeout(30)]),
@@ -1435,6 +1444,7 @@ fn nlmon_captured_messages_round_trip() {
     let parsed = assert_nlmon_round_trip(&nflog_vlan_packet);
     match parsed.inner {
         NfMessageInner::Ulog(NfUlogMessage::Packet(nlas)) => {
+            assert!(nlas.contains(&NfPacketNla::HwType(NfArpHwType::Ether)));
             assert!(nlas.contains(&NfPacketNla::Vlan(vec![
                 NfVlanAttribute::Tci(10),
                 NfVlanAttribute::Protocol(0x8100),
