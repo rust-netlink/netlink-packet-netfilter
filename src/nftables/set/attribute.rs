@@ -22,7 +22,7 @@ use crate::nlas::validate_empty_payload;
 use netlink_packet_core::{append_bytes, EncodeError};
 
 // Defined in Linux kernel: include/uapi/linux/netfilter/nf_tables.h
-const NFTA_SET_UNSEPC: u16 = 0;
+const NFTA_SET_UNSPEC: u16 = 0;
 const NFTA_SET_TABLE: u16 = 1;
 const NFTA_SET_NAME: u16 = 2;
 const NFTA_SET_FLAGS: u16 = 3;
@@ -97,7 +97,7 @@ pub enum NfSetAttribute {
 impl Nla for NfSetAttribute {
     fn kind(&self) -> u16 {
         match self {
-            Self::Unspecified => NFTA_SET_UNSEPC,
+            Self::Unspecified => NFTA_SET_UNSPEC,
             Self::Table(_) => NFTA_SET_TABLE,
             Self::Name(_) => NFTA_SET_NAME,
             Self::Flags(_) => NFTA_SET_FLAGS,
@@ -165,7 +165,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for NfSetAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            NFTA_SET_UNSEPC => {
+            NFTA_SET_UNSPEC => {
                 validate_empty_payload(payload, "NFTA_SET_UNSPEC")?;
                 Self::Unspecified
             }
