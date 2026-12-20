@@ -34,6 +34,25 @@ use crate::{
 
 const IPV6_TYPE_NFT: u32 = 0x08;
 
+type HookNumberCase = (
+    Vec<u8>,
+    NfHookNumber,
+    NfProtoFamily,
+    &'static str,
+    &'static str,
+    bool,
+    bool,
+    u32,
+);
+type BridgeHookCase = (
+    Vec<u8>,
+    NfHookNumber,
+    NfProtoFamily,
+    &'static str,
+    &'static str,
+    u32,
+);
+
 fn __parse_nlmon(raw: &[u8]) -> NfMessage {
     let parsed = NetlinkMessage::<NfMessage>::deserialize(raw).unwrap();
     let mut emitted = Vec::new();
@@ -1225,16 +1244,7 @@ fn test_nft_verdict_accept_drop() {
 //   * a netdev ingress chain with no device filter
 #[test]
 fn test_nft_chain_hook_numbers() {
-    let cases: Vec<(
-        Vec<u8>,
-        NfHookNumber,
-        NfProtoFamily,
-        &str,
-        &str,
-        bool,
-        bool,
-        u32,
-    )> = vec![
+    let cases: Vec<HookNumberCase> = vec![
         (
             vec![
                 0x5c, 0x00, 0x00, 0x00, 0x03, 0x0a, 0x01, 0x04, 0x02, 0x00,
@@ -1627,7 +1637,7 @@ fn test_nft_chain_hook_devices() {
 // ARP family chains with every supported hook number.
 #[test]
 fn test_nft_chain_hook_numbers_bridge_arp() {
-    let cases: Vec<(Vec<u8>, NfHookNumber, NfProtoFamily, &str, &str, u32)> = vec![
+    let cases: Vec<BridgeHookCase> = vec![
         (
             vec![
                 0x50, 0x00, 0x00, 0x00, 0x03, 0x0a, 0x01, 0x04, 0x02, 0x00,
