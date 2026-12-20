@@ -13,9 +13,14 @@ use netlink_packet_core::{
 };
 use netlink_packet_netfilter::{
     conntrack::{
-        NfConntrackAttribute, NfConntrackMessage, NfConntrackMessageType,
-        NfIpTuple, NfProtoInfo, NfProtoInfoTcp, NfProtoTuple, NfProtocol,
-        NfStatus, NfTcpFlags, NfTcpState, NfTuple,
+        NfConntrackAttribute, NfConntrackCounterAttribute,
+        NfConntrackFilterAttribute, NfConntrackFilterFlags,
+        NfConntrackHelpAttribute, NfConntrackMessage, NfConntrackMessageType,
+        NfConntrackNatAttribute, NfConntrackProtoNatAttribute,
+        NfConntrackSecCtxAttribute, NfConntrackSequenceAdjustAttribute,
+        NfConntrackSynProxyAttribute, NfConntrackTimestampAttribute, NfIpTuple,
+        NfProtoInfo, NfProtoInfoTcp, NfProtoTuple, NfProtocol, NfStatus,
+        NfTcpFlags, NfTcpState, NfTuple,
     },
     control::{NfBatchAttribute, NfControlMessage, NfControlMessageType},
     nflog::{
@@ -227,8 +232,98 @@ fn public_values_are_constructible() {
             NfProtoInfo::Other(other_nla.clone()),
         ]),
         NfConntrackAttribute::Status(NfStatus::Confirmed),
+        NfConntrackAttribute::Help(vec![
+            NfConntrackHelpAttribute::Unspecified,
+            NfConntrackHelpAttribute::Name("ftp".to_string()),
+            NfConntrackHelpAttribute::Info(vec![0xaa]),
+            NfConntrackHelpAttribute::Other(other_nla.clone()),
+        ]),
+        NfConntrackAttribute::NatSource(vec![
+            NfConntrackNatAttribute::Unspecified,
+            NfConntrackNatAttribute::Ipv4Min(Ipv4Addr::LOCALHOST),
+            NfConntrackNatAttribute::Ipv4Max(Ipv4Addr::BROADCAST),
+            NfConntrackNatAttribute::Protocol(vec![
+                NfConntrackProtoNatAttribute::Unspecified,
+                NfConntrackProtoNatAttribute::PortMin(1024),
+                NfConntrackProtoNatAttribute::PortMax(65535),
+                NfConntrackProtoNatAttribute::Other(other_nla.clone()),
+            ]),
+            NfConntrackNatAttribute::Ipv6Min(Ipv6Addr::LOCALHOST),
+            NfConntrackNatAttribute::Ipv6Max(Ipv6Addr::UNSPECIFIED),
+            NfConntrackNatAttribute::Other(other_nla.clone()),
+        ]),
         NfConntrackAttribute::Timeout(30),
         NfConntrackAttribute::Mark(0x1234),
+        NfConntrackAttribute::CountersOrig(vec![
+            NfConntrackCounterAttribute::Unspecified,
+            NfConntrackCounterAttribute::Packets(7),
+            NfConntrackCounterAttribute::Bytes(1234),
+            NfConntrackCounterAttribute::Packets32(8),
+            NfConntrackCounterAttribute::Bytes32(1500),
+            NfConntrackCounterAttribute::Other(other_nla.clone()),
+        ]),
+        NfConntrackAttribute::CountersReply(vec![
+            NfConntrackCounterAttribute::Packets(9),
+            NfConntrackCounterAttribute::Bytes(2000),
+        ]),
+        NfConntrackAttribute::Use(1),
+        NfConntrackAttribute::Id(0x1234_5678),
+        NfConntrackAttribute::NatDestination(vec![
+            NfConntrackNatAttribute::Ipv4Min(Ipv4Addr::LOCALHOST),
+        ]),
+        NfConntrackAttribute::TupleMaster(vec![
+            NfTuple::Zone(5),
+            NfTuple::Other(other_nla.clone()),
+        ]),
+        NfConntrackAttribute::SequenceAdjustOrig(vec![
+            NfConntrackSequenceAdjustAttribute::Unspecified,
+            NfConntrackSequenceAdjustAttribute::CorrectionPosition(10),
+            NfConntrackSequenceAdjustAttribute::OffsetBefore(-5),
+            NfConntrackSequenceAdjustAttribute::OffsetAfter(5),
+            NfConntrackSequenceAdjustAttribute::Other(other_nla.clone()),
+        ]),
+        NfConntrackAttribute::SequenceAdjustReply(vec![
+            NfConntrackSequenceAdjustAttribute::CorrectionPosition(20),
+        ]),
+        NfConntrackAttribute::Secmark(42),
+        NfConntrackAttribute::Zone(5),
+        NfConntrackAttribute::SecCtx(vec![
+            NfConntrackSecCtxAttribute::Unspecified,
+            NfConntrackSecCtxAttribute::Name(
+                "system_u:object_r:foo_t:s0".to_string(),
+            ),
+            NfConntrackSecCtxAttribute::Other(other_nla.clone()),
+        ]),
+        NfConntrackAttribute::Timestamp(vec![
+            NfConntrackTimestampAttribute::Unspecified,
+            NfConntrackTimestampAttribute::Start(1),
+            NfConntrackTimestampAttribute::Stop(2),
+            NfConntrackTimestampAttribute::Other(other_nla.clone()),
+        ]),
+        NfConntrackAttribute::MarkMask(0xffff_ffff),
+        NfConntrackAttribute::Labels(vec![1, 0, 0, 0]),
+        NfConntrackAttribute::LabelsMask(vec![0xff, 0xff, 0xff, 0xff]),
+        NfConntrackAttribute::SynProxy(vec![
+            NfConntrackSynProxyAttribute::Unspecified,
+            NfConntrackSynProxyAttribute::Isn(1),
+            NfConntrackSynProxyAttribute::Its(2),
+            NfConntrackSynProxyAttribute::Tsoff(3),
+            NfConntrackSynProxyAttribute::Other(other_nla.clone()),
+        ]),
+        NfConntrackAttribute::Filter(vec![
+            NfConntrackFilterAttribute::Unspecified,
+            NfConntrackFilterAttribute::OriginalFlags(
+                NfConntrackFilterFlags::IpSrc
+                    | NfConntrackFilterFlags::DestinationPort,
+            ),
+            NfConntrackFilterAttribute::ReplyFlags(
+                NfConntrackFilterFlags::Protocol,
+            ),
+            NfConntrackFilterAttribute::Zone,
+            NfConntrackFilterAttribute::Other(other_nla.clone()),
+        ]),
+        NfConntrackAttribute::StatusMask(NfStatus::Assured),
+        NfConntrackAttribute::TimestampEvent(123),
         NfConntrackAttribute::Other(other_nla.clone()),
     ];
     let _ = NfConntrackMessage::New(conntrack_attrs.clone());

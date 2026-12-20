@@ -3,8 +3,8 @@
 use netlink_packet_core::EmitWriter;
 
 use netlink_packet_core::{
-    DecodeError, DefaultNla, Nla, NlaBuffer, NlasIterator, Parseable,
-    NLA_F_NESTED,
+    append_u16_be, parse_u16_be, DecodeError, DefaultNla, ErrorContext, Nla,
+    NlaBuffer, NlasIterator, Parseable, NLA_F_NESTED,
 };
 
 use crate::conntrack::attributes::{
@@ -14,6 +14,7 @@ use netlink_packet_core::EncodeError;
 
 const CTA_TUPLE_IP: u16 = 1;
 const CTA_TUPLE_PROTO: u16 = 2;
+const CTA_TUPLE_ZONE: u16 = 3;
 
 /// Connection tracking tuple attribute (`CTA_TUPLE_*`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -23,6 +24,8 @@ pub enum NfTuple {
     Ip(Vec<NfIpTuple>),
     /// Protocol tuple (`CTA_TUPLE_PROTO`).
     Proto(Vec<NfProtoTuple>),
+    /// Tuple zone (`CTA_TUPLE_ZONE`).
+    Zone(u16),
     /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
@@ -32,6 +35,7 @@ impl Nla for NfTuple {
         match self {
             NfTuple::Ip(_) => CTA_TUPLE_IP,
             NfTuple::Proto(_) => CTA_TUPLE_PROTO,
+            NfTuple::Zone(_) => CTA_TUPLE_ZONE,
             NfTuple::Other(attr) => attr.kind(),
         }
     }
@@ -47,6 +51,7 @@ impl Nla for NfTuple {
                     op.emit_nested(out)?;
                 }
             }
+            NfTuple::Zone(zone) => append_u16_be(out, *zone),
             NfTuple::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
@@ -77,6 +82,10 @@ impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfTuple {
                 }
                 NfTuple::Proto(proto_tuples)
             }
+            CTA_TUPLE_ZONE => NfTuple::Zone(
+                parse_u16_be(payload)
+                    .context("invalid CTA_TUPLE_ZONE value")?,
+            ),
             _ => NfTuple::Other(DefaultNla::parse(buf)?),
         };
         Ok(nla)

@@ -10,7 +10,12 @@ mod attributes;
 mod message;
 
 pub use self::attributes::{
-    NfConntrackAttribute, NfIpTuple, NfProtoInfo, NfProtoInfoTcp, NfProtoTuple,
-    NfProtocol, NfStatus, NfTcpFlags, NfTcpState, NfTuple,
+    NfConntrackAttribute, NfConntrackCounterAttribute,
+    NfConntrackFilterAttribute, NfConntrackFilterFlags,
+    NfConntrackHelpAttribute, NfConntrackNatAttribute,
+    NfConntrackProtoNatAttribute, NfConntrackSecCtxAttribute,
+    NfConntrackSequenceAdjustAttribute, NfConntrackSynProxyAttribute,
+    NfConntrackTimestampAttribute, NfIpTuple, NfProtoInfo, NfProtoInfoTcp,
+    NfProtoTuple, NfProtocol, NfStatus, NfTcpFlags, NfTcpState, NfTuple,
 };
 pub use self::message::{NfConntrackMessage, NfConntrackMessageType};
