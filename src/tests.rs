@@ -26,11 +26,11 @@ use crate::{
         NfBitwise, NfChainAttribute, NfCmp, NfConnLimitAttribute,
         NfCounterAttribute, NfCtAttribute, NfCtExpectAttribute,
         NfCtHelperAttribute, NfCtTimeoutAttribute, NfDataAttribute,
-        NfDeviceAttribute, NfDupAttribute, NfExpressionAttribute,
-        NfFibAttribute, NfFlowAttribute, NfFwdAttribute, NfGenAttribute,
-        NfHashAttribute, NfImmediate, NfInetHookNumber, NfLastAttribute,
-        NfLimitAttribute, NfListAttribute, NfLogAttribute, NfLookup,
-        NfMasqAttribute, NfMeta, NfNatAttribute, NfNumgenAttribute,
+        NfDeviceAttribute, NfDupAttribute, NfDynsetAttribute,
+        NfExpressionAttribute, NfFibAttribute, NfFlowAttribute, NfFwdAttribute,
+        NfGenAttribute, NfHashAttribute, NfImmediate, NfInetHookNumber,
+        NfLastAttribute, NfLimitAttribute, NfListAttribute, NfLogAttribute,
+        NfLookup, NfMasqAttribute, NfMeta, NfNatAttribute, NfNumgenAttribute,
         NfObjrefAttribute, NfOsfAttribute, NfPayload, NfQueueAttribute,
         NfQuotaAttribute, NfRedirectAttribute, NfRejectAttribute,
         NfRtAttribute, NfRuleAttribute, NfRuleCompatAttribute,
@@ -1371,6 +1371,7 @@ fn test_empty_wire_attributes_preserve_exact_length() {
     assert_wire_attribute_empty_policy::<NfTunnelErspanAttribute>();
     assert_wire_attribute_empty_policy::<NfTunnelGeneveAttribute>();
     assert_wire_attribute_empty_policy::<NfDupAttribute>();
+    assert_wire_attribute_empty_policy::<NfDynsetAttribute>();
     assert_wire_attribute_empty_policy::<NfFlowAttribute>();
     assert_wire_attribute_empty_policy::<NfFwdAttribute>();
     assert_wire_attribute_empty_policy::<NfLastAttribute>();

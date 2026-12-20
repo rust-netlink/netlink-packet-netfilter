@@ -9,6 +9,7 @@ mod bitwise;
 mod cmp;
 mod ct;
 mod dup;
+mod dynset;
 mod fib;
 mod flow;
 mod fwd;
@@ -48,6 +49,7 @@ pub use self::{
     cmp::NfOperator,
     ct::{NfCtAttribute, NfCtDirection, NfCtKey},
     dup::NfDupAttribute,
+    dynset::{NfDynsetAttribute, NfDynsetFlags, NfDynsetOp},
     fib::{NfFibAttribute, NfFibFlags, NfFibResult},
     flow::NfFlowAttribute,
     fwd::NfFwdAttribute,
@@ -103,6 +105,8 @@ pub enum NfExpressions {
     Ct(NfNlaList<NfCtAttribute>),
     /// `dup` expression attributes.
     Dup(NfNlaList<NfDupAttribute>),
+    /// `dynset` expression attributes.
+    Dynset(NfNlaList<NfDynsetAttribute>),
     /// `fib` expression attributes.
     Fib(NfNlaList<NfFibAttribute>),
     /// `flow` expression attributes.
@@ -227,6 +231,7 @@ impl From<NfExpressions> for NfExpression {
             NfExpressions::Cmp(_) => Some("cmp"),
             NfExpressions::Ct(_) => Some("ct"),
             NfExpressions::Dup(_) => Some("dup"),
+            NfExpressions::Dynset(_) => Some("dynset"),
             NfExpressions::Fib(_) => Some("fib"),
             NfExpressions::Flow(_) => Some("flow"),
             NfExpressions::Fwd(_) => Some("fwd"),
@@ -318,6 +323,7 @@ impl Emitable for NfExpressions {
             Self::Cmp(attrs) => attrs.emit_nested(out)?,
             Self::Ct(attrs) => attrs.emit_nested(out)?,
             Self::Dup(attrs) => attrs.emit_nested(out)?,
+            Self::Dynset(attrs) => attrs.emit_nested(out)?,
             Self::Fib(attrs) => attrs.emit_nested(out)?,
             Self::Flow(attrs) => attrs.emit_nested(out)?,
             Self::Fwd(attrs) => attrs.emit_nested(out)?,
@@ -368,6 +374,7 @@ impl<T: AsRef<[u8]> + ?Sized + Debug> ParseableParametrized<T, Option<String>>
                 "cmp" => Self::Cmp(NfNlaList::parse(buf.as_ref())?),
                 "ct" => Self::Ct(NfNlaList::parse(buf.as_ref())?),
                 "dup" => Self::Dup(NfNlaList::parse(buf.as_ref())?),
+                "dynset" => Self::Dynset(NfNlaList::parse(buf.as_ref())?),
                 "fib" => Self::Fib(NfNlaList::parse(buf.as_ref())?),
                 "flow" => Self::Flow(NfNlaList::parse(buf.as_ref())?),
                 "fwd" => Self::Fwd(NfNlaList::parse(buf.as_ref())?),
@@ -643,6 +650,18 @@ mod tests {
                         NfRegister::Reg1,
                     ),
                     NfTunnelExpressionAttribute::Mode(NfTunnelMode::Rx),
+                ]
+                .into(),
+            ),
+            NfExpressions::Dynset(
+                vec![
+                    NfDynsetAttribute::SetName("set".to_string()),
+                    NfDynsetAttribute::SetId(1),
+                    NfDynsetAttribute::Op(NfDynsetOp::Update),
+                    NfDynsetAttribute::KeySourceRegister(NfRegister::Reg1),
+                    NfDynsetAttribute::DataSourceRegister(NfRegister::Reg2),
+                    NfDynsetAttribute::Timeout(1000),
+                    NfDynsetAttribute::Flags(NfDynsetFlags::Expression),
                 ]
                 .into(),
             ),

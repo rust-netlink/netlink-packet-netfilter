@@ -12,7 +12,6 @@ The crate provides typed modules for the implemented netfilter subsystems:
 - `nflog`: NFLOG configuration and logged packet messages.
 - `nftables`: tables, chains, rules, sets, set elements, generations, the
   common expression families used by `nft`, and typed stateful object data.
-  The `dynset` expression remains represented as a raw payload.
 - `control`: nfnetlink control and batch framing messages.
 
 `NfSubsystem` recognizes all current kernel subsystem IDs. Unimplemented and

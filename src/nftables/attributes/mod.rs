@@ -13,7 +13,8 @@ pub use self::{
     data::NfDataAttribute,
     expression::{
         NfBitwise, NfBitwiseOp, NfChecksumFlags, NfChecksumType, NfCmp,
-        NfCtAttribute, NfCtDirection, NfCtKey, NfDupAttribute, NfExpression,
+        NfCtAttribute, NfCtDirection, NfCtKey, NfDupAttribute,
+        NfDynsetAttribute, NfDynsetFlags, NfDynsetOp, NfExpression,
         NfExpressionAttribute, NfExpressions, NfFibAttribute, NfFibFlags,
         NfFibResult, NfFlowAttribute, NfFwdAttribute, NfHashAttribute,
         NfHashType, NfImmediate, NfLastAttribute, NfLogAttribute, NfLogFlags,
