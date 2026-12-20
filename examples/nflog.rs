@@ -62,7 +62,8 @@ fn main() {
 
     // After that we issue a Bind command, to start receiving packets. We can
     // also set various parameters at the same time
-    let timeout: NfTimeout = Duration::from_millis(100).into();
+    let timeout: NfTimeout =
+        NfTimeout::try_from(Duration::from_millis(100)).unwrap();
     let packet = config_request(
         NfProtoFamily::Ipv4,
         1,

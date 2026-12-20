@@ -28,11 +28,22 @@ impl NfTimeout {
     }
 }
 
-impl From<Duration> for NfTimeout {
-    fn from(duration: Duration) -> Self {
+/// Convert a duration to hundredths of a second.
+///
+/// Sub-hundredth remainders are truncated. Values that cannot be represented
+/// by the 32-bit wire field return an `EncodeError`.
+impl TryFrom<Duration> for NfTimeout {
+    type Error = EncodeError;
+
+    fn try_from(duration: Duration) -> Result<Self, Self::Error> {
         let hundredth =
-            (duration.as_millis() / 10).try_into().unwrap_or(u32::MAX);
-        Self { hundredth }
+            u32::try_from(duration.as_millis() / 10).map_err(|_| {
+                EncodeError::too_large(format!(
+                    "timeout exceeds the maximum of {} hundredths",
+                    u32::MAX
+                ))
+            })?;
+        Ok(Self { hundredth })
     }
 }
 
@@ -56,6 +67,20 @@ mod tests {
         let timeout = NfTimeout::new(250);
 
         assert_eq!(timeout.hundredths(), 250);
-        assert_eq!(timeout, Duration::from_millis(2500).into());
+        assert_eq!(
+            timeout,
+            NfTimeout::try_from(Duration::from_millis(2500)).unwrap()
+        );
+    }
+
+    #[test]
+    fn duration_conversion_rejects_overflow() {
+        let too_large_ms = (u64::from(u32::MAX) + 1) * 10;
+        let error = NfTimeout::try_from(Duration::from_millis(too_large_ms))
+            .unwrap_err();
+        assert_eq!(
+            error.kind(),
+            netlink_packet_core::EncodeErrorKind::TooLarge
+        );
     }
 }

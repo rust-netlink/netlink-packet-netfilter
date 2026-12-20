@@ -522,7 +522,10 @@ fn public_values_are_constructible() {
 
     let timeout = NfTimeout::new(250);
     assert_eq!(timeout.hundredths(), 250);
-    assert_eq!(NfTimeout::from(Duration::from_millis(2500)), timeout);
+    assert_eq!(
+        NfTimeout::try_from(Duration::from_millis(2500)).unwrap(),
+        timeout
+    );
 
     assert_eq!(u16::from(NfArpHwType::Netrom), 0);
     assert_eq!(NfArpHwType::default(), NfArpHwType::Netrom);
