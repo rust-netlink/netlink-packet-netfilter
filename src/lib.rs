@@ -123,7 +123,9 @@
 //!
 //! Constructing an [`NfNlaList`] from a `Vec` derives the canonical type word
 //! from each value. Newly constructed nftables nested attributes follow the
-//! kernel dump convention and are created without `NLA_F_NESTED`. Use
+//! kernel dump convention and are created without `NLA_F_NESTED`. Geneve
+//! tunnel options are the exception because the kernel parses them with
+//! `nla_parse_nested()`, which requires the flag. Use
 //! [`NfNla`] when wrapping one attribute and the raw type word must be
 //! controlled explicitly. Nested nftables expression and set element data
 //! attributes store their inner `NfDataAttribute` in `NfNla` for the same

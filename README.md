@@ -62,7 +62,9 @@ unmodified captured message is byte-exact, including the presence or absence
 of flags such as `NLA_F_NESTED`.
 
 Newly constructed nftables nested attributes follow the kernel dump
-convention and are emitted without `NLA_F_NESTED`. `NfNlaList` provides
+convention and are emitted without `NLA_F_NESTED`. Geneve tunnel options are
+the exception: the kernel parses them with `nla_parse_nested()`, which
+requires the flag, even though the kernel dump omits it. `NfNlaList` provides
 strict and legacy parsing modes: strict mode requires the raw
 `NLA_F_NESTED` flag to match the canonical constructor form, while legacy
 mode accepts both the kernel dump and userspace request conventions. The

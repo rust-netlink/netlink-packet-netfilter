@@ -9,7 +9,7 @@ use netlink_packet_core::{
     append_bytes, append_u16_be, append_u32_be, append_u64_be, append_u8,
     parse_string, parse_u16_be, parse_u32_be, parse_u64_be, parse_u8,
     DecodeError, DecodeErrorKind, DefaultNla, Emitable, EncodeError,
-    ErrorContext as _, Nla, NlaBuffer, Parseable,
+    ErrorContext as _, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 
 use crate::nftables::attributes::NfCounterAttribute;
@@ -1105,7 +1105,10 @@ impl Nla for NfTunnelOptionAttribute {
             Self::Unspecified => NFTA_TUNNEL_KEY_OPTS_UNSPEC,
             Self::Vxlan(_) => NFTA_TUNNEL_KEY_OPTS_VXLAN,
             Self::Erspan(_) => NFTA_TUNNEL_KEY_OPTS_ERSPAN,
-            Self::Geneve(_) => NFTA_TUNNEL_KEY_OPTS_GENEVE,
+            // nft_tunnel_obj_geneve_init() uses nla_parse_nested(), which
+            // requires NLA_F_NESTED on userspace input even though the
+            // kernel dump emits this attribute with nla_nest_start_noflag().
+            Self::Geneve(_) => NFTA_TUNNEL_KEY_OPTS_GENEVE | NLA_F_NESTED,
             Self::Other(attr) => attr.kind(),
         }
     }
@@ -1387,6 +1390,17 @@ mod tests {
         NfTunnelErspanAttribute, NfTunnelFlags, NfTunnelGeneveAttribute,
         NfTunnelIpAttribute, NfTunnelOptionAttribute, NfTunnelVxlanAttribute,
     };
+
+    #[test]
+    fn geneve_tunnel_option_sets_nested_flag() {
+        use netlink_packet_core::Nla as _;
+
+        let attribute = NfTunnelOptionAttribute::Geneve(vec![].into());
+        assert_eq!(attribute.kind(), 0x8003);
+        let mut raw = Vec::new();
+        attribute.emit(&mut raw).unwrap();
+        assert_eq!(&raw[2..4], &[0x03, 0x80]);
+    }
 
     fn emitted<T: netlink_packet_core::Nla>(
         attributes: &NfNlaList<T>,
