@@ -38,6 +38,14 @@
 
 ### New features
 
+- Add typed netfilter queue messages and attributes for
+  `NFQNL_MSG_PACKET`, `NFQNL_MSG_VERDICT`, `NFQNL_MSG_VERDICT_BATCH`, and
+  `NFQNL_MSG_CONFIG`, including packet and verdict headers, marks,
+  timestamps, hardware addresses, payloads, conntrack information, VLAN
+  metadata, capture lengths, socket metadata, security contexts, and queue
+  copy/flag configuration.
+- Expose `NfConntrackInfo` from the `conntrack` module while keeping the
+  `nflog` re-export, since NFQUEUE packet attributes also use it.
 - Add typed netfilter accounting messages and attributes for
   `NFNL_MSG_ACCT_NEW`, `GET`, `GET_CTRZERO`, `DEL`, and `OVERQUOTA`,
   including quotas, counters, flags, and dump filters.
@@ -54,11 +62,11 @@
 - Add typed nftables compatibility requests for `NFNL_SUBSYS_NFT_COMPAT`,
   including xtables match/target names, revisions, and types.
 - Add `acct`, `control`, `conntrack`, `conntrack-expectation`,
-  `conntrack-helper`, `conntrack-timeout`, `hook`, `nflog`, `nft-compat`, and
-  `nftables` Cargo features for subsystem-level opt-in compilation, with all
-  modules enabled by default through `all`. The `conntrack-expectation` and
-  `nflog` features enable `conntrack`; `nflog` also enables `nftables` for
-  shared packet attribute types.
+  `conntrack-helper`, `conntrack-timeout`, `hook`, `nflog`, `nft-compat`,
+  `nftables`, and `queue` Cargo features for subsystem-level opt-in
+  compilation, with all modules enabled by default through `all`. The
+  `conntrack-expectation` and `nflog` features enable `conntrack`; `nflog`
+  also enables `nftables` for shared packet attribute types.
 - Add typed nftables flow table messages and attributes for
   `NFT_MSG_NEWFLOWTABLE`, `NFT_MSG_GETFLOWTABLE`,
   `NFT_MSG_DELFLOWTABLE`, and `NFT_MSG_DESTROYFLOWTABLE`, including hook

@@ -22,12 +22,16 @@
 //! - `conntrack_timeout`: connection tracking timeout policies
 //!   (`NFNL_SUBSYS_CTNETLINK_TIMEOUT`).
 //! - `hook`: netfilter hook inspection (`NFNL_SUBSYS_HOOK`).
+//! - `ipset`: ipset subsystem (`NFNL_SUBSYS_IPSET`) set, element, and command
+//!   messages.
 //! - `nflog`: NFLOG packet logging subsystem (`NFNL_SUBSYS_ULOG`) configuration
 //!   and logged packet messages.
 //! - `nftables`: nftables subsystem (`NFNL_SUBSYS_NFTABLES`) tables, chains,
 //!   rules, sets, set elements, generations, and expressions.
 //! - `nft_compat`: nftables compatibility subsystem (`NFNL_SUBSYS_NFT_COMPAT`)
 //!   queries for xtables matches and targets.
+//! - `queue`: netfilter queue subsystem (`NFNL_SUBSYS_QUEUE`) packet, verdict,
+//!   and configuration messages.
 //! - `control`: nfnetlink control messages (`NFNL_SUBSYS_NONE`), including
 //!   batch begin and batch end.
 //!
@@ -46,13 +50,16 @@
 //! - `nflog`: NFLOG configuration and packet messages.
 //! - `nftables`: nftables messages.
 //! - `nft-compat`: nftables compatibility requests.
+//! - `queue`: netfilter queue packet, verdict, and configuration messages.
 //!
 //! Disabling a subsystem removes its module, [`NfMessageInner`] variants, and
 //! parsing code. Messages from that subsystem are preserved as opaque
 //! [`NfMessageInner::Other`] payloads. The `conntrack-expectation` feature
-//! enables `conntrack` for tuple types, and `nflog` enables `conntrack` and
+//! enables `conntrack` for tuple types. `nflog` enables `conntrack` and
 //! `nftables` because NFLOG packet attributes reuse conntrack attributes and
-//! nftables hook-number types.
+//! nftables hook-number types. `queue` enables `conntrack` and
+//! `conntrack-expectation` because queued packets embed conntrack and
+//! expectation attributes.
 //!
 //! # Netfilter header
 //!
@@ -82,9 +89,9 @@
 //! - `NftCompat` (11), and `Hook` (12)
 //!
 //! `Acct`, `Control`, `Conntrack`, `ConntrackExpectation`,
-//! `ConntrackHelper`, `ConntrackTimeout`, `Hook`, `NftCompat`, `Ulog`, and
-//! `Nftables` have typed message modules. The other three subsystem IDs are
-//! named for dispatch, while their payloads remain opaque.
+//! `ConntrackHelper`, `ConntrackTimeout`, `Hook`, `NftCompat`,
+//! `Queue`, `Ulog`, and `Nftables` have typed message modules. `Osf` and
+//! `IpSet` are named for dispatch, while their payloads remain opaque.
 //! [`NfSubsystem::Other`] preserves IDs unknown to this crate.
 //!
 //! # Unknown messages and attributes
@@ -92,10 +99,10 @@
 //! Unknown netfilter messages are preserved without interpreting their
 //! payload:
 //!
-//! - A message from an unknown subsystem, or from one of the nine subsystems
-//!   without a typed module, is stored as [`NfMessageInner::Other`] with the
-//!   core [`DefaultMessage`] type. Its message type is the combined 16-bit
-//!   value and its payload is the raw bytes after the 4-byte netfilter header.
+//! - A message from an unknown subsystem is stored as [`NfMessageInner::Other`]
+//!   with the core [`DefaultMessage`] type. Its message type is the combined
+//!   16-bit value and its payload is the raw bytes after the 4-byte netfilter
+//!   header.
 //! - A message with an unknown type inside a typed subsystem is stored in that
 //!   subsystem's `Other` variant as [`NfDefaultMessage`], which holds the 8-bit
 //!   message type and the raw payload.
@@ -204,6 +211,8 @@ pub mod nflog;
 pub mod nft_compat;
 #[cfg(feature = "nftables")]
 pub mod nftables;
+#[cfg(feature = "queue")]
+pub mod queue;
 pub use self::default::NfDefaultMessage;
 pub use self::message::{
     NfHeader, NfMessage, NfMessageInner, NfProtoFamily, NfSubsystem,

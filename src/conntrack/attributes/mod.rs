@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 mod attribute;
+mod conntrack_info;
 mod counters;
 mod dccp_role;
 mod dccp_state;
@@ -26,6 +27,7 @@ mod timestamp;
 mod tuple;
 
 pub use attribute::NfConntrackAttribute;
+pub use conntrack_info::NfConntrackInfo;
 pub use counters::NfConntrackCounterAttribute;
 pub use dccp_role::NfDccpRole;
 pub use dccp_state::NfDccpState;

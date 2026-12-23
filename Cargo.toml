@@ -24,7 +24,7 @@ default = ["all"]
 
 # Enable every typed netfilter subsystem. This is the default and matches the
 # behavior of releases from before the subsystem modules became optional.
-all = ["acct", "control", "conntrack", "conntrack-expectation", "conntrack-helper", "conntrack-timeout", "hook", "nflog", "nft-compat", "nftables"]
+all = ["acct", "control", "conntrack", "conntrack-expectation", "conntrack-helper", "conntrack-timeout", "hook", "nflog", "nft-compat", "nftables", "queue"]
 
 # Netfilter accounting messages (`NFNL_SUBSYS_ACCT`).
 acct = []
@@ -49,6 +49,10 @@ hook = []
 nflog = ["conntrack", "nftables"]
 # nftables messages (`NFNL_SUBSYS_NFTABLES`).
 nftables = []
+# Netfilter queue messages (`NFNL_SUBSYS_QUEUE`).
+# Enables `conntrack` and `conntrack-expectation` because queued packets
+# embed conntrack and expectation attributes.
+queue = ["conntrack", "conntrack-expectation"]
 
 [dev-dependencies]
 netlink-sys = { version = "1.0.0-rc2" }

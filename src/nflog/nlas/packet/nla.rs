@@ -12,9 +12,10 @@ use netlink_packet_core::{
 };
 
 use crate::conntrack::NfConntrackAttribute;
+use crate::conntrack::NfConntrackInfo;
 use crate::nflog::nlas::packet::{
-    conntrack_info::NfConntrackInfo, hw_addr::NfHwAddr, hw_type::NfArpHwType,
-    packet_hdr::NfPacketHdr, timestamp::NfTimestamp, vlan::NfVlanAttribute,
+    hw_addr::NfHwAddr, hw_type::NfArpHwType, packet_hdr::NfPacketHdr,
+    timestamp::NfTimestamp, vlan::NfVlanAttribute,
 };
 use crate::{NfNlaList, NfProtoFamily};
 use netlink_packet_core::{append_bytes, EncodeError};

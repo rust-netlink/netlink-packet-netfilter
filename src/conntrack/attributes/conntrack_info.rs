@@ -10,8 +10,10 @@ const IP_CT_RELATED_REPLY: u32 = 4;
 const IP_CT_NEW_REPLY: u32 = 5;
 const IP_CT_UNTRACKED: u32 = 7;
 
-/// Connection tracking information for a logged packet
-/// (`enum ip_conntrack_info`).
+/// Connection tracking information for a packet (`enum ip_conntrack_info`).
+///
+/// NFLOG and NFQUEUE messages carry this value in their `NF*_CT_INFO`
+/// attributes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NfConntrackInfo {

@@ -12,7 +12,7 @@ mod message;
 pub use self::attributes::{
     NfConntrackAttribute, NfConntrackCounterAttribute,
     NfConntrackFilterAttribute, NfConntrackFilterFlags,
-    NfConntrackHelpAttribute, NfConntrackNatAttribute,
+    NfConntrackHelpAttribute, NfConntrackInfo, NfConntrackNatAttribute,
     NfConntrackProtoNatAttribute, NfConntrackSecCtxAttribute,
     NfConntrackSequenceAdjustAttribute, NfConntrackStatsCpuAttribute,
     NfConntrackStatsGlobalAttribute, NfConntrackSynProxyAttribute,

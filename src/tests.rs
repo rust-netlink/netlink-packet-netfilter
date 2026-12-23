@@ -59,6 +59,14 @@ use crate::{
         NfTunnelVxlanAttribute, NfVerdictAttribute, NfXfrmAttribute,
         NfXtMatchAttribute, NfXtTargetAttribute, NftablesMessage,
     },
+    queue::{
+        NfQueueAttribute as NfQueuePacketAttribute, NfQueueConfigAttribute,
+        NfQueueConfigCommand, NfQueueConfigCommandType, NfQueueConfigFlags,
+        NfQueueConfigParams, NfQueueCopyMode, NfQueueMessage,
+        NfQueuePacketHeader, NfQueuePacketHwAddr, NfQueuePacketTimestamp,
+        NfQueueSkbInfoFlags, NfQueueVerdict, NfQueueVerdictHeader,
+        NfQueueVlanAttribute,
+    },
     DefaultMessage, NfDefaultMessage, NfHeader, NfMessage, NfMessageInner,
 };
 
@@ -1200,6 +1208,12 @@ fn test_unknown_subsystem_messages_preserve_raw_payload() {
             )),
         ),
         (
+            0x03fe,
+            NfMessageInner::Queue(NfQueueMessage::Other(
+                NfDefaultMessage::new(0xfe, payload.clone()),
+            )),
+        ),
+        (
             0x00fe,
             NfMessageInner::Control(NfControlMessage::Other(
                 NfDefaultMessage::new(0xfe, payload.clone()),
@@ -1215,17 +1229,169 @@ fn test_unknown_subsystem_messages_preserve_raw_payload() {
     }
 }
 
+// nlmon capture on `dev` of an NFQUEUE bind and packet-copy request sent over
+// a real netlink socket. The netlink header is removed.
+#[test]
+fn test_queue_nlmon_config_round_trip() {
+    let raw = [
+        0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00,
+        0x09, 0x00, 0x02, 0x00, 0x00, 0x00, 0xff, 0xff, 0x02, 0x00, 0x00, 0x00,
+    ];
+    let expected = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Unspec, 0, 0),
+        NfQueueMessage::Config(
+            vec![
+                NfQueueConfigAttribute::Command(NfQueueConfigCommand::new(
+                    NfQueueConfigCommandType::Bind,
+                    0,
+                )),
+                NfQueueConfigAttribute::Params(NfQueueConfigParams::new(
+                    0xffff,
+                    NfQueueCopyMode::Packet,
+                )),
+            ]
+            .into(),
+        ),
+    );
+    assert_netfilter_round_trip(&raw, 0x0302, &expected);
+}
+
+// nlmon capture on `dev` of the verdict for the packet below. The netlink
+// header is removed.
+#[test]
+fn test_queue_nlmon_verdict_round_trip() {
+    let raw = [
+        0x02, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x01,
+        0x00, 0x00, 0x00, 0x01,
+    ];
+    let expected = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
+        NfQueueMessage::Verdict(
+            vec![NfQueuePacketAttribute::VerdictHeader(
+                NfQueueVerdictHeader::new(NfQueueVerdict::Accept, 1),
+            )]
+            .into(),
+        ),
+    );
+    assert_netfilter_round_trip(&raw, 0x0301, &expected);
+}
+
+// nlmon capture on `dev` of the queue packet delivered for a four-byte UDP
+// datagram to 127.0.0.1:9999 through `queue num 0` after the configuration
+// above. The nft rule set mark 0x1234, so NFQA_MARK is present.
+#[test]
+fn test_queue_nlmon_packet_round_trip() {
+    let raw = [
+        0x54, 0x00, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x0b, 0x00, 0x01, 0x00,
+        0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x03, 0x00, 0x08, 0x00, 0x06, 0x00,
+        0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x03, 0x00, 0x00, 0x00, 0x12, 0x34,
+        0x24, 0x00, 0x0a, 0x00, 0x45, 0x00, 0x00, 0x20, 0x6c, 0x66, 0x40, 0x00,
+        0x40, 0x11, 0xd0, 0x64, 0x7f, 0x00, 0x00, 0x01, 0x7f, 0x00, 0x00, 0x01,
+        0xd9, 0x20, 0x27, 0x0f, 0x00, 0x0c, 0x3c, 0xdd, 0x61, 0x62, 0x63, 0x64,
+    ];
+    let expected = NetlinkMessage::from(NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
+        NfQueueMessage::Packet(
+            vec![
+                NfQueuePacketAttribute::PacketHeader(NfQueuePacketHeader::new(
+                    1,
+                    netlink_packet_core::EthernetProtocol::Ip,
+                    3,
+                )),
+                NfQueuePacketAttribute::IfIndexOutDev(1),
+                NfQueuePacketAttribute::Mark(0x1234),
+                NfQueuePacketAttribute::Payload(vec![
+                    0x45, 0x00, 0x00, 0x20, 0x6c, 0x66, 0x40, 0x00, 0x40, 0x11,
+                    0xd0, 0x64, 0x7f, 0x00, 0x00, 0x01, 0x7f, 0x00, 0x00, 0x01,
+                    0xd9, 0x20, 0x27, 0x0f, 0x00, 0x0c, 0x3c, 0xdd, 0x61, 0x62,
+                    0x63, 0x64,
+                ]),
+            ]
+            .into(),
+        ),
+    ));
+    assert_netlink_round_trip(&raw, expected);
+}
+
+#[test]
+fn test_queue_packet_attributes_round_trip() {
+    let expected = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv4, 0, 7),
+        NfQueueMessage::Packet(
+            vec![
+                NfQueuePacketAttribute::PacketHeader(NfQueuePacketHeader::new(
+                    0x2a,
+                    netlink_packet_core::EthernetProtocol::Ip,
+                    3,
+                )),
+                NfQueuePacketAttribute::Mark(0x10),
+                NfQueuePacketAttribute::Timestamp(NfQueuePacketTimestamp::new(
+                    1_700_000_000,
+                    42,
+                )),
+                NfQueuePacketAttribute::HwAddr(
+                    NfQueuePacketHwAddr::new([2, 0, 0, 0, 0, 1]).unwrap(),
+                ),
+                NfQueuePacketAttribute::Payload(vec![0x45, 0x00]),
+                NfQueuePacketAttribute::SkbInfo(
+                    NfQueueSkbInfoFlags::ChecksumNotReady,
+                ),
+                NfQueuePacketAttribute::Vlan(
+                    vec![
+                        NfQueueVlanAttribute::Protocol(
+                            netlink_packet_core::EthernetProtocol::E8021Q,
+                        ),
+                        NfQueueVlanAttribute::Tci(42),
+                    ]
+                    .into(),
+                ),
+            ]
+            .into(),
+        ),
+    );
+
+    let mut raw = Vec::new();
+    expected.emit(&mut raw).unwrap();
+    let message_type = expected.message_type();
+    assert_netfilter_round_trip(&raw, message_type, &expected);
+}
+
+#[test]
+fn test_queue_config_round_trip() {
+    let expected = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Unspec, 0, 7),
+        NfQueueMessage::Config(
+            vec![
+                NfQueueConfigAttribute::Command(NfQueueConfigCommand::new(
+                    NfQueueConfigCommandType::Bind,
+                    libc::AF_INET as u16,
+                )),
+                NfQueueConfigAttribute::Params(NfQueueConfigParams::new(
+                    0xffff,
+                    NfQueueCopyMode::Packet,
+                )),
+                NfQueueConfigAttribute::QueueMaxLen(1024),
+                NfQueueConfigAttribute::Mask(NfQueueConfigFlags::all()),
+                NfQueueConfigAttribute::Flags(NfQueueConfigFlags::FailOpen),
+            ]
+            .into(),
+        ),
+    );
+
+    let mut raw = Vec::new();
+    expected.emit(&mut raw).unwrap();
+    let message_type = expected.message_type();
+    assert_netfilter_round_trip(&raw, message_type, &expected);
+}
+
 #[test]
 fn test_unimplemented_subsystem_messages_preserve_raw_payload() {
     let payload = vec![0xff, 0x00, 0x01, 0x02, 0x03];
     let mut raw = vec![0x02, 0x00, 0x00, 0x00];
     raw.extend_from_slice(&payload);
 
-    let subsystems = [
-        (NfSubsystem::Queue, 3),
-        (NfSubsystem::Osf, 5),
-        (NfSubsystem::IpSet, 6),
-    ];
+    let subsystems = [(NfSubsystem::Osf, 5), (NfSubsystem::IpSet, 6)];
     for (subsystem, id) in subsystems {
         let message_type = (id << 8) | 0xfe;
         let expected = NfMessage::new(

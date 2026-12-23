@@ -19,6 +19,7 @@ The crate provides typed modules for the implemented netfilter subsystems:
 - `nftables`: tables, chains, rules, sets, set elements, generations, the
   common expression families used by `nft`, and typed stateful object data.
 - `nft_compat`: xtables match/target compatibility queries.
+- `queue`: NFQUEUE packets, verdicts, batches, and configuration.
 - `control`: nfnetlink control and batch framing messages.
 
 `NfSubsystem` recognizes all current kernel subsystem IDs. Unimplemented and
@@ -28,12 +29,14 @@ unknown subsystems retain their full message type and raw payload.
 
 Each typed subsystem has a Cargo feature of the same name: `acct`, `control`,
 `conntrack`, `conntrack-expectation`, `conntrack-helper`,
-`conntrack-timeout`, `hook`, `nflog`, `nft-compat`, and `nftables`. The
-default `all` feature enables every module and preserves the pre-feature-gate
-API. Disabled subsystems remain available as opaque
+`conntrack-timeout`, `hook`, `nflog`, `nft-compat`, `nftables`, and
+`queue`. The default `all` feature enables every module and
+preserves the pre-feature-gate API. Disabled subsystems remain available as opaque
 `NfMessageInner::Other` payloads. `conntrack-expectation` enables `conntrack`
 for tuple types. `nflog` enables `conntrack` and `nftables` because its packet
-attributes reuse conntrack attribute and nftables hook-number types.
+attributes reuse conntrack attribute and nftables hook-number types. `queue`
+enables `conntrack` and `conntrack-expectation` for the conntrack attributes
+embedded in queued packets.
 
 ## Protocol encoding
 

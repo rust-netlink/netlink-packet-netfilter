@@ -21,14 +21,15 @@ use netlink_packet_netfilter::{
     conntrack::{
         NfConntrackAttribute, NfConntrackCounterAttribute,
         NfConntrackFilterAttribute, NfConntrackFilterFlags,
-        NfConntrackHelpAttribute, NfConntrackMessage, NfConntrackMessageType,
-        NfConntrackNatAttribute, NfConntrackProtoNatAttribute,
-        NfConntrackSecCtxAttribute, NfConntrackSequenceAdjustAttribute,
-        NfConntrackStatsCpuAttribute, NfConntrackStatsGlobalAttribute,
-        NfConntrackSynProxyAttribute, NfConntrackTimestampAttribute,
-        NfDccpRole, NfDccpState, NfIpTuple, NfProtoInfo, NfProtoInfoDccp,
-        NfProtoInfoSctp, NfProtoInfoTcp, NfProtoTuple, NfProtocol, NfSctpState,
-        NfStatus, NfTcpFlag, NfTcpFlags, NfTcpState, NfTuple,
+        NfConntrackHelpAttribute, NfConntrackInfo, NfConntrackMessage,
+        NfConntrackMessageType, NfConntrackNatAttribute,
+        NfConntrackProtoNatAttribute, NfConntrackSecCtxAttribute,
+        NfConntrackSequenceAdjustAttribute, NfConntrackStatsCpuAttribute,
+        NfConntrackStatsGlobalAttribute, NfConntrackSynProxyAttribute,
+        NfConntrackTimestampAttribute, NfDccpRole, NfDccpState, NfIpTuple,
+        NfProtoInfo, NfProtoInfoDccp, NfProtoInfoSctp, NfProtoInfoTcp,
+        NfProtoTuple, NfProtocol, NfSctpState, NfStatus, NfTcpFlag, NfTcpFlags,
+        NfTcpState, NfTuple,
     },
     conntrack_expectation::{
         NfConntrackExpectationAttribute, NfConntrackExpectationFlags,
@@ -53,9 +54,9 @@ use netlink_packet_netfilter::{
     },
     nflog::{
         config_request, NfArpHwType, NfConfigCmd, NfConfigFlags, NfConfigMode,
-        NfConfigNla, NfConntrackInfo, NfCopyMode, NfHwAddr, NfPacketHdr,
-        NfPacketHook, NfPacketNla, NfTimeout, NfTimestamp, NfUlogMessage,
-        NfUlogMessageType, NfVlanAttribute,
+        NfConfigNla, NfCopyMode, NfHwAddr, NfPacketHdr, NfPacketHook,
+        NfPacketNla, NfTimeout, NfTimestamp, NfUlogMessage, NfUlogMessageType,
+        NfVlanAttribute,
     },
     nft_compat::{
         NfNftCompatAttribute, NfNftCompatMessage, NfNftCompatMessageType,
@@ -96,6 +97,14 @@ use netlink_packet_netfilter::{
         NfVerdictAttribute, NfXfrmAttribute, NfXfrmDirection, NfXfrmKey,
         NfXtMatchAttribute, NfXtTargetAttribute, NftablesMessage,
         NftablesMessageType,
+    },
+    queue::{
+        NfQueueAttribute as NfQueuePacketAttribute, NfQueueConfigAttribute,
+        NfQueueConfigCommand, NfQueueConfigCommandType, NfQueueConfigFlags,
+        NfQueueConfigParams, NfQueueCopyMode, NfQueueMessage,
+        NfQueueMessageType, NfQueuePacketHeader, NfQueuePacketHwAddr,
+        NfQueuePacketTimestamp, NfQueueSkbInfoFlags, NfQueueVerdict,
+        NfQueueVerdictHeader, NfQueueVlanAttribute,
     },
     DefaultMessage, EthernetProtocol, NfDefaultMessage, NfHeader, NfMessage,
     NfMessageInner, NfNlaList, NfProtoFamily, NfSubsystem,
@@ -200,6 +209,110 @@ fn public_values_are_constructible() {
     let core_opaque: DefaultMessage = DefaultMessage::new(0x42fe, vec![0xcc]);
     assert_eq!(core_opaque.message_type(), 0x42fe);
     assert_eq!(core_opaque.payload(), &[0xcc]);
+
+    // Netfilter queue values.
+    let other_nla = DefaultNla::new(0x1234, vec![0xaa]);
+    assert_u8_roundtrip(NfQueueMessageType::Packet, 0);
+    assert_u8_roundtrip(NfQueueMessageType::Verdict, 1);
+    assert_u8_roundtrip(NfQueueMessageType::Config, 2);
+    assert_u8_roundtrip(NfQueueMessageType::VerdictBatch, 3);
+    assert_u8_roundtrip(NfQueueMessageType::Other(0xfe), 0xfe);
+    assert_u32_roundtrip(NfQueueVerdict::Drop, 0);
+    assert_u32_roundtrip(NfQueueVerdict::Accept, 1);
+    assert_u32_roundtrip(NfQueueVerdict::Stolen, 2);
+    assert_u32_roundtrip(NfQueueVerdict::Queue, 3);
+    assert_u32_roundtrip(NfQueueVerdict::Repeat, 4);
+    assert_u32_roundtrip(NfQueueVerdict::Stop, 5);
+    assert_u32_roundtrip(NfQueueVerdict::Other(0xfe), 0xfe);
+    assert_u8_roundtrip(NfQueueConfigCommandType::None, 0);
+    assert_u8_roundtrip(NfQueueConfigCommandType::Bind, 1);
+    assert_u8_roundtrip(NfQueueConfigCommandType::Unbind, 2);
+    assert_u8_roundtrip(NfQueueConfigCommandType::PfBind, 3);
+    assert_u8_roundtrip(NfQueueConfigCommandType::PfUnbind, 4);
+    assert_u8_roundtrip(NfQueueConfigCommandType::Other(0xfe), 0xfe);
+    assert_u8_roundtrip(NfQueueCopyMode::None, 0);
+    assert_u8_roundtrip(NfQueueCopyMode::Meta, 1);
+    assert_u8_roundtrip(NfQueueCopyMode::Packet, 2);
+    assert_u8_roundtrip(NfQueueCopyMode::Other(0xfe), 0xfe);
+    let _ = NfQueueConfigFlags::FailOpen
+        | NfQueueConfigFlags::Conntrack
+        | NfQueueConfigFlags::Gso
+        | NfQueueConfigFlags::UidGid
+        | NfQueueConfigFlags::SecCtx;
+    let _ = NfQueueSkbInfoFlags::ChecksumNotReady
+        | NfQueueSkbInfoFlags::Gso
+        | NfQueueSkbInfoFlags::ChecksumNotVerified;
+
+    let packet_header = NfQueuePacketHeader::new(1, EthernetProtocol::Ip, 3);
+    assert_eq!(packet_header.packet_id(), 1);
+    assert_eq!(packet_header.hw_protocol(), EthernetProtocol::Ip);
+    assert_eq!(packet_header.hook(), 3);
+    let verdict_header = NfQueueVerdictHeader::new(NfQueueVerdict::Accept, 1);
+    assert_eq!(verdict_header.verdict(), NfQueueVerdict::Accept);
+    assert_eq!(verdict_header.packet_id(), 1);
+    let timestamp = NfQueuePacketTimestamp::new(1, 2);
+    assert_eq!(timestamp.sec(), 1);
+    assert_eq!(timestamp.usec(), 2);
+    let hw_addr = NfQueuePacketHwAddr::new([2, 0, 0, 0, 0, 1]).unwrap();
+    assert_eq!(hw_addr.len(), 6);
+    assert_eq!(hw_addr.address(), &[2, 0, 0, 0, 0, 1]);
+    assert_eq!(hw_addr.pad(), 0);
+    let command = NfQueueConfigCommand::new(
+        NfQueueConfigCommandType::Bind,
+        libc::AF_INET as u16,
+    );
+    assert_eq!(command.command(), NfQueueConfigCommandType::Bind);
+    assert_eq!(command.pf(), libc::AF_INET as u16);
+    let params = NfQueueConfigParams::new(1024, NfQueueCopyMode::Packet);
+    assert_eq!(params.copy_range(), 1024);
+    assert_eq!(params.copy_mode(), NfQueueCopyMode::Packet);
+    let _ = vec![
+        NfQueueVlanAttribute::Unspecified,
+        NfQueueVlanAttribute::Protocol(EthernetProtocol::E8021Q),
+        NfQueueVlanAttribute::Tci(1),
+        NfQueueVlanAttribute::Other(other_nla.clone()),
+    ];
+    let _ = vec![
+        NfQueueConfigAttribute::Unspecified,
+        NfQueueConfigAttribute::Command(command),
+        NfQueueConfigAttribute::Params(params),
+        NfQueueConfigAttribute::QueueMaxLen(1024),
+        NfQueueConfigAttribute::Mask(NfQueueConfigFlags::all()),
+        NfQueueConfigAttribute::Flags(NfQueueConfigFlags::FailOpen),
+        NfQueueConfigAttribute::Other(other_nla.clone()),
+    ];
+    let _ = vec![
+        NfQueuePacketAttribute::Unspecified,
+        NfQueuePacketAttribute::PacketHeader(packet_header),
+        NfQueuePacketAttribute::VerdictHeader(verdict_header),
+        NfQueuePacketAttribute::Mark(1),
+        NfQueuePacketAttribute::Timestamp(timestamp),
+        NfQueuePacketAttribute::IfIndexInDev(1),
+        NfQueuePacketAttribute::IfIndexOutDev(2),
+        NfQueuePacketAttribute::IfIndexPhysInDev(3),
+        NfQueuePacketAttribute::IfIndexPhysOutDev(4),
+        NfQueuePacketAttribute::HwAddr(hw_addr),
+        NfQueuePacketAttribute::Payload(vec![0xaa]),
+        NfQueuePacketAttribute::Conntrack(vec![].into()),
+        NfQueuePacketAttribute::ConntrackInfo(NfConntrackInfo::New),
+        NfQueuePacketAttribute::CaptureLength(1500),
+        NfQueuePacketAttribute::SkbInfo(NfQueueSkbInfoFlags::Gso),
+        NfQueuePacketAttribute::Expectation(vec![].into()),
+        NfQueuePacketAttribute::Uid(1000),
+        NfQueuePacketAttribute::Gid(1000),
+        NfQueuePacketAttribute::SecCtx(
+            "system_u:object_r:unconfined_t:s0".to_string(),
+        ),
+        NfQueuePacketAttribute::Vlan(vec![].into()),
+        NfQueuePacketAttribute::L2Header(vec![0xaa]),
+        NfQueuePacketAttribute::Priority(1),
+        NfQueuePacketAttribute::CgroupClassId(1),
+        NfQueuePacketAttribute::Other(other_nla.clone()),
+    ];
+    let _ = NfQueueMessage::Packet(vec![].into());
+    let _ = NfQueueMessage::Verdict(vec![].into());
+    let _ = NfQueueMessage::Config(vec![].into());
+    let _ = NfQueueMessage::VerdictBatch(vec![].into());
 
     // Connection tracking values.
     assert_u8_roundtrip(NfConntrackMessageType::New, 0);
@@ -2273,6 +2386,40 @@ fn message_variants_encode_expected_type() {
         let nf = NfMessage::new(nf_header(), message);
         assert_eq!(nf.message_type(), raw);
         assert_eq!(nf.subsystem(), NfSubsystem::Acct);
+    }
+
+    let queue_msgs = [
+        (
+            NfQueueMessage::Packet(vec![].into()),
+            0x0300u16,
+            NfQueueMessageType::Packet,
+        ),
+        (
+            NfQueueMessage::Verdict(vec![].into()),
+            0x0301,
+            NfQueueMessageType::Verdict,
+        ),
+        (
+            NfQueueMessage::Config(vec![].into()),
+            0x0302,
+            NfQueueMessageType::Config,
+        ),
+        (
+            NfQueueMessage::VerdictBatch(vec![].into()),
+            0x0303,
+            NfQueueMessageType::VerdictBatch,
+        ),
+        (
+            NfQueueMessage::Other(NfDefaultMessage::new(0xfe, vec![])),
+            0x03fe,
+            NfQueueMessageType::Other(0xfe),
+        ),
+    ];
+    for (message, raw, expected_type) in queue_msgs {
+        assert_eq!(message.message_type(), expected_type);
+        let nf = NfMessage::new(nf_header(), message);
+        assert_eq!(nf.message_type(), raw);
+        assert_eq!(nf.subsystem(), NfSubsystem::Queue);
     }
 
     let conntrack_expectation_msgs = [
