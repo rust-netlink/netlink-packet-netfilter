@@ -1400,6 +1400,22 @@ mod tests {
         let mut raw = Vec::new();
         attribute.emit(&mut raw).unwrap();
         assert_eq!(&raw[2..4], &[0x03, 0x80]);
+
+        let list = NfNlaList::from(vec![attribute]);
+        let mut raw = Vec::new();
+        list.emit(&mut raw).unwrap();
+        assert_eq!(&raw[2..4], &[0x03, 0x80]);
+        assert!(
+            NfNlaList::<NfTunnelOptionAttribute>::parse_strict(&raw).is_ok()
+        );
+
+        // A missing flag is accepted by legacy parsing but rejected by
+        // strict parsing, matching the kernel's nla_parse_nested() rule.
+        let no_flag = [0x04, 0x00, 0x03, 0x00];
+        assert!(NfNlaList::<NfTunnelOptionAttribute>::parse_strict(&no_flag)
+            .is_err());
+        assert!(NfNlaList::<NfTunnelOptionAttribute>::parse_legacy(&no_flag)
+            .is_ok());
     }
 
     fn emitted<T: netlink_packet_core::Nla>(
