@@ -24,10 +24,12 @@ default = ["all"]
 
 # Enable every typed netfilter subsystem. This is the default and matches the
 # behavior of releases from before the subsystem modules became optional.
-all = ["acct", "control", "conntrack", "conntrack-expectation", "conntrack-helper", "conntrack-timeout", "hook", "nflog", "nft-compat", "nftables", "osf", "queue"]
+all = ["acct", "control", "conntrack", "conntrack-expectation", "conntrack-helper", "conntrack-timeout", "hook", "nflog", "nft-compat", "ipset", "nftables", "osf", "queue"]
 
 # Netfilter accounting messages (`NFNL_SUBSYS_ACCT`).
 acct = []
+# ipset messages (`NFNL_SUBSYS_IPSET`).
+ipset = []
 # nftables compatibility requests (`NFNL_SUBSYS_NFT_COMPAT`).
 nft-compat = []
 # nfnetlink control and batch framing messages (`NFNL_SUBSYS_NONE`).

@@ -52,6 +52,13 @@ use netlink_packet_netfilter::{
         NfHookChainInfoAttribute, NfHookChainType, NfHookMessage,
         NfHookMessageAttribute, NfHookMessageType,
     },
+    ipset::{
+        NfIpSetAddressAttribute, NfIpSetCadtFlags, NfIpSetCommandFlags,
+        NfIpSetCreateAttribute, NfIpSetCreateData,
+        NfIpSetCreateMessageAttribute, NfIpSetData, NfIpSetElementAttribute,
+        NfIpSetElementData, NfIpSetElementMessageAttribute, NfIpSetMessage,
+        NfIpSetMessageType,
+    },
     nflog::{
         config_request, NfArpHwType, NfConfigCmd, NfConfigFlags, NfConfigMode,
         NfConfigNla, NfCopyMode, NfHwAddr, NfPacketHdr, NfPacketHook,
@@ -214,6 +221,153 @@ fn public_values_are_constructible() {
     let core_opaque: DefaultMessage = DefaultMessage::new(0x42fe, vec![0xcc]);
     assert_eq!(core_opaque.message_type(), 0x42fe);
     assert_eq!(core_opaque.payload(), &[0xcc]);
+
+    // ipset values.
+    let other_nla = DefaultNla::new(0x1234, vec![0xaa]);
+    assert_u8_roundtrip(NfIpSetMessageType::None, 0);
+    assert_u8_roundtrip(NfIpSetMessageType::Protocol, 1);
+    assert_u8_roundtrip(NfIpSetMessageType::Create, 2);
+    assert_u8_roundtrip(NfIpSetMessageType::Destroy, 3);
+    assert_u8_roundtrip(NfIpSetMessageType::Flush, 4);
+    assert_u8_roundtrip(NfIpSetMessageType::Rename, 5);
+    assert_u8_roundtrip(NfIpSetMessageType::Swap, 6);
+    assert_u8_roundtrip(NfIpSetMessageType::List, 7);
+    assert_u8_roundtrip(NfIpSetMessageType::Save, 8);
+    assert_u8_roundtrip(NfIpSetMessageType::Add, 9);
+    assert_u8_roundtrip(NfIpSetMessageType::Delete, 10);
+    assert_u8_roundtrip(NfIpSetMessageType::Test, 11);
+    assert_u8_roundtrip(NfIpSetMessageType::Header, 12);
+    assert_u8_roundtrip(NfIpSetMessageType::Type, 13);
+    assert_u8_roundtrip(NfIpSetMessageType::GetByName, 14);
+    assert_u8_roundtrip(NfIpSetMessageType::GetByIndex, 15);
+    assert_u8_roundtrip(NfIpSetMessageType::Other(0xfe), 0xfe);
+    let _ = NfIpSetCommandFlags::Exist
+        | NfIpSetCommandFlags::ListSetName
+        | NfIpSetCommandFlags::ListHeader
+        | NfIpSetCommandFlags::SkipCounterUpdate
+        | NfIpSetCommandFlags::SkipSubcounterUpdate
+        | NfIpSetCommandFlags::MatchCounters
+        | NfIpSetCommandFlags::ReturnNoMatch
+        | NfIpSetCommandFlags::MapSkbMark
+        | NfIpSetCommandFlags::MapSkbPrio
+        | NfIpSetCommandFlags::MapSkbQueue;
+    let _ = NfIpSetCadtFlags::Before
+        | NfIpSetCadtFlags::PhysDev
+        | NfIpSetCadtFlags::NoMatch
+        | NfIpSetCadtFlags::WithCounters
+        | NfIpSetCadtFlags::WithComment
+        | NfIpSetCadtFlags::WithForceAdd
+        | NfIpSetCadtFlags::WithSkbInfo
+        | NfIpSetCadtFlags::IfaceWildcard;
+    let ipv4_addresses = NfNlaList::from(vec![
+        NfIpSetAddressAttribute::Unspecified,
+        NfIpSetAddressAttribute::Ipv4(Ipv4Addr::new(192, 0, 2, 10)),
+        NfIpSetAddressAttribute::Other(other_nla.clone()),
+    ]);
+    let ipv6_addresses = NfNlaList::from(vec![NfIpSetAddressAttribute::Ipv6(
+        Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 1),
+    )]);
+    let create_data = NfIpSetCreateData::from(vec![
+        NfIpSetCreateAttribute::Unspecified,
+        NfIpSetCreateAttribute::Ip(ipv4_addresses.clone()),
+        NfIpSetCreateAttribute::IpTo(ipv6_addresses.clone()),
+        NfIpSetCreateAttribute::Cidr(24),
+        NfIpSetCreateAttribute::Port(80),
+        NfIpSetCreateAttribute::PortTo(443),
+        NfIpSetCreateAttribute::Timeout(60),
+        NfIpSetCreateAttribute::Protocol(6),
+        NfIpSetCreateAttribute::CadtFlags(NfIpSetCadtFlags::WithCounters),
+        NfIpSetCreateAttribute::LineNo(1),
+        NfIpSetCreateAttribute::Mark(1),
+        NfIpSetCreateAttribute::MarkMask(0xffff_ffff),
+        NfIpSetCreateAttribute::Bitmask(ipv4_addresses.clone()),
+        NfIpSetCreateAttribute::InitVal(1),
+        NfIpSetCreateAttribute::HashSize(1024),
+        NfIpSetCreateAttribute::MaxElem(1024),
+        NfIpSetCreateAttribute::Netmask(24),
+        NfIpSetCreateAttribute::BucketSize(12),
+        NfIpSetCreateAttribute::Resize(1),
+        NfIpSetCreateAttribute::Size(1024),
+        NfIpSetCreateAttribute::Elements(1),
+        NfIpSetCreateAttribute::References(0),
+        NfIpSetCreateAttribute::MemSize(328),
+        NfIpSetCreateAttribute::Other(other_nla.clone()),
+    ]);
+    let element_data = NfIpSetElementData::from(vec![
+        NfIpSetElementAttribute::Unspecified,
+        NfIpSetElementAttribute::Ip(ipv4_addresses.clone()),
+        NfIpSetElementAttribute::IpTo(ipv6_addresses.clone()),
+        NfIpSetElementAttribute::Cidr(24),
+        NfIpSetElementAttribute::Port(80),
+        NfIpSetElementAttribute::PortTo(443),
+        NfIpSetElementAttribute::Timeout(60),
+        NfIpSetElementAttribute::Protocol(6),
+        NfIpSetElementAttribute::CadtFlags(NfIpSetCadtFlags::WithComment),
+        NfIpSetElementAttribute::LineNo(1),
+        NfIpSetElementAttribute::Mark(1),
+        NfIpSetElementAttribute::MarkMask(0xffff_ffff),
+        NfIpSetElementAttribute::Bitmask(ipv4_addresses),
+        NfIpSetElementAttribute::Ether([2, 0, 0, 0, 0, 1]),
+        NfIpSetElementAttribute::Name("set".to_string()),
+        NfIpSetElementAttribute::NameRef("ref".to_string()),
+        NfIpSetElementAttribute::Ip2(ipv6_addresses.clone()),
+        NfIpSetElementAttribute::Cidr2(64),
+        NfIpSetElementAttribute::Ip2To(ipv6_addresses),
+        NfIpSetElementAttribute::Iface("eth0".to_string()),
+        NfIpSetElementAttribute::Bytes(1),
+        NfIpSetElementAttribute::Packets(2),
+        NfIpSetElementAttribute::Comment("comment".to_string()),
+        NfIpSetElementAttribute::SkbMark(1),
+        NfIpSetElementAttribute::SkbPriority(1),
+        NfIpSetElementAttribute::SkbQueue(1),
+        NfIpSetElementAttribute::Pad,
+        NfIpSetElementAttribute::Other(other_nla.clone()),
+    ]);
+    let _: NfIpSetData<NfIpSetCreateAttribute> = create_data.clone();
+    let _: NfIpSetData<NfIpSetElementAttribute> = element_data.clone();
+    assert_eq!(create_data.attributes().len(), 24);
+    assert_eq!(element_data.attributes().len(), 28);
+    let create_command = vec![
+        NfIpSetCreateMessageAttribute::Unspecified,
+        NfIpSetCreateMessageAttribute::Protocol(7),
+        NfIpSetCreateMessageAttribute::SetName("set".to_string()),
+        NfIpSetCreateMessageAttribute::TypeName("hash:ip".to_string()),
+        NfIpSetCreateMessageAttribute::Revision(6),
+        NfIpSetCreateMessageAttribute::Family(NfProtoFamily::Ipv4),
+        NfIpSetCreateMessageAttribute::Flags(NfIpSetCommandFlags::Exist),
+        NfIpSetCreateMessageAttribute::Data(create_data),
+        NfIpSetCreateMessageAttribute::Adt(vec![element_data.clone()].into()),
+        NfIpSetCreateMessageAttribute::LineNo(1),
+        NfIpSetCreateMessageAttribute::ProtocolMin(6),
+        NfIpSetCreateMessageAttribute::Index(0),
+        NfIpSetCreateMessageAttribute::Other(other_nla.clone()),
+    ];
+    let element_command = vec![
+        NfIpSetElementMessageAttribute::Protocol(7),
+        NfIpSetElementMessageAttribute::SetName("set".to_string()),
+        NfIpSetElementMessageAttribute::Data(element_data),
+        NfIpSetElementMessageAttribute::LineNo(1),
+        NfIpSetElementMessageAttribute::Adt(vec![vec![].into()].into()),
+    ];
+    let _ = create_command;
+    let _ = element_command;
+    let _ = NfIpSetMessage::None(vec![].into());
+    let _ = NfIpSetMessage::Protocol(vec![].into());
+    let _ = NfIpSetMessage::Create(vec![].into());
+    let _ = NfIpSetMessage::Destroy(vec![].into());
+    let _ = NfIpSetMessage::Flush(vec![].into());
+    let _ = NfIpSetMessage::Rename(vec![].into());
+    let _ = NfIpSetMessage::Swap(vec![].into());
+    let _ = NfIpSetMessage::List(vec![].into());
+    let _ = NfIpSetMessage::Save(vec![].into());
+    let _ = NfIpSetMessage::Add(vec![].into());
+    let _ = NfIpSetMessage::Delete(vec![].into());
+    let _ = NfIpSetMessage::Test(vec![].into());
+    let _ = NfIpSetMessage::Header(vec![].into());
+    let _ = NfIpSetMessage::Type(vec![].into());
+    let _ = NfIpSetMessage::GetByName(vec![].into());
+    let _ = NfIpSetMessage::GetByIndex(vec![].into());
+    let _ = NfIpSetMessage::Other(NfDefaultMessage::new(0xfe, vec![]));
 
     // OS fingerprint values.
     let other_nla = DefaultNla::new(0x1234, vec![0xaa]);
@@ -2444,6 +2598,100 @@ fn message_variants_encode_expected_type() {
         let nf = NfMessage::new(nf_header(), message);
         assert_eq!(nf.message_type(), raw);
         assert_eq!(nf.subsystem(), NfSubsystem::Acct);
+    }
+
+    let ipset_msgs = [
+        (
+            NfIpSetMessage::None(vec![].into()),
+            0x0600u16,
+            NfIpSetMessageType::None,
+        ),
+        (
+            NfIpSetMessage::Protocol(vec![].into()),
+            0x0601,
+            NfIpSetMessageType::Protocol,
+        ),
+        (
+            NfIpSetMessage::Create(vec![].into()),
+            0x0602,
+            NfIpSetMessageType::Create,
+        ),
+        (
+            NfIpSetMessage::Destroy(vec![].into()),
+            0x0603,
+            NfIpSetMessageType::Destroy,
+        ),
+        (
+            NfIpSetMessage::Flush(vec![].into()),
+            0x0604,
+            NfIpSetMessageType::Flush,
+        ),
+        (
+            NfIpSetMessage::Rename(vec![].into()),
+            0x0605,
+            NfIpSetMessageType::Rename,
+        ),
+        (
+            NfIpSetMessage::Swap(vec![].into()),
+            0x0606,
+            NfIpSetMessageType::Swap,
+        ),
+        (
+            NfIpSetMessage::List(vec![].into()),
+            0x0607,
+            NfIpSetMessageType::List,
+        ),
+        (
+            NfIpSetMessage::Save(vec![].into()),
+            0x0608,
+            NfIpSetMessageType::Save,
+        ),
+        (
+            NfIpSetMessage::Add(vec![].into()),
+            0x0609,
+            NfIpSetMessageType::Add,
+        ),
+        (
+            NfIpSetMessage::Delete(vec![].into()),
+            0x060a,
+            NfIpSetMessageType::Delete,
+        ),
+        (
+            NfIpSetMessage::Test(vec![].into()),
+            0x060b,
+            NfIpSetMessageType::Test,
+        ),
+        (
+            NfIpSetMessage::Header(vec![].into()),
+            0x060c,
+            NfIpSetMessageType::Header,
+        ),
+        (
+            NfIpSetMessage::Type(vec![].into()),
+            0x060d,
+            NfIpSetMessageType::Type,
+        ),
+        (
+            NfIpSetMessage::GetByName(vec![].into()),
+            0x060e,
+            NfIpSetMessageType::GetByName,
+        ),
+        (
+            NfIpSetMessage::GetByIndex(vec![].into()),
+            0x060f,
+            NfIpSetMessageType::GetByIndex,
+        ),
+        (
+            NfIpSetMessage::Other(NfDefaultMessage::new(0xfe, vec![])),
+            0x06fe,
+            NfIpSetMessageType::Other(0xfe),
+        ),
+    ];
+    for (message, raw, expected_type) in ipset_msgs {
+        assert_eq!(message.message_type(), expected_type);
+        let nf = NfMessage::new(nf_header(), message);
+        assert_eq!(nf.message_type(), raw);
+        assert_eq!(nf.subsystem(), NfSubsystem::IpSet);
     }
 
     let osf_msgs = [

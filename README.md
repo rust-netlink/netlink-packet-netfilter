@@ -15,6 +15,7 @@ The crate provides typed modules for the implemented netfilter subsystems:
   configuration.
 - `conntrack_timeout`: connection tracking timeout policies.
 - `hook`: netfilter hook inspection.
+- `ipset`: ipset commands, sets, and elements.
 - `nflog`: NFLOG configuration and logged packet messages.
 - `nftables`: tables, chains, rules, sets, set elements, generations, the
   common expression families used by `nft`, and typed stateful object data.
@@ -23,15 +24,15 @@ The crate provides typed modules for the implemented netfilter subsystems:
 - `queue`: NFQUEUE packets, verdicts, batches, and configuration.
 - `control`: nfnetlink control and batch framing messages.
 
-`NfSubsystem` recognizes all current kernel subsystem IDs. Unimplemented and
-unknown subsystems retain their full message type and raw payload.
+`NfSubsystem` recognizes all current kernel subsystem IDs. Unknown
+subsystems retain their full message type and raw payload.
 
 ## Feature flags
 
 Each typed subsystem has a Cargo feature of the same name: `acct`, `control`,
 `conntrack`, `conntrack-expectation`, `conntrack-helper`,
-`conntrack-timeout`, `hook`, `nflog`, `nft-compat`, `nftables`, `osf`, and
-`queue`. The default `all` feature enables every module and
+`conntrack-timeout`, `hook`, `ipset`, `nflog`, `nft-compat`, `nftables`,
+`osf`, and `queue`. The default `all` feature enables every module and
 preserves the pre-feature-gate API. Disabled subsystems remain available as opaque
 `NfMessageInner::Other` payloads. `conntrack-expectation` enables `conntrack`
 for tuple types. `nflog` enables `conntrack` and `nftables` because its packet

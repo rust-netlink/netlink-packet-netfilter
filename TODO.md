@@ -1,9 +1,5 @@
 # TODO
 
-## API coverage
-
-- Add typed modules for the named but opaque nfnetlink subsystems: `IpSet`.
-
 ## Wire fidelity
 
 - Define the canonical NLA flag policy for newly constructed nftables
@@ -14,4 +10,4 @@
   parsers using `nla_parse_nested()` require the flag, while legacy parsers
   using `nla_parse_nested_deprecated()` accept both forms.
 - Capture additional nlmon fixtures for nftables trace, object, flow table,
-  reset, and destroy traffic, and for the remaining untyped subsystems.
+  reset, and destroy traffic.

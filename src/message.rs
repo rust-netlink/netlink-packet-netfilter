@@ -23,6 +23,8 @@ use crate::conntrack_timeout::NfConntrackTimeoutMessage;
 use crate::control::NfControlMessage;
 #[cfg(feature = "hook")]
 use crate::hook::NfHookMessage;
+#[cfg(feature = "ipset")]
+use crate::ipset::NfIpSetMessage;
 #[cfg(feature = "nflog")]
 use crate::nflog::NfUlogMessage;
 #[cfg(feature = "nft-compat")]
@@ -300,6 +302,9 @@ pub enum NfMessageInner {
     /// Connection tracking timeout message.
     #[cfg(feature = "conntrack-timeout")]
     ConntrackTimeout(NfConntrackTimeoutMessage),
+    /// ipset message.
+    #[cfg(feature = "ipset")]
+    IpSet(NfIpSetMessage),
     /// OS fingerprint message.
     #[cfg(feature = "osf")]
     Osf(NfOsfMessage),
@@ -370,6 +375,13 @@ impl From<NfConntrackTimeoutMessage> for NfMessageInner {
     }
 }
 
+#[cfg(feature = "ipset")]
+impl From<NfIpSetMessage> for NfMessageInner {
+    fn from(message: NfIpSetMessage) -> Self {
+        Self::IpSet(message)
+    }
+}
+
 #[cfg(feature = "osf")]
 impl From<NfOsfMessage> for NfMessageInner {
     fn from(message: NfOsfMessage) -> Self {
@@ -430,6 +442,8 @@ impl Emitable for NfMessageInner {
             NfMessageInner::ConntrackTimeout(message) => {
                 message.emit_nested(out)?
             }
+            #[cfg(feature = "ipset")]
+            NfMessageInner::IpSet(message) => message.emit_nested(out)?,
             #[cfg(feature = "osf")]
             NfMessageInner::Osf(message) => message.emit_nested(out)?,
             #[cfg(feature = "queue")]
@@ -491,6 +505,8 @@ impl NfMessage {
             NfMessageInner::ConntrackTimeout(_) => {
                 NfSubsystem::ConntrackTimeout
             }
+            #[cfg(feature = "ipset")]
+            NfMessageInner::IpSet(_) => NfSubsystem::IpSet,
             #[cfg(feature = "osf")]
             NfMessageInner::Osf(_) => NfSubsystem::Osf,
             #[cfg(feature = "queue")]
@@ -536,6 +552,8 @@ impl NfMessage {
             NfMessageInner::ConntrackTimeout(message) => {
                 message.message_type().into()
             }
+            #[cfg(feature = "ipset")]
+            NfMessageInner::IpSet(message) => message.message_type().into(),
             #[cfg(feature = "osf")]
             NfMessageInner::Osf(message) => message.message_type().into(),
             #[cfg(feature = "queue")]
@@ -627,6 +645,14 @@ impl ParseableParametrized<[u8], u16> for NfMessage {
                     message_type,
                 )
                 .context("failed to parse conntrack timeout payload")?,
+            ),
+            #[cfg(feature = "ipset")]
+            NfSubsystem::IpSet => NfMessageInner::IpSet(
+                NfIpSetMessage::parse_with_param(
+                    &buf[NETFILTER_HEADER_LEN..],
+                    message_type,
+                )
+                .context("failed to parse ipset payload")?,
             ),
             #[cfg(feature = "osf")]
             NfSubsystem::Osf => NfMessageInner::Osf(

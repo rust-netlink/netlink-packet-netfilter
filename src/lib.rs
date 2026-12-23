@@ -22,8 +22,8 @@
 //! - `conntrack_timeout`: connection tracking timeout policies
 //!   (`NFNL_SUBSYS_CTNETLINK_TIMEOUT`).
 //! - `hook`: netfilter hook inspection (`NFNL_SUBSYS_HOOK`).
-//! - `ipset`: ipset subsystem (`NFNL_SUBSYS_IPSET`) set, element, and command
-//!   messages.
+//! - `ipset`: ipset subsystem (`NFNL_SUBSYS_IPSET`) commands, sets, and
+//!   elements.
 //! - `nflog`: NFLOG packet logging subsystem (`NFNL_SUBSYS_ULOG`) configuration
 //!   and logged packet messages.
 //! - `nftables`: nftables subsystem (`NFNL_SUBSYS_NFTABLES`) tables, chains,
@@ -51,6 +51,7 @@
 //! - `nflog`: NFLOG configuration and packet messages.
 //! - `nftables`: nftables messages.
 //! - `nft-compat`: nftables compatibility requests.
+//! - `ipset`: ipset commands, sets, and elements.
 //! - `osf`: OS fingerprint messages.
 //! - `queue`: netfilter queue packet, verdict, and configuration messages.
 //!
@@ -90,11 +91,8 @@
 //! - `ConntrackTimeout` (8), `ConntrackHelper` (9), `Nftables` (10)
 //! - `NftCompat` (11), and `Hook` (12)
 //!
-//! `Acct`, `Control`, `Conntrack`, `ConntrackExpectation`,
-//! `ConntrackHelper`, `ConntrackTimeout`, `Hook`, `NftCompat`, `Osf`,
-//! `Queue`, `Ulog`, and `Nftables` have typed message modules. `IpSet` is
-//! named for dispatch, while its payload remains opaque.
-//! [`NfSubsystem::Other`] preserves IDs unknown to this crate.
+//! Every subsystem ID recognized by [`NfSubsystem`] has a typed message
+//! module. [`NfSubsystem::Other`] preserves IDs unknown to this crate.
 //!
 //! # Unknown messages and attributes
 //!
@@ -207,6 +205,8 @@ pub mod conntrack_timeout;
 pub mod control;
 #[cfg(feature = "hook")]
 pub mod hook;
+#[cfg(feature = "ipset")]
+pub mod ipset;
 #[cfg(feature = "nflog")]
 pub mod nflog;
 #[cfg(feature = "nft-compat")]

@@ -38,6 +38,13 @@
 
 ### New features
 
+- Add typed ipset messages and attributes for all kernel-facing
+  `IPSET_CMD_*` operations, including command flags, protocol/family/
+  revision metadata, create-time hash and bitmap parameters, nested IPv4 and
+  IPv6 address attributes, and element attributes such as ports, timeouts,
+  marks, counters, comments, skbinfo, interfaces, and Ethernet addresses.
+  Create-time and element-time attributes use distinct types because their
+  numeric namespaces overlap.
 - Add typed OS fingerprint messages and attributes for `OSF_MSG_ADD` and
   `OSF_MSG_REMOVE`, including window-size modes, TCP option kinds, fixed-size
   genre/version/subtype names, TTL/DF/segment-size fields, and the full
@@ -66,8 +73,8 @@
 - Add typed nftables compatibility requests for `NFNL_SUBSYS_NFT_COMPAT`,
   including xtables match/target names, revisions, and types.
 - Add `acct`, `control`, `conntrack`, `conntrack-expectation`,
-  `conntrack-helper`, `conntrack-timeout`, `hook`, `nflog`, `nft-compat`,
-  `nftables`, `osf`, and `queue` Cargo features for subsystem-level opt-in
+  `conntrack-helper`, `conntrack-timeout`, `hook`, `ipset`, `nflog`,
+  `nft-compat`, `nftables`, `osf`, and `queue` Cargo features for subsystem-level opt-in
   compilation, with all modules enabled by default through `all`. The
   `conntrack-expectation` and `nflog` features enable `conntrack`; `nflog`
   also enables `nftables` for shared packet attribute types.

@@ -35,6 +35,11 @@ use crate::{
     },
     control::NfControlMessage,
     hook::{NfHookChainInfoAttribute, NfHookMessage, NfHookMessageAttribute},
+    ipset::{
+        NfIpSetAddressAttribute, NfIpSetCadtFlags, NfIpSetCreateAttribute,
+        NfIpSetCreateMessageAttribute, NfIpSetElementAttribute,
+        NfIpSetElementMessageAttribute, NfIpSetMessage,
+    },
     message::{NfProtoFamily, NfSubsystem},
     nflog::{NfPacketHook, NfPacketNla, NfUlogMessage, NfUlogMessageType},
     nft_compat::{NfNftCompatAttribute, NfNftCompatMessage},
@@ -72,6 +77,7 @@ use crate::{
         NfQueueVlanAttribute,
     },
     DefaultMessage, NfDefaultMessage, NfHeader, NfMessage, NfMessageInner,
+    NfNlaList,
 };
 
 fn assert_netfilter_round_trip(
@@ -1336,6 +1342,221 @@ fn test_osf_nlmon_fingerprint_round_trip() {
     assert_netfilter_round_trip(&raw, 0x0501, &remove);
 }
 
+// nlmon capture on `dev` of the ipset type query and reply (netlink header
+// removed).
+#[test]
+fn test_ipset_nlmon_type_round_trip() {
+    let request = [
+        0x02, 0x00, 0x00, 0x00, 0x05, 0x00, 0x01, 0x00, 0x07, 0x00, 0x00, 0x00,
+        0x0c, 0x00, 0x03, 0x00, 0x68, 0x61, 0x73, 0x68, 0x3a, 0x69, 0x70, 0x00,
+        0x05, 0x00, 0x05, 0x00, 0x02, 0x00, 0x00, 0x00,
+    ];
+    let reply = [
+        0x02, 0x00, 0x00, 0x00, 0x05, 0x00, 0x01, 0x00, 0x07, 0x00, 0x00, 0x00,
+        0x0c, 0x00, 0x03, 0x00, 0x68, 0x61, 0x73, 0x68, 0x3a, 0x69, 0x70, 0x00,
+        0x05, 0x00, 0x05, 0x00, 0x02, 0x00, 0x00, 0x00, 0x05, 0x00, 0x04, 0x00,
+        0x06, 0x00, 0x00, 0x00, 0x05, 0x00, 0x0a, 0x00, 0x00, 0x00, 0x00, 0x00,
+    ];
+    let expected_request = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
+        NfIpSetMessage::Type(
+            vec![
+                NfIpSetCreateMessageAttribute::Protocol(7),
+                NfIpSetCreateMessageAttribute::TypeName("hash:ip".to_string()),
+                NfIpSetCreateMessageAttribute::Family(NfProtoFamily::Ipv4),
+            ]
+            .into(),
+        ),
+    );
+    let expected_reply = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
+        NfIpSetMessage::Type(
+            vec![
+                NfIpSetCreateMessageAttribute::Protocol(7),
+                NfIpSetCreateMessageAttribute::TypeName("hash:ip".to_string()),
+                NfIpSetCreateMessageAttribute::Family(NfProtoFamily::Ipv4),
+                NfIpSetCreateMessageAttribute::Revision(6),
+                NfIpSetCreateMessageAttribute::ProtocolMin(0),
+            ]
+            .into(),
+        ),
+    );
+    assert_netfilter_round_trip(&request, 0x060d, &expected_request);
+    assert_netfilter_round_trip(&reply, 0x060d, &expected_reply);
+}
+
+// nlmon capture on `dev` of the ipset create request for a hash:ip set with
+// counters, comments, and a timeout (netlink header removed).
+#[test]
+fn test_ipset_nlmon_create_round_trip() {
+    let raw = [
+        0x02, 0x00, 0x00, 0x00, 0x05, 0x00, 0x01, 0x00, 0x07, 0x00, 0x00, 0x00,
+        0x0b, 0x00, 0x02, 0x00, 0x6e, 0x66, 0x74, 0x65, 0x73, 0x74, 0x00, 0x00,
+        0x0c, 0x00, 0x03, 0x00, 0x68, 0x61, 0x73, 0x68, 0x3a, 0x69, 0x70, 0x00,
+        0x05, 0x00, 0x04, 0x00, 0x06, 0x00, 0x00, 0x00, 0x05, 0x00, 0x05, 0x00,
+        0x02, 0x00, 0x00, 0x00, 0x2c, 0x00, 0x07, 0x80, 0x08, 0x00, 0x12, 0x40,
+        0x00, 0x00, 0x04, 0x00, 0x08, 0x00, 0x13, 0x40, 0x00, 0x00, 0x04, 0x00,
+        0x08, 0x00, 0x06, 0x40, 0x00, 0x00, 0x00, 0x3c, 0x08, 0x00, 0x08, 0x40,
+        0x00, 0x00, 0x00, 0x18, 0x05, 0x00, 0x16, 0x00, 0x01, 0x00, 0x00, 0x00,
+    ];
+    let expected = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
+        NfIpSetMessage::Create(
+            vec![
+                NfIpSetCreateMessageAttribute::Protocol(7),
+                NfIpSetCreateMessageAttribute::SetName("nftest".to_string()),
+                NfIpSetCreateMessageAttribute::TypeName("hash:ip".to_string()),
+                NfIpSetCreateMessageAttribute::Revision(6),
+                NfIpSetCreateMessageAttribute::Family(NfProtoFamily::Ipv4),
+                NfIpSetCreateMessageAttribute::Data(
+                    vec![
+                        NfIpSetCreateAttribute::HashSize(1024),
+                        NfIpSetCreateAttribute::MaxElem(1024),
+                        NfIpSetCreateAttribute::Timeout(60),
+                        NfIpSetCreateAttribute::CadtFlags(
+                            NfIpSetCadtFlags::WithCounters
+                                | NfIpSetCadtFlags::WithComment,
+                        ),
+                        NfIpSetCreateAttribute::Resize(1),
+                    ]
+                    .into(),
+                ),
+            ]
+            .into(),
+        ),
+    );
+    assert_netfilter_round_trip(&raw, 0x0602, &expected);
+}
+
+// nlmon capture on `dev` of the ipset add request for 192.0.2.10. The kernel
+// accepts the inner IPv4 attribute with NLA_F_NET_BYTEORDER (netlink header
+// removed).
+#[test]
+fn test_ipset_nlmon_add_round_trip() {
+    let raw = [
+        0x02, 0x00, 0x00, 0x00, 0x05, 0x00, 0x01, 0x00, 0x07, 0x00, 0x00, 0x00,
+        0x0b, 0x00, 0x02, 0x00, 0x6e, 0x66, 0x74, 0x65, 0x73, 0x74, 0x00, 0x00,
+        0x10, 0x00, 0x07, 0x80, 0x0c, 0x00, 0x01, 0x80, 0x08, 0x00, 0x01, 0x40,
+        0xc0, 0x00, 0x02, 0x0a,
+    ];
+    let expected = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
+        NfIpSetMessage::Add(
+            vec![
+                NfIpSetElementMessageAttribute::Protocol(7),
+                NfIpSetElementMessageAttribute::SetName("nftest".to_string()),
+                NfIpSetElementMessageAttribute::Data(
+                    vec![NfIpSetElementAttribute::Ip(
+                        vec![NfIpSetAddressAttribute::Ipv4(
+                            std::net::Ipv4Addr::new(192, 0, 2, 10),
+                        )]
+                        .into(),
+                    )]
+                    .into(),
+                ),
+            ]
+            .into(),
+        ),
+    );
+    assert_netfilter_round_trip(&raw, 0x0609, &expected);
+}
+
+// nlmon capture on `dev` of the ipset list reply for the set above (netlink
+// header removed). The set header lives in DATA and the element lives in a
+// nested ADT list. The kernel emits the inner IPv4 attribute without
+// NLA_F_NET_BYTEORDER, so the raw type word is preserved explicitly.
+#[test]
+fn test_ipset_nlmon_list_round_trip() {
+    let raw = [
+        0x02, 0x00, 0x00, 0x00, 0x05, 0x00, 0x01, 0x00, 0x07, 0x00, 0x00, 0x00,
+        0x0b, 0x00, 0x02, 0x00, 0x6e, 0x66, 0x74, 0x65, 0x73, 0x74, 0x00, 0x00,
+        0x0c, 0x00, 0x03, 0x00, 0x68, 0x61, 0x73, 0x68, 0x3a, 0x69, 0x70, 0x00,
+        0x05, 0x00, 0x05, 0x00, 0x02, 0x00, 0x00, 0x00, 0x05, 0x00, 0x04, 0x00,
+        0x06, 0x00, 0x00, 0x00, 0x06, 0x00, 0x0b, 0x40, 0x00, 0x00, 0x00, 0x00,
+        0x4c, 0x00, 0x07, 0x80, 0x08, 0x00, 0x12, 0x40, 0x00, 0x00, 0x04, 0x00,
+        0x08, 0x00, 0x13, 0x40, 0x00, 0x00, 0x04, 0x00, 0x05, 0x00, 0x15, 0x00,
+        0x0c, 0x00, 0x00, 0x00, 0x08, 0x00, 0x11, 0x40, 0xb1, 0xd6, 0x7a, 0xc8,
+        0x08, 0x00, 0x19, 0x40, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x1a, 0x40,
+        0x00, 0x00, 0x01, 0x48, 0x08, 0x00, 0x18, 0x40, 0x00, 0x00, 0x00, 0x01,
+        0x08, 0x00, 0x06, 0x40, 0x00, 0x00, 0x00, 0x3c, 0x08, 0x00, 0x08, 0x40,
+        0x00, 0x00, 0x00, 0x18, 0x34, 0x00, 0x08, 0x80, 0x30, 0x00, 0x07, 0x80,
+        0x0c, 0x00, 0x01, 0x80, 0x08, 0x00, 0x01, 0x00, 0xc0, 0x00, 0x02, 0x0a,
+        0x08, 0x00, 0x06, 0x40, 0x00, 0x00, 0x00, 0x3c, 0x0c, 0x00, 0x18, 0x40,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x19, 0x40,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    ];
+    let element_address = NfNlaList::with_raw_kinds(
+        vec![NfIpSetAddressAttribute::Ipv4(std::net::Ipv4Addr::new(
+            192, 0, 2, 10,
+        ))],
+        vec![0x0001],
+    )
+    .unwrap();
+    let expected = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
+        NfIpSetMessage::List(
+            vec![
+                NfIpSetCreateMessageAttribute::Protocol(7),
+                NfIpSetCreateMessageAttribute::SetName("nftest".to_string()),
+                NfIpSetCreateMessageAttribute::TypeName("hash:ip".to_string()),
+                NfIpSetCreateMessageAttribute::Family(NfProtoFamily::Ipv4),
+                NfIpSetCreateMessageAttribute::Revision(6),
+                NfIpSetCreateMessageAttribute::Index(0),
+                NfIpSetCreateMessageAttribute::Data(
+                    vec![
+                        NfIpSetCreateAttribute::HashSize(1024),
+                        NfIpSetCreateAttribute::MaxElem(1024),
+                        NfIpSetCreateAttribute::BucketSize(12),
+                        NfIpSetCreateAttribute::InitVal(0xb1d6_7ac8),
+                        NfIpSetCreateAttribute::References(0),
+                        NfIpSetCreateAttribute::MemSize(328),
+                        NfIpSetCreateAttribute::Elements(1),
+                        NfIpSetCreateAttribute::Timeout(60),
+                        NfIpSetCreateAttribute::CadtFlags(
+                            NfIpSetCadtFlags::WithCounters
+                                | NfIpSetCadtFlags::WithComment,
+                        ),
+                    ]
+                    .into(),
+                ),
+                NfIpSetCreateMessageAttribute::Adt(
+                    vec![vec![
+                        NfIpSetElementAttribute::Ip(element_address),
+                        NfIpSetElementAttribute::Timeout(60),
+                        NfIpSetElementAttribute::Bytes(0),
+                        NfIpSetElementAttribute::Packets(0),
+                    ]
+                    .into()]
+                    .into(),
+                ),
+            ]
+            .into(),
+        ),
+    );
+    assert_netfilter_round_trip(&raw, 0x0607, &expected);
+}
+
+// nlmon capture on `dev` of the ipset destroy request (netlink header
+// removed).
+#[test]
+fn test_ipset_nlmon_destroy_round_trip() {
+    let raw = [
+        0x02, 0x00, 0x00, 0x00, 0x05, 0x00, 0x01, 0x00, 0x07, 0x00, 0x00, 0x00,
+        0x0b, 0x00, 0x02, 0x00, 0x6e, 0x66, 0x74, 0x65, 0x73, 0x74, 0x00, 0x00,
+    ];
+    let expected = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
+        NfIpSetMessage::Destroy(
+            vec![
+                NfIpSetCreateMessageAttribute::Protocol(7),
+                NfIpSetCreateMessageAttribute::SetName("nftest".to_string()),
+            ]
+            .into(),
+        ),
+    );
+    assert_netfilter_round_trip(&raw, 0x0603, &expected);
+}
+
 // nlmon capture on `dev` of an NFQUEUE bind and packet-copy request sent over
 // a real netlink socket. The netlink header is removed.
 #[test]
@@ -1490,29 +1711,6 @@ fn test_queue_config_round_trip() {
     expected.emit(&mut raw).unwrap();
     let message_type = expected.message_type();
     assert_netfilter_round_trip(&raw, message_type, &expected);
-}
-
-#[test]
-fn test_unimplemented_subsystem_messages_preserve_raw_payload() {
-    let payload = vec![0xff, 0x00, 0x01, 0x02, 0x03];
-    let mut raw = vec![0x02, 0x00, 0x00, 0x00];
-    raw.extend_from_slice(&payload);
-
-    let subsystems = [(NfSubsystem::IpSet, 6)];
-    for (subsystem, id) in subsystems {
-        let message_type = (id << 8) | 0xfe;
-        let expected = NfMessage::new(
-            NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
-            NfMessageInner::Other(DefaultMessage::new(
-                message_type,
-                payload.clone(),
-            )),
-        );
-
-        assert_eq!(expected.subsystem(), subsystem);
-        assert_eq!(expected.message_type(), message_type);
-        assert_netfilter_round_trip(&raw, message_type, &expected);
-    }
 }
 
 #[test]
