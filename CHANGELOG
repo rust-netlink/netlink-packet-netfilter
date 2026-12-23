@@ -118,9 +118,9 @@
   disagree, and reject overflow in timeout duration conversion.
 - Preserve ambiguous chain hook numbers as `NfHookNumber::Other` when
   parsing without an `nfnetlink` family.
-- Add real nlmon round-trip coverage for ICMP, ICMPv6, DCCP, SCTP,
-  conntrack queries, NFLOG hardware/VLAN metadata, and nftables counter
-  expressions.
+- Add real nlmon round-trip coverage for nftables trace, object, flow table,
+  reset, and destroy messages, plus ICMP, ICMPv6, DCCP, SCTP, conntrack
+  queries, NFLOG hardware/VLAN metadata, and nftables counter expressions.
 
 ## [1.0.0-rc1] - 2026-12-18
 ### Breaking changes
