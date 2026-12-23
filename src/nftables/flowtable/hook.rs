@@ -4,7 +4,7 @@ use netlink_packet_core::EmitWriter;
 
 use netlink_packet_core::{
     append_u32_be, parse_u32_be, DecodeError, DefaultNla, Emitable as _,
-    ErrorContext, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
+    ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 use crate::nftables::chain::NfDeviceAttribute;
@@ -41,7 +41,7 @@ impl Nla for NfFlowTableHook {
             Self::Unspecified => NFTA_FLOWTABLE_HOOK_UNSPEC,
             Self::Number(_) => NFTA_FLOWTABLE_HOOK_NUM,
             Self::Priority(_) => NFTA_FLOWTABLE_HOOK_PRIORITY,
-            Self::Devices(_) => NFTA_FLOWTABLE_HOOK_DEVS | NLA_F_NESTED,
+            Self::Devices(_) => NFTA_FLOWTABLE_HOOK_DEVS,
             Self::Other(attr) => attr.kind(),
         }
     }

@@ -4,7 +4,7 @@ use netlink_packet_core::EmitWriter;
 
 use netlink_packet_core::{
     append_u32_be, parse_u32_be, DecodeError, DefaultNla, ErrorContext as _,
-    Nla, NlaBuffer, Parseable, NLA_F_NESTED,
+    Nla, NlaBuffer, Parseable,
 };
 
 use crate::nftables::attributes::{expression::NfRegister, NfDataAttribute};
@@ -37,7 +37,7 @@ impl Nla for NfImmediate {
         match self {
             Self::Unspecified => NFTA_IMMEDIATE_UNSPEC,
             Self::DestinationRegister(_) => NFTA_IMMEDIATE_DREG,
-            Self::Data(_) => NFTA_IMMEDIATE_DATA | NLA_F_NESTED,
+            Self::Data(_) => NFTA_IMMEDIATE_DATA,
             Self::Other(attr) => attr.kind(),
         }
     }

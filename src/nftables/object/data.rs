@@ -9,7 +9,7 @@ use netlink_packet_core::{
     append_bytes, append_u16_be, append_u32_be, append_u64_be, append_u8,
     parse_string, parse_u16_be, parse_u32_be, parse_u64_be, parse_u8,
     DecodeError, DecodeErrorKind, DefaultNla, Emitable, EncodeError,
-    ErrorContext as _, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
+    ErrorContext as _, Nla, NlaBuffer, Parseable,
 };
 
 use crate::nftables::attributes::NfCounterAttribute;
@@ -527,7 +527,7 @@ impl Nla for NfCtTimeoutAttribute {
             Self::Unspecified => NFTA_CT_TIMEOUT_UNSPEC,
             Self::L3Proto(_) => NFTA_CT_TIMEOUT_L3PROTO,
             Self::L4Proto(_) => NFTA_CT_TIMEOUT_L4PROTO,
-            Self::Data(_) => NFTA_CT_TIMEOUT_DATA | NLA_F_NESTED,
+            Self::Data(_) => NFTA_CT_TIMEOUT_DATA,
             Self::Other(attr) => attr.kind(),
         }
     }
@@ -1103,9 +1103,9 @@ impl Nla for NfTunnelOptionAttribute {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspecified => NFTA_TUNNEL_KEY_OPTS_UNSPEC,
-            Self::Vxlan(_) => NFTA_TUNNEL_KEY_OPTS_VXLAN | NLA_F_NESTED,
-            Self::Erspan(_) => NFTA_TUNNEL_KEY_OPTS_ERSPAN | NLA_F_NESTED,
-            Self::Geneve(_) => NFTA_TUNNEL_KEY_OPTS_GENEVE | NLA_F_NESTED,
+            Self::Vxlan(_) => NFTA_TUNNEL_KEY_OPTS_VXLAN,
+            Self::Erspan(_) => NFTA_TUNNEL_KEY_OPTS_ERSPAN,
+            Self::Geneve(_) => NFTA_TUNNEL_KEY_OPTS_GENEVE,
             Self::Other(attr) => attr.kind(),
         }
     }
@@ -1180,14 +1180,14 @@ impl Nla for NfTunnelAttribute {
         match self {
             Self::Unspecified => NFTA_TUNNEL_KEY_UNSPEC,
             Self::Id(_) => NFTA_TUNNEL_KEY_ID,
-            Self::Ipv4(_) => NFTA_TUNNEL_KEY_IP | NLA_F_NESTED,
-            Self::Ipv6(_) => NFTA_TUNNEL_KEY_IP6 | NLA_F_NESTED,
+            Self::Ipv4(_) => NFTA_TUNNEL_KEY_IP,
+            Self::Ipv6(_) => NFTA_TUNNEL_KEY_IP6,
             Self::Flags(_) => NFTA_TUNNEL_KEY_FLAGS,
             Self::Tos(_) => NFTA_TUNNEL_KEY_TOS,
             Self::Ttl(_) => NFTA_TUNNEL_KEY_TTL,
             Self::SourcePort(_) => NFTA_TUNNEL_KEY_SPORT,
             Self::DestinationPort(_) => NFTA_TUNNEL_KEY_DPORT,
-            Self::Options(_) => NFTA_TUNNEL_KEY_OPTS | NLA_F_NESTED,
+            Self::Options(_) => NFTA_TUNNEL_KEY_OPTS,
             Self::Other(attr) => attr.kind(),
         }
     }

@@ -2,10 +2,6 @@
 
 ## Wire fidelity
 
-- Define the canonical NLA flag policy for newly constructed nftables
-  messages. Kernel dump paths frequently use `nla_nest_start_noflag()`, while
-  userspace requests commonly set `NLA_F_NESTED`; constructors currently use
-  the userspace convention.
 - Add explicit strict and legacy parsing modes for `NLA_F_NESTED`. Modern
   parsers using `nla_parse_nested()` require the flag, while legacy parsers
   using `nla_parse_nested_deprecated()` accept both forms.

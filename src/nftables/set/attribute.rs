@@ -5,7 +5,7 @@ use netlink_packet_core::EmitWriter;
 use netlink_packet_core::{
     append_u32_be, append_u64_be, parse_string, parse_u32_be, parse_u64_be,
     DecodeError, DefaultNla, Emitable, ErrorContext as _, Nla, NlaBuffer,
-    Parseable, NLA_F_NESTED,
+    Parseable,
 };
 
 use crate::nftables::{
@@ -107,15 +107,15 @@ impl Nla for NfSetAttribute {
             Self::DataType(_) => NFTA_SET_DATA_TYPE,
             Self::DataLen(_) => NFTA_SET_DATA_LEN,
             Self::Policy(_) => NFTA_SET_POLICY,
-            Self::Description(_) => NFTA_SET_DESC | NLA_F_NESTED,
+            Self::Description(_) => NFTA_SET_DESC,
             Self::Id(_) => NFTA_SET_ID,
             Self::Timeout(_) => NFTA_SET_TIMEOUT,
             Self::GarbageCollectionInterval(_) => NFTA_SET_GC_INTERVAL,
             Self::UserData(_) => NFTA_SET_USERDATA,
             Self::ObjectType(_) => NFTA_SET_OBJ_TYPE,
             Self::Handle(_) => NFTA_SET_HANDLE,
-            Self::Expression(_) => NFTA_SET_EXPR | NLA_F_NESTED,
-            Self::ListExpressions(_) => NFTA_SET_EXPRESSIONS | NLA_F_NESTED,
+            Self::Expression(_) => NFTA_SET_EXPR,
+            Self::ListExpressions(_) => NFTA_SET_EXPRESSIONS,
             Self::Type(_) => NFTA_SET_TYPE,
             Self::Count(_) => NFTA_SET_COUNT,
             Self::Other(attr) => attr.kind(),

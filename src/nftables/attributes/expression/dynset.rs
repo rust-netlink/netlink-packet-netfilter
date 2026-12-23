@@ -6,7 +6,7 @@ use netlink_packet_core::EmitWriter;
 use netlink_packet_core::{
     append_bytes, append_u32_be, append_u64_be, parse_string, parse_u32_be,
     parse_u64_be, DecodeError, DefaultNla, Emitable as _, ErrorContext as _,
-    Nla, NlaBuffer, Parseable, NLA_F_NESTED,
+    Nla, NlaBuffer, Parseable,
 };
 
 use crate::nftables::attributes::expression::NfRegister;
@@ -123,8 +123,8 @@ impl Nla for NfDynsetAttribute {
             Self::KeySourceRegister(_) => NFTA_DYNSET_SREG_KEY,
             Self::DataSourceRegister(_) => NFTA_DYNSET_SREG_DATA,
             Self::Timeout(_) => NFTA_DYNSET_TIMEOUT,
-            Self::Expression(_) => NFTA_DYNSET_EXPR | NLA_F_NESTED,
-            Self::ListExpressions(_) => NFTA_DYNSET_EXPRESSIONS | NLA_F_NESTED,
+            Self::Expression(_) => NFTA_DYNSET_EXPR,
+            Self::ListExpressions(_) => NFTA_DYNSET_EXPRESSIONS,
             Self::Flags(_) => NFTA_DYNSET_FLAGS,
             Self::Other(attr) => attr.kind(),
         }

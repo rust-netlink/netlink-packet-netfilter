@@ -4,6 +4,9 @@
 
 ### Breaking changes
 
+- Emit newly constructed nftables nested attributes without
+  `NLA_F_NESTED`, following the kernel dump convention. Existing captured
+  messages still parse and re-emit their original flags.
 - Correct NFLOG conntrack-state decoding so reply states no longer map to
   request-side state values.
 - Type `NfPacketHdr` hardware protocols as `EthernetProtocol` and TCP flag

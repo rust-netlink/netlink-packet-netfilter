@@ -5,7 +5,7 @@ use netlink_packet_core::EmitWriter;
 use netlink_packet_core::{
     append_u32_be, append_u64_be, parse_string, parse_u32_be, parse_u64_be,
     DecodeError, DefaultNla, Emitable as _, ErrorContext as _, Nla, NlaBuffer,
-    Parseable, NLA_F_NESTED,
+    Parseable,
 };
 
 use crate::nftables::{
@@ -70,8 +70,8 @@ impl Nla for NfRuleAttribute {
             Self::Table(_) => NFTA_RULE_TABLE,
             Self::Chain(_) => NFTA_RULE_CHAIN,
             Self::Handle(_) => NFTA_RULE_HANDLE,
-            Self::Expressions(_) => NFTA_RULE_EXPRESSIONS | NLA_F_NESTED,
-            Self::Compat(_) => NFTA_RULE_COMPAT | NLA_F_NESTED,
+            Self::Expressions(_) => NFTA_RULE_EXPRESSIONS,
+            Self::Compat(_) => NFTA_RULE_COMPAT,
             Self::Position(_) => NFTA_RULE_POSITION,
             Self::UserData(_) => NFTA_RULE_USERDATA,
             Self::Id(_) => NFTA_RULE_ID,

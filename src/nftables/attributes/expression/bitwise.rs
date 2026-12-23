@@ -4,7 +4,7 @@ use netlink_packet_core::EmitWriter;
 
 use netlink_packet_core::{
     append_u32_be, parse_u32_be, DecodeError, DefaultNla, ErrorContext as _,
-    Nla, NlaBuffer, Parseable, NLA_F_NESTED,
+    Nla, NlaBuffer, Parseable,
 };
 
 use crate::nftables::attributes::{expression::NfRegister, NfDataAttribute};
@@ -113,10 +113,10 @@ impl Nla for NfBitwise {
             Self::SourceRegister(_) => NFTA_BITWISE_SREG,
             Self::DestinationRegister(_) => NFTA_BITWISE_DREG,
             Self::Length(_) => NFTA_BITWISE_LEN,
-            Self::Mask(_) => NFTA_BITWISE_MASK | NLA_F_NESTED,
-            Self::Xor(_) => NFTA_BITWISE_XOR | NLA_F_NESTED,
+            Self::Mask(_) => NFTA_BITWISE_MASK,
+            Self::Xor(_) => NFTA_BITWISE_XOR,
             Self::Op(_) => NFTA_BITWISE_OP,
-            Self::Data(_) => NFTA_BITWISE_DATA | NLA_F_NESTED,
+            Self::Data(_) => NFTA_BITWISE_DATA,
             Self::SourceRegister2(_) => NFTA_BITWISE_SREG2,
             Self::Other(attr) => attr.kind(),
         }

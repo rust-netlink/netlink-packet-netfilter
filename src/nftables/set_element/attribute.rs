@@ -5,7 +5,7 @@ use netlink_packet_core::EmitWriter;
 use netlink_packet_core::{
     append_u32_be, append_u64_be, parse_string, parse_u32_be, parse_u64_be,
     DecodeError, DefaultNla, Emitable, ErrorContext as _, Nla, NlaBuffer,
-    Parseable, NLA_F_NESTED,
+    Parseable,
 };
 
 use crate::nftables::{
@@ -71,18 +71,16 @@ impl Nla for NfSetElementAttribute {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspecified => NFTA_SET_ELEM_UNSPEC,
-            Self::Key(_) => NFTA_SET_ELEM_KEY | NLA_F_NESTED,
-            Self::Data(_) => NFTA_SET_ELEM_DATA | NLA_F_NESTED,
+            Self::Key(_) => NFTA_SET_ELEM_KEY,
+            Self::Data(_) => NFTA_SET_ELEM_DATA,
             Self::Flags(_) => NFTA_SET_ELEM_FLAGS,
             Self::Timeout(_) => NFTA_SET_ELEM_TIMEOUT,
             Self::Expiration(_) => NFTA_SET_ELEM_EXPIRATION,
             Self::UserData(_) => NFTA_SET_ELEM_USERDATA,
-            Self::Expression(_) => NFTA_SET_ELEM_EXPR | NLA_F_NESTED,
+            Self::Expression(_) => NFTA_SET_ELEM_EXPR,
             Self::ObjectReference(_) => NFTA_SET_ELEM_OBJREF,
-            Self::KeyEnd(_) => NFTA_SET_ELEM_KEY_END | NLA_F_NESTED,
-            Self::ListExpressions(_) => {
-                NFTA_SET_ELEM_EXPRESSIONS | NLA_F_NESTED
-            }
+            Self::KeyEnd(_) => NFTA_SET_ELEM_KEY_END,
+            Self::ListExpressions(_) => NFTA_SET_ELEM_EXPRESSIONS,
             Self::Other(attr) => attr.kind(),
         }
     }

@@ -6,7 +6,7 @@ use netlink_packet_core::{
     append_bytes, append_u16_be, append_u32_be, append_u64_be, append_u8,
     parse_string, parse_u16_be, parse_u32_be, parse_u64_be, parse_u8,
     DecodeError, DefaultNla, Emitable as _, ErrorContext as _, Nla, NlaBuffer,
-    Parseable, NLA_F_NESTED,
+    Parseable,
 };
 
 use crate::nftables::attributes::NfVerdictAttribute;
@@ -95,7 +95,7 @@ impl Nla for NfTraceAttribute {
             Self::Chain(_) => NFTA_TRACE_CHAIN,
             Self::RuleHandle(_) => NFTA_TRACE_RULE_HANDLE,
             Self::Type(_) => NFTA_TRACE_TYPE,
-            Self::Verdict(_) => NFTA_TRACE_VERDICT | NLA_F_NESTED,
+            Self::Verdict(_) => NFTA_TRACE_VERDICT,
             Self::Id(_) => NFTA_TRACE_ID,
             Self::LlHeader(_) => NFTA_TRACE_LL_HEADER,
             Self::NetworkHeader(_) => NFTA_TRACE_NETWORK_HEADER,

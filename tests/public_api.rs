@@ -3898,23 +3898,36 @@ fn nlmon_captured_messages_round_trip() {
         let expected = match expected_type {
             NftablesMessageType::NewFlowTable => {
                 let mut message = NfFlowTableMessage::default();
-                message.attributes = vec![
-                    NfFlowTableAttribute::Table("nfmon_test".to_string()),
-                    NfFlowTableAttribute::Name("ft".to_string()),
-                    NfFlowTableAttribute::Flags(NfFlowTableFlags::empty()),
-                    NfFlowTableAttribute::Hook(
-                        vec![
-                            NfFlowTableHook::Number(NfDevHookNumber::Ingress),
-                            NfFlowTableHook::Priority(0),
-                            NfFlowTableHook::Devices(
-                                vec![NfDeviceAttribute::Name("lo".to_string())]
-                                    .into(),
-                            ),
-                        ]
-                        .into(),
-                    ),
-                ]
-                .into();
+                message.attributes = NfNlaList::with_raw_kinds(
+                    vec![
+                        NfFlowTableAttribute::Table("nfmon_test".to_string()),
+                        NfFlowTableAttribute::Name("ft".to_string()),
+                        NfFlowTableAttribute::Flags(NfFlowTableFlags::empty()),
+                        NfFlowTableAttribute::Hook(
+                            NfNlaList::with_raw_kinds(
+                                vec![
+                                    NfFlowTableHook::Number(
+                                        NfDevHookNumber::Ingress,
+                                    ),
+                                    NfFlowTableHook::Priority(0),
+                                    NfFlowTableHook::Devices(
+                                        NfNlaList::with_raw_kinds(
+                                            vec![NfDeviceAttribute::Name(
+                                                "lo".to_string(),
+                                            )],
+                                            vec![1],
+                                        )
+                                        .unwrap(),
+                                    ),
+                                ],
+                                vec![1, 2, 0x8003],
+                            )
+                            .unwrap(),
+                        ),
+                    ],
+                    vec![1, 2, 7, 0x8003],
+                )
+                .unwrap();
                 NftablesMessage::NewFlowTable(message)
             }
             NftablesMessageType::GetFlowTable => {
@@ -3988,109 +4001,146 @@ fn nlmon_captured_messages_round_trip() {
             }
             NftablesMessageType::DestroySetElement => {
                 let mut message = NfSetElementMessage::default();
-                message.attributes = vec![
-                    NfSetElementList::Table("nlmon_todo".to_string()),
-                    NfSetElementList::Set("s".to_string()),
-                    NfSetElementList::Elements(
-                        vec![NfListAttribute::Element {
-                            kind: 1,
-                            attributes: vec![NfSetElementAttribute::Key(
-                                NfDataAttribute::Value(vec![192, 0, 2, 1])
-                                    .into(),
-                            )]
-                            .into(),
-                        }]
-                        .into(),
-                    ),
-                ]
-                .into();
+                message.attributes = NfNlaList::with_raw_kinds(
+                    vec![
+                        NfSetElementList::Table("nlmon_todo".to_string()),
+                        NfSetElementList::Set("s".to_string()),
+                        NfSetElementList::Elements(
+                            NfNlaList::with_raw_kinds(
+                                vec![NfListAttribute::Element {
+                                    kind: 1,
+                                    attributes: NfNlaList::with_raw_kinds(
+                                        vec![NfSetElementAttribute::Key(
+                                            NfDataAttribute::Value(vec![
+                                                192, 0, 2, 1,
+                                            ])
+                                            .into(),
+                                        )],
+                                        vec![0x8001],
+                                    )
+                                    .unwrap(),
+                                }],
+                                vec![0x8001],
+                            )
+                            .unwrap(),
+                        ),
+                    ],
+                    vec![1, 2, 0x8003],
+                )
+                .unwrap();
                 NftablesMessage::DestroySetElement(message)
             }
             NftablesMessageType::GetSetElementReset => {
                 let mut message = NfSetElementMessage::default();
-                message.attributes = vec![
-                    NfSetElementList::Set("s".to_string()),
-                    NfSetElementList::Table("nlmon_todo".to_string()),
-                    NfSetElementList::Elements(
-                        vec![NfListAttribute::Element {
-                            kind: 1,
-                            attributes: vec![NfSetElementAttribute::Key(
-                                NfDataAttribute::Value(vec![192, 0, 2, 1])
-                                    .into(),
-                            )]
-                            .into(),
-                        }]
-                        .into(),
-                    ),
-                ]
-                .into();
+                message.attributes = NfNlaList::with_raw_kinds(
+                    vec![
+                        NfSetElementList::Set("s".to_string()),
+                        NfSetElementList::Table("nlmon_todo".to_string()),
+                        NfSetElementList::Elements(
+                            NfNlaList::with_raw_kinds(
+                                vec![NfListAttribute::Element {
+                                    kind: 1,
+                                    attributes: NfNlaList::with_raw_kinds(
+                                        vec![NfSetElementAttribute::Key(
+                                            NfDataAttribute::Value(vec![
+                                                192, 0, 2, 1,
+                                            ])
+                                            .into(),
+                                        )],
+                                        vec![0x8001],
+                                    )
+                                    .unwrap(),
+                                }],
+                                vec![0x8001],
+                            )
+                            .unwrap(),
+                        ),
+                    ],
+                    vec![2, 1, 0x8003],
+                )
+                .unwrap();
                 NftablesMessage::GetSetElementReset(message)
             }
             NftablesMessageType::NewObject => {
                 let mut message = NfObjectMessage::default();
-                message.attributes = vec![
-                    NfObjectAttribute::Table("nfmon_test".to_string()),
-                    NfObjectAttribute::Name("mycounter".to_string()),
-                    NfObjectAttribute::Type(NfObjectType::Counter),
-                    NfObjectAttribute::Data(NfObjectData::Counter(
-                        vec![
-                            NfCounterAttribute::Bytes(0),
-                            NfCounterAttribute::Packets(0),
-                        ]
-                        .into(),
-                    )),
-                ]
-                .into();
+                message.attributes = NfNlaList::with_raw_kinds(
+                    vec![
+                        NfObjectAttribute::Table("nfmon_test".to_string()),
+                        NfObjectAttribute::Name("mycounter".to_string()),
+                        NfObjectAttribute::Type(NfObjectType::Counter),
+                        NfObjectAttribute::Data(NfObjectData::Counter(
+                            vec![
+                                NfCounterAttribute::Bytes(0),
+                                NfCounterAttribute::Packets(0),
+                            ]
+                            .into(),
+                        )),
+                    ],
+                    vec![1, 2, 3, 0x8004],
+                )
+                .unwrap();
                 NftablesMessage::NewObject(message)
             }
             NftablesMessageType::GetObject => {
                 let mut message = NfObjectMessage::default();
-                message.attributes = vec![
-                    NfObjectAttribute::Table("nfmon_test".to_string()),
-                    NfObjectAttribute::Name("mycounter".to_string()),
-                    NfObjectAttribute::Type(NfObjectType::Counter),
-                    NfObjectAttribute::Data(NfObjectData::Counter(
-                        vec![].into(),
-                    )),
-                ]
-                .into();
+                message.attributes = NfNlaList::with_raw_kinds(
+                    vec![
+                        NfObjectAttribute::Table("nfmon_test".to_string()),
+                        NfObjectAttribute::Name("mycounter".to_string()),
+                        NfObjectAttribute::Type(NfObjectType::Counter),
+                        NfObjectAttribute::Data(NfObjectData::Counter(
+                            vec![].into(),
+                        )),
+                    ],
+                    vec![1, 2, 3, 0x8004],
+                )
+                .unwrap();
                 NftablesMessage::GetObject(message)
             }
             NftablesMessageType::DeleteObject => {
                 let mut message = NfObjectMessage::default();
-                message.attributes = vec![
-                    NfObjectAttribute::Table("nfmon_test".to_string()),
-                    NfObjectAttribute::Name("mycounter".to_string()),
-                    NfObjectAttribute::Type(NfObjectType::Counter),
-                    NfObjectAttribute::Data(NfObjectData::Counter(
-                        vec![].into(),
-                    )),
-                ]
-                .into();
+                message.attributes = NfNlaList::with_raw_kinds(
+                    vec![
+                        NfObjectAttribute::Table("nfmon_test".to_string()),
+                        NfObjectAttribute::Name("mycounter".to_string()),
+                        NfObjectAttribute::Type(NfObjectType::Counter),
+                        NfObjectAttribute::Data(NfObjectData::Counter(
+                            vec![].into(),
+                        )),
+                    ],
+                    vec![1, 2, 3, 0x8004],
+                )
+                .unwrap();
                 NftablesMessage::DeleteObject(message)
             }
             NftablesMessageType::GetObjectReset => {
                 let mut message = NfObjectMessage::default();
-                message.attributes = vec![
-                    NfObjectAttribute::Type(NfObjectType::Counter),
-                    NfObjectAttribute::Data(NfObjectData::Counter(
-                        vec![].into(),
-                    )),
-                ]
-                .into();
+                message.attributes = NfNlaList::with_raw_kinds(
+                    vec![
+                        NfObjectAttribute::Type(NfObjectType::Counter),
+                        NfObjectAttribute::Data(NfObjectData::Counter(
+                            vec![].into(),
+                        )),
+                    ],
+                    vec![3, 0x8004],
+                )
+                .unwrap();
                 NftablesMessage::GetObjectReset(message)
             }
             NftablesMessageType::DestroyObject => {
                 let mut message = NfObjectMessage::default();
-                message.attributes = vec![
-                    NfObjectAttribute::Table("nlmon_todo".to_string()),
-                    NfObjectAttribute::Name("co".to_string()),
-                    NfObjectAttribute::Type(NfObjectType::Counter),
-                    NfObjectAttribute::Data(NfObjectData::Counter(
-                        vec![].into(),
-                    )),
-                ]
-                .into();
+                message.attributes = NfNlaList::with_raw_kinds(
+                    vec![
+                        NfObjectAttribute::Table("nlmon_todo".to_string()),
+                        NfObjectAttribute::Name("co".to_string()),
+                        NfObjectAttribute::Type(NfObjectType::Counter),
+                        NfObjectAttribute::Data(NfObjectData::Counter(
+                            vec![].into(),
+                        )),
+                    ],
+                    vec![1, 2, 3, 0x8004],
+                )
+                .unwrap();
                 NftablesMessage::DestroyObject(message)
             }
             NftablesMessageType::Trace => {

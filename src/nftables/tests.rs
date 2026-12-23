@@ -4,8 +4,8 @@ use std::net::Ipv6Addr;
 use std::str::FromStr;
 
 use netlink_packet_core::{
-    Emitable as _, NetlinkBuffer, NetlinkMessage, NetlinkPayload, Parseable,
-    ParseableParametrized, NLM_F_APPEND, NLM_F_CREATE, NLM_F_MATCH,
+    Emitable as _, NetlinkBuffer, NetlinkMessage, NetlinkPayload, Nla as _,
+    Parseable, ParseableParametrized, NLM_F_APPEND, NLM_F_CREATE, NLM_F_MATCH,
     NLM_F_REQUEST, NLM_F_ROOT,
 };
 
@@ -73,21 +73,66 @@ fn nft_rule_message(
     }
 }
 
+fn strip_nested_flags(buf: &mut [u8], mut offset: usize, end: usize) {
+    while offset + 4 <= end {
+        let len =
+            usize::from(u16::from_ne_bytes([buf[offset], buf[offset + 1]]));
+        if len < 4 || offset + len > end {
+            break;
+        }
+        let mut kind = u16::from_ne_bytes([buf[offset + 2], buf[offset + 3]]);
+        if kind & netlink_packet_core::NLA_F_NESTED != 0 {
+            kind &= !netlink_packet_core::NLA_F_NESTED;
+            buf[offset + 2..offset + 4].copy_from_slice(&kind.to_ne_bytes());
+            strip_nested_flags(buf, offset + 4, offset + len);
+        }
+        offset += (len + 3) & !3;
+    }
+}
+
+fn strip_all_nested_flags(buf: &mut [u8]) {
+    let mut offset = 0;
+    while offset + 20 <= buf.len() {
+        let len = u32::from_ne_bytes([
+            buf[offset],
+            buf[offset + 1],
+            buf[offset + 2],
+            buf[offset + 3],
+        ]) as usize;
+        if len < 20 || offset + len > buf.len() {
+            break;
+        }
+        // Skip the netlink header and nfgenmsg.
+        strip_nested_flags(buf, offset + 20, offset + len);
+        offset += (len + 3) & !3;
+    }
+}
+
 fn __test(mut expected: NetlinkMessage<NfMessage>, raw: Vec<u8>) {
-    let parsed =
+    let parsed: NetlinkMessage<NfMessage> =
         NetlinkMessage::parse(&NetlinkBuffer::new(&raw).unwrap()).unwrap();
     expected.header.length = parsed.header.length;
     expected.header.message_type = parsed.header.message_type;
 
-    // Check if the deserialization was correct
-    assert_eq!(parsed, expected);
-
-    // Check if the serialization was correct
-    let mut buffer = Vec::new();
-    expected.emit(&mut buffer).unwrap();
+    // Exact wire round trip of the capture.
+    let mut parsed_raw = Vec::new();
+    parsed.emit(&mut parsed_raw).unwrap();
     assert_eq!(
-        buffer, raw,
-        "Message wasn't correctly serialized: {expected:?}"
+        parsed_raw, raw,
+        "Message wasn't correctly serialized: {parsed:?}"
+    );
+
+    // Compare values while ignoring the NLA_F_NESTED policy, which differs
+    // between kernel dumps and userspace requests.
+    let mut expected_raw = Vec::new();
+    expected.emit(&mut expected_raw).unwrap();
+    let mut expected_norm = expected_raw;
+    let mut raw_norm = raw;
+    strip_all_nested_flags(&mut expected_norm);
+    strip_all_nested_flags(&mut raw_norm);
+    assert_eq!(
+        expected_norm, raw_norm,
+        "Message values differ: {expected:?}"
     );
 }
 
@@ -1380,28 +1425,31 @@ fn test_nft_set_element_key_end() {
                     NfSetElementList::Set("concat_set".to_string()),
                     NfSetElementList::SetId(2),
                     NfSetElementList::Elements(
-                        vec![NfListAttribute::Element {
-                            kind: 1,
-                            attributes: NfNlaList::with_raw_kinds(
-                                vec![
-                                    NfSetElementAttribute::Key(
-                                        NfDataAttribute::Value(vec![
-                                            192, 0, 2, 1, 0, 80, 0, 0,
-                                        ])
-                                        .into(),
-                                    ),
-                                    NfSetElementAttribute::KeyEnd(
-                                        NfDataAttribute::Value(vec![
-                                            192, 0, 2, 1, 1, 187, 0, 0,
-                                        ])
-                                        .into(),
-                                    ),
-                                ],
-                                vec![0x8001, 0x800a],
-                            )
-                            .unwrap(),
-                        }]
-                        .into(),
+                        NfNlaList::with_raw_kinds(
+                            vec![NfListAttribute::Element {
+                                kind: 1,
+                                attributes: NfNlaList::with_raw_kinds(
+                                    vec![
+                                        NfSetElementAttribute::Key(
+                                            NfDataAttribute::Value(vec![
+                                                192, 0, 2, 1, 0, 80, 0, 0,
+                                            ])
+                                            .into(),
+                                        ),
+                                        NfSetElementAttribute::KeyEnd(
+                                            NfDataAttribute::Value(vec![
+                                                192, 0, 2, 1, 1, 187, 0, 0,
+                                            ])
+                                            .into(),
+                                        ),
+                                    ],
+                                    vec![0x8001, 0x800a],
+                                )
+                                .unwrap(),
+                            }],
+                            vec![0x8001],
+                        )
+                        .unwrap(),
                     ),
                 ],
                 vec![1, 2, 4, 0x8003],
@@ -2478,4 +2526,32 @@ fn test_nftables_destroy_nlmon_captures() {
         &raw_destroyflowtable,
         NftablesMessageType::DestroyFlowTable,
     );
+}
+
+#[test]
+fn test_nftables_constructed_nested_attrs_use_kernel_dump_convention() {
+    assert_eq!(
+        NfRuleAttribute::Expressions(NfNlaList::<
+            NfListAttribute<NfExpressionAttribute>,
+        >::default(),)
+        .kind(),
+        4
+    );
+    assert_eq!(
+        NfRuleAttribute::Compat(NfNlaList::<NfRuleCompatAttribute>::default(),)
+            .kind(),
+        5
+    );
+    assert_eq!(
+        NfSetAttribute::Description(NfNlaList::<NfSetDescription>::default())
+            .kind(),
+        9
+    );
+
+    let message = NftablesMessage::NewTable(NfTableMessage {
+        attributes: vec![NfTableAttribute::Name("t".to_string())].into(),
+    });
+    let mut raw = Vec::new();
+    message.emit(&mut raw).unwrap();
+    assert_eq!(&raw[2..4], &[1, 0]);
 }

@@ -5,7 +5,7 @@ use netlink_packet_core::EmitWriter;
 use netlink_packet_core::{
     append_u32_be, append_u64_be, parse_string, parse_u32_be, parse_u64_be,
     DecodeError, DefaultNla, Emitable, ErrorContext as _, Nla, NlaBuffer,
-    Parseable, ParseableParametrized, NLA_F_NESTED,
+    Parseable, ParseableParametrized,
 };
 
 use crate::nftables::{
@@ -69,11 +69,11 @@ impl Nla for NfChainAttribute {
             Self::Table(_) => NFTA_CHAIN_TABLE,
             Self::Handle(_) => NFTA_CHAIN_HANDLE,
             Self::Name(_) => NFTA_CHAIN_NAME,
-            Self::Hook(_) => NFTA_CHAIN_HOOK | NLA_F_NESTED,
+            Self::Hook(_) => NFTA_CHAIN_HOOK,
             Self::Policy(_) => NFTA_CHAIN_POLICY,
             Self::Use(_) => NFTA_CHAIN_USE,
             Self::Type(_) => NFTA_CHAIN_TYPE,
-            Self::Counter(_) => NFTA_CHAIN_COUNTERS | NLA_F_NESTED,
+            Self::Counter(_) => NFTA_CHAIN_COUNTERS,
             Self::Flags(_) => NFTA_CHAIN_FLAGS,
             Self::Id(_) => NFTA_CHAIN_ID,
             Self::UserData(_) => NFTA_CHAIN_USERDATA,

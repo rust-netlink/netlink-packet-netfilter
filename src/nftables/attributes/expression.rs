@@ -84,7 +84,7 @@ pub use self::{
 
 use netlink_packet_core::{
     parse_string, DecodeError, DefaultNla, Emitable, ErrorContext, Nla,
-    NlaBuffer, Parseable, ParseableParametrized, NLA_F_NESTED,
+    NlaBuffer, Parseable, ParseableParametrized,
 };
 
 const NFTA_EXPR_UNSPEC: u16 = 0;
@@ -417,7 +417,7 @@ impl Nla for NfExpressionAttribute {
         match self {
             Self::Unspecified => NFTA_EXPR_UNSPEC,
             Self::Name(_) => NFTA_EXPR_NAME,
-            Self::Data(_) => NFTA_EXPR_DATA | NLA_F_NESTED,
+            Self::Data(_) => NFTA_EXPR_DATA,
             Self::Other(attr) => attr.kind(),
         }
     }

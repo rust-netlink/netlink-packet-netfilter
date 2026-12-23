@@ -4,7 +4,7 @@ use netlink_packet_core::EmitWriter;
 
 use netlink_packet_core::{
     DecodeError, DefaultNla, Emitable as _, ErrorContext, Nla, NlaBuffer,
-    Parseable, NLA_F_NESTED,
+    Parseable,
 };
 use std::fmt::Debug;
 
@@ -43,7 +43,7 @@ impl<T: Nla> Nla for NfListAttribute<T> {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspecified => NFTA_LIST_UNSPEC,
-            Self::Element { kind, .. } => kind | NLA_F_NESTED,
+            Self::Element { kind, .. } => *kind,
             Self::Other(attr) => attr.kind(),
         }
     }

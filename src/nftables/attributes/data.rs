@@ -6,7 +6,7 @@ use std::fmt::Debug;
 
 use netlink_packet_core::{
     DecodeError, DefaultNla, Emitable as _, ErrorContext, Nla, NlaBuffer,
-    Parseable, NLA_F_NESTED,
+    Parseable,
 };
 
 use crate::nftables::attributes::NfVerdictAttribute;
@@ -42,7 +42,7 @@ impl Nla for NfDataAttribute {
         match self {
             Self::Unspecified => NFTA_DATA_UNSPEC,
             Self::Value(_) => NFTA_DATA_VALUE,
-            Self::Verdict(_) => NFTA_DATA_VERDICT | NLA_F_NESTED,
+            Self::Verdict(_) => NFTA_DATA_VERDICT,
             Self::Other(attr) => attr.kind(),
         }
     }

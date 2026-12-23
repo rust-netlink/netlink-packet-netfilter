@@ -9,7 +9,7 @@ use netlink_packet_core::{append_bytes, EncodeError};
 use netlink_packet_core::{
     append_u32_be, parse_string, parse_u32_be, DecodeError, DefaultNla,
     Emitable, ErrorContext as _, Nla, NlaBuffer, Parseable,
-    ParseableParametrized, NLA_F_NESTED,
+    ParseableParametrized,
 };
 
 const NF_INET_PRE_ROUTING: u32 = 0;
@@ -296,7 +296,7 @@ impl Nla for NfHook {
             Self::Number(_) => NFTA_HOOK_HOOKNUM,
             Self::Priority(_) => NFTA_HOOK_PRIORITY,
             Self::NetDeviceName(_) => NFTA_HOOK_DEV,
-            Self::NetDevices(_) => NFTA_HOOK_DEVS | NLA_F_NESTED,
+            Self::NetDevices(_) => NFTA_HOOK_DEVS,
             Self::Other(attr) => attr.kind(),
         }
     }
