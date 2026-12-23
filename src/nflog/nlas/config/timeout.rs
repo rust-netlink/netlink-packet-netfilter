@@ -2,7 +2,7 @@
 
 use netlink_packet_core::EmitWriter;
 
-use std::{convert::TryInto, time::Duration};
+use std::time::Duration;
 
 use netlink_packet_core::EncodeError;
 use netlink_packet_core::{append_u32_be, Nla};
