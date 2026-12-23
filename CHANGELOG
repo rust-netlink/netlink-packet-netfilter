@@ -1,4 +1,222 @@
 # Changelog
+
+## [Unreleased]
+
+### Breaking changes
+
+- Emit newly constructed nftables nested attributes without
+  `NLA_F_NESTED`, following the kernel dump convention. Geneve tunnel
+  options keep `NLA_F_NESTED` because the kernel parses them with
+  `nla_parse_nested()`. Existing captured messages still parse and re-emit
+  their original flags.
+- Add `NfNlaParseMode` and strict/legacy parsing entry points on
+  `NfNlaList`, `NftablesMessage`, and `NfMessage`. Strict mode requires raw
+  `NLA_F_NESTED` flags to match the canonical constructor form; legacy mode
+  remains the default because some kernel replies still set the flag.
+- Correct NFLOG conntrack-state decoding so reply states no longer map to
+  request-side state values.
+- Type `NfPacketHdr` hardware protocols as `EthernetProtocol` and TCP flag
+  masks as `NfTcpFlags`.
+- Decode ICMP and ICMPv6 tuple fields and DCCP and SCTP protocol
+  information instead of exposing their raw numeric forms.
+- Normalize TCP protocol-info and IP protocol variant names, and
+  `NfProtoFamily::ARP` to `NfProtoFamily::Arp`.
+- Decode complete singular nftables expressions, counter expression
+  attributes, and compatibility rule protocol values.
+- Type conntrack query and statistics messages with dedicated attribute
+  enums instead of generic attribute lists.
+- Change concatenated nftables set field lengths from bits to bytes and
+  expose `NfConntrackAttribute::Unspecified` with its nested variants.
+- Seal private fields on public NFLOG packet structs and rename configuration
+  flag constants to Rust casing.
+- Rename `NfMessage::sub_system` to `NfMessage::subsystem` and normalize
+  ARP hardware type names to match `netlink-packet-route`.
+- Align `NfHwAddr` with `LinkPhysId`: accept `AsRef<[u8]>`, return
+  `EncodeError` from `new`, and return `usize` from `len`.
+- Normalize `Unspec` attribute variants to `Unspecified`, including
+  `NfDataAttribute`, `NfListAttribute`, `NfExpressionAttribute`, and
+  `NfSetDescription`.
+- Replace `From<Duration>` for `NfTimeout` with fallible
+  `TryFrom<Duration>`.
+- Wrap nested `NfDataAttribute` values in `NfNla` for nftables `cmp`,
+  `immediate`, `bitwise`, set-element key/data/key-end attributes, and
+  verdict data so the inner `NFTA_DATA_*` raw type is preserved.
+- Rename `NfConntrackMessage::GetCtrZero` and
+  `NfConntrackMessageType::GetCtrZero` to `GetCounterZero`, matching the
+  accounting messages and the kernel's `counter` meaning.
+
+### New features
+
+- Add typed ipset messages and attributes for all kernel-facing
+  `IPSET_CMD_*` operations, including command flags, protocol/family/
+  revision metadata, create-time hash and bitmap parameters, nested IPv4 and
+  IPv6 address attributes, and element attributes such as ports, timeouts,
+  marks, counters, comments, skbinfo, interfaces, and Ethernet addresses.
+  Create-time and element-time attributes use distinct types because their
+  numeric namespaces overlap.
+- Add typed OS fingerprint messages and attributes for `OSF_MSG_ADD` and
+  `OSF_MSG_REMOVE`, including window-size modes, TCP option kinds, fixed-size
+  genre/version/subtype names, TTL/DF/segment-size fields, and the full
+  40-option fingerprint array.
+- Add typed netfilter queue messages and attributes for
+  `NFQNL_MSG_PACKET`, `NFQNL_MSG_VERDICT`, `NFQNL_MSG_VERDICT_BATCH`, and
+  `NFQNL_MSG_CONFIG`, including packet and verdict headers, marks,
+  timestamps, hardware addresses, payloads, conntrack information, VLAN
+  metadata, capture lengths, socket metadata, security contexts, and queue
+  copy/flag configuration.
+- Expose `NfConntrackInfo` from the `conntrack` module while keeping the
+  `nflog` re-export, since NFQUEUE packet attributes also use it.
+- Add typed netfilter accounting messages and attributes for
+  `NFNL_MSG_ACCT_NEW`, `GET`, `GET_CTRZERO`, `DEL`, and `OVERQUOTA`,
+  including quotas, counters, flags, and dump filters.
+- Add typed connection tracking expectation messages, tuples, masks,
+  NAT descriptions, flags, zones, helper/function names, and per-CPU
+  statistics for `NFNL_SUBSYS_CTNETLINK_EXP`.
+- Add typed netfilter hook inspection messages for `NFNL_SUBSYS_HOOK`,
+  including hook numbers, priorities, devices, functions, modules, and nested
+  chain information.
+- Add typed connection tracking helper messages, helper tuples, and
+  expectation policies for `NFNL_SUBSYS_CTHELPER`.
+- Add typed connection tracking timeout policy messages and attributes for
+  `NFNL_SUBSYS_CTNETLINK_TIMEOUT`, including named and default policies.
+- Add typed nftables compatibility requests for `NFNL_SUBSYS_NFT_COMPAT`,
+  including xtables match/target names, revisions, and types.
+- Add `acct`, `control`, `conntrack`, `conntrack-expectation`,
+  `conntrack-helper`, `conntrack-timeout`, `hook`, `ipset`, `nflog`,
+  `nft-compat`, `nftables`, `osf`, and `queue` Cargo features for subsystem-level opt-in
+  compilation, with all modules enabled by default through `all`. The
+  `conntrack-expectation` and `nflog` features enable `conntrack`; `nflog`
+  also enables `nftables` for shared packet attribute types.
+- Add typed nftables flow table messages and attributes for
+  `NFT_MSG_NEWFLOWTABLE`, `NFT_MSG_GETFLOWTABLE`,
+  `NFT_MSG_DELFLOWTABLE`, and `NFT_MSG_DESTROYFLOWTABLE`, including hook
+  devices and flow table flags.
+- Add typed nftables reset and destroy messages for rules, tables, chains,
+  sets, and set elements, reusing the existing message attribute types.
+- Add typed nftables stateful object messages and attributes for
+  `NFT_MSG_NEWOBJ`, `NFT_MSG_GETOBJ`, `NFT_MSG_DELOBJ`,
+  `NFT_MSG_GETOBJ_RESET`, and `NFT_MSG_DESTROYOBJ`, including counter,
+  quota, limit, connection limit, conntrack helper/timeout/expectation,
+  security mark, SYN proxy, and tunnel object data, including IPv4/IPv6
+  addresses, ports, flags, and VXLAN/ERSPAN/Geneve options.
+- Add typed nftables trace event messages and attributes, including
+  verdict, packet headers, interfaces, marks, and conntrack metadata.
+- Expose `parse_with_family` on `NfUlogMessage` and `NfPacketNla` for
+  family-aware standalone parsing of NFLOG payloads and packet attributes.
+- Recognize every current `NFNL_SUBSYS_*` identifier and add
+  `NfConntrackMessage` variants for counter-zero, statistics, dying, and
+  unconfirmed queries.
+- Add typed nftables `ct`, `fib`, `hash`, `limit`, `log`, `masq`, `nat`,
+  `numgen`, `queue`, `quota`, `redirect`, `reject`, `rt`, `socket`,
+  `synproxy`, `tproxy`, `tunnel`, xtables `match`/`target`, `dup`, `flow`,
+  `fwd`, `last`, `objref`, `osf`, `xfrm`, and `dynset` expressions, plus
+  typed `counter` expressions and complete `NfExpressions` decoding for the
+  kernel expression families represented by this crate.
+- Expose family-aware parsing on `NfChainMessage` and `NftablesMessage` so
+  chain hook numbers are interpreted with the correct protocol family.
+- Enumerate remaining IP protocol and nftables compatibility protocol values
+  while preserving unknown values through `Other`.
+
+### Bug fixes
+
+- Preserve the presence or absence of `NLA_F_NESTED` on nested nftables data
+  attributes, including kernel replies that omit the flag on verdict data.
+- Reject mismatched conntrack tuple IP families, trailing fixed-width
+  payload bytes, and non-empty payloads on recognized empty attributes.
+- Validate `NfHwAddr` declared lengths during parsing so accessors cannot
+  disagree, and reject overflow in timeout duration conversion.
+- Preserve ambiguous chain hook numbers as `NfHookNumber::Other` when
+  parsing without an `nfnetlink` family.
+- Add real nlmon round-trip coverage for nftables trace, object, flow table,
+  reset, and destroy messages, plus ICMP, ICMPv6, DCCP, SCTP, conntrack
+  queries, NFLOG hardware/VLAN metadata, and nftables counter expressions.
+
+## [1.0.0-rc1] - 2026-12-18
+### Breaking changes
+ - Use `netlink-packet-core` 1.0.0 and migrate to its fallible `EmitWriter`
+   emission API, validated `NlaBuffer`, and flag-aware `Nla::kind()`.
+ - Prefix public API types with `Nf` for a consistent namespace:
+   `NetfilterHeader` -> `NfHeader`, `NetfilterMessage` -> `NfMessage`,
+   `NetfilterMessageInner` -> `NfMessageInner`, `NetfilterProtoFamily` ->
+   `NfProtoFamily`, `NetfilterSubsystem` -> `NfSubsystem`, and similarly for
+   the `conntrack`, `nflog`, `nftables`, and `control` public types.
+ - Normalize acronyms in public names: `IPv4`, `IPv6`, and `DECNet` became
+   `Ipv4`, `Ipv6`, and `Decnet`; `IPTuple`, `ProtoInfoTCP`, and `TCPFlags`
+   became `NfIpTuple`, `NfProtoInfoTcp`, and `NfTcpFlags`.
+ - Remove redundant `Cta` prefixes from `NfConntrackAttribute` variants.
+ - Apply Rust-style acronym and terminology casing: `NfTimeStamp` ->
+   `NfTimestamp`, `NfTablesMessage`/`NfTablesMessageType` ->
+   `NftablesMessage`/`NftablesMessageType`, `NfULogMessage`/
+   `NfULogMessageType` -> `NfUlogMessage`/`NfUlogMessageType`,
+   `NfSubsystem::None`/`NfSubsystem::ULog`/`NfSubsystem::NfTables` ->
+   `NfSubsystem::Control`/`NfSubsystem::Ulog`/`NfSubsystem::Nftables`,
+   `NfMessageInner::None`/`ULog`/`NfTables` -> `Control`/`Ulog`/`Nftables`,
+   and the `none` module -> `control`.
+ - Rename misspelled public identifiers: `NlBufSiz` -> `NlBufSize`,
+   `GreatherThanEqual` -> `GreaterThanEqual`, `ObjectRefrence` ->
+   `ObjectReference`, and `Persisent` -> `Persistent`.
+ - Rename `NfMessage::subsys()` to `NfMessage::subsystem()` and expose the
+   combined 16-bit message type from `NfMessage::message_type()`.
+ - Hide wire-format buffer types (`NetfilterHeaderBuffer`, `TCPFlagsBuffer`,
+   `ConfigModeBuffer`, `HwAddrBuffer`, `PacketHdrBuffer`, `TimestampBuffer`).
+ - Store unknown netfilter messages as opaque payloads. Unknown subsystems use
+   `NfMessageInner::Other(DefaultMessage)` and unknown types inside known
+   subsystems use `Other(NfDefaultMessage)`; the `Other` variants on the
+   subsystem message enums are now tuple variants.
+ - Remove the raw `Trace`, `NewObject`, `GetObject`, `DeleteObject`,
+   `NewFlowTable`, `GetFlowTable`, and `DeleteFlowTable` variants from
+   `NftablesMessage`. These message types are now preserved as
+   `NftablesMessage::Other(NfDefaultMessage)` so typed variants can be added
+   later without changing an existing variant's payload type.
+ - Mark the growable nftables message containers (`NfTableMessage`,
+   `NfChainMessage`, `NfRuleMessage`, `NfSetMessage`, `NfSetElementMessage`,
+   and `NfGenMessage`) as `#[non_exhaustive]`.
+ - Require Rust 1.77 and edition 2021, and bump the package version to
+   `1.0.0-rc1`.
+
+### Migration notes
+ - Update imports and constructors from `Netfilter*` to `Nf*`; module names
+   `conntrack`, `nflog`, and `nftables` are unchanged, while `none` is now
+   `control`.
+ - Replace `NetfilterMessageInner::Other { subsys, message_type, attributes }`
+   with `NfMessageInner::Other(DefaultMessage::new(message_type, payload))`.
+   For subsystem messages, replace `Other { message_type, attributes }` with
+   `Other(NfDefaultMessage::new(message_type, payload))`, where `payload` is
+   the raw bytes after the 4-byte netfilter header.
+ - Replace the removed nftables raw variants with
+   `NftablesMessage::Other(NfDefaultMessage::new(message_type, payload))`.
+   `NftablesMessage::message_type()` still reports the known message type.
+ - Rename `NfTimeStamp` to `NfTimestamp`, `NfTables*` to `Nftables*`,
+   `NfULog*` to `NfUlog*`, and the corresponding `NfSubsystem` and
+   `NfMessageInner` variants (`None` -> `Control`, `ULog` -> `Ulog`,
+   `NfTables` -> `Nftables`).
+ - Update emission code for `netlink-packet-core` 1.0: `Emitable::emit` returns
+   `Result<(), EncodeError>` and nested emitters receive an `EmitWriter`.
+ - Replace calls to `NetfilterMessage::subsys()` with `subsystem()`.
+
+### New features
+ - Re-export `netlink_packet_core::DefaultMessage` and add `NfDefaultMessage`
+   for opaque subsystem messages with an 8-bit message type.
+ - Expose `NfMessage::message_type()` and `NfMessage::subsystem()`.
+ - Expose `NfControlMessageType` from the `control` module.
+ - Add constructors and accessors for `NfTcpFlags`, `NfConfigMode`,
+   `NfTimeout`, `NfHwAddr`, `NfPacketHdr`, and `NfTimestamp`.
+ - Add crate-level, module-level, and public item documentation with emit and
+   parse examples.
+ - Add a downstream-style public API test that constructs every public value
+   and message type.
+
+### Bug fixes
+ - Preserve `NLA_F_NESTED` for unknown conntrack tuple and protocol-info
+   attributes.
+ - Preserve arbitrary raw payloads and non-canonical NLA padding in unknown
+   messages across parse/emit round trips.
+ - Preserve unknown `NfConfigFlags` bits by retaining the bits instead of
+   truncating them.
+ - Add nlmon capture tests for NFLOG messages and raw nftables trace, object,
+   and flow-table messages.
+ - Fix the `LICENSE-MIT` file to contain the MIT license.
+
 ## [0.4.0] - 2026-08-22
 ### Breaking changes
  - Use netlink-packet-core 0.9.0. (86a7fe5)

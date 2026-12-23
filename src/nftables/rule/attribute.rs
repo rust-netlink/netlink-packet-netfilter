@@ -1,14 +1,21 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use netlink_packet_core::{
     append_u32_be, append_u64_be, parse_string, parse_u32_be, parse_u64_be,
     DecodeError, DefaultNla, Emitable as _, ErrorContext as _, Nla, NlaBuffer,
-    NlasIterator, Parseable, NLA_F_NESTED,
+    Parseable,
 };
 
-use crate::nftables::attributes::{
-    list::VecListAttribute, ExpressionAttribute, ListAttribute,
+use crate::nftables::{
+    attributes::{
+        list::VecListAttribute, NfExpressionAttribute, NfListAttribute,
+    },
+    rule::NfRuleCompatAttribute,
 };
+use crate::nlas::validate_empty_payload;
+use crate::NfNlaList;
 use netlink_packet_core::{append_bytes, EncodeError};
 
 const NFTA_RULE_UNSPEC: u16 = 0;
@@ -24,9 +31,11 @@ const NFTA_RULE_ID: u16 = 9;
 const NFTA_RULE_POSITION_ID: u16 = 10;
 const NFTA_RULE_CHAIN_ID: u16 = 11;
 
+/// nftables rule attribute (`NFTA_RULE_*`).
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum RuleAttribute {
+pub enum NfRuleAttribute {
+    /// Unspecified attribute (`NFTA_RULE_UNSPEC`).
     Unspecified,
     /// Name of the table containing the rule.
     Table(String),
@@ -35,9 +44,9 @@ pub enum RuleAttribute {
     /// Numeric handle of the rule.
     Handle(u64),
     /// List of expressions in the rule.
-    Expressions(Vec<ListAttribute<ExpressionAttribute>>),
+    Expressions(NfNlaList<NfListAttribute<NfExpressionAttribute>>),
     /// Compatibility specifications of the rule.
-    Compat(Vec<DefaultNla>),
+    Compat(NfNlaList<NfRuleCompatAttribute>),
     /// Numeric handle of the previous rule.
     Position(u64),
     /// Custom user data attached to the rule.
@@ -48,20 +57,21 @@ pub enum RuleAttribute {
     PositionId(u32),
     /// Add the rule to chain by ID.
     ///
-    /// Alternative to [RuleAttribute::Chain].
+    /// Alternative to [NfRuleAttribute::Chain].
     ChainId(u32),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 
-impl Nla for RuleAttribute {
+impl Nla for NfRuleAttribute {
     fn kind(&self) -> u16 {
         match self {
             Self::Unspecified => NFTA_RULE_UNSPEC,
             Self::Table(_) => NFTA_RULE_TABLE,
             Self::Chain(_) => NFTA_RULE_CHAIN,
             Self::Handle(_) => NFTA_RULE_HANDLE,
-            Self::Expressions(_) => NFTA_RULE_EXPRESSIONS | NLA_F_NESTED,
-            Self::Compat(_) => NFTA_RULE_COMPAT | NLA_F_NESTED,
+            Self::Expressions(_) => NFTA_RULE_EXPRESSIONS,
+            Self::Compat(_) => NFTA_RULE_COMPAT,
             Self::Position(_) => NFTA_RULE_POSITION,
             Self::UserData(_) => NFTA_RULE_USERDATA,
             Self::Id(_) => NFTA_RULE_ID,
@@ -71,7 +81,7 @@ impl Nla for RuleAttribute {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspecified => {}
             Self::Table(string) | Self::Chain(string) => {
@@ -81,8 +91,8 @@ impl Nla for RuleAttribute {
             Self::Handle(value) | Self::Position(value) => {
                 append_u64_be(out, *value)
             }
-            Self::Expressions(attrs) => attrs.as_slice().emit(out)?,
-            Self::Compat(attrs) => attrs.as_slice().emit(out)?,
+            Self::Expressions(attrs) => attrs.emit_nested(out)?,
+            Self::Compat(attrs) => attrs.emit_nested(out)?,
             Self::UserData(bytes) => append_bytes(out, bytes.as_slice()),
             Self::Id(value)
             | Self::PositionId(value)
@@ -91,18 +101,16 @@ impl Nla for RuleAttribute {
         }
         Ok(())
     }
-
-    fn is_nested(&self) -> bool {
-        matches!(self, Self::Expressions(_) | Self::Compat(_))
-            || (self.kind() & NLA_F_NESTED) != 0
-    }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for RuleAttribute {
+impl<'a> Parseable<NlaBuffer<'a>> for NfRuleAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
-            NFTA_RULE_UNSPEC => Self::Unspecified,
+        Ok(match buf.kind_bare() {
+            NFTA_RULE_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_RULE_UNSPEC")?;
+                Self::Unspecified
+            }
             NFTA_RULE_TABLE => Self::Table(
                 parse_string(payload)
                     .context("invalid NFTA_RULE_TABLE value")?,
@@ -120,13 +128,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for RuleAttribute {
                     .context("invalid NFTA_RULE_EXPRESSIONS value")?
                     .0,
             ),
-            NFTA_RULE_COMPAT => {
-                let mut nlas = vec![];
-                for nla in NlasIterator::new(payload)? {
-                    nlas.push(DefaultNla::parse(&nla)?);
-                }
-                Self::Compat(nlas)
-            }
+            NFTA_RULE_COMPAT => Self::Compat(
+                NfNlaList::parse(payload)
+                    .context("invalid NFTA_RULE_COMPAT value")?,
+            ),
             NFTA_RULE_POSITION => Self::Position(
                 parse_u64_be(payload)
                     .context("invalid NFTA_RULE_POSITION value")?,

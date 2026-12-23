@@ -5,10 +5,11 @@ mod packet;
 
 pub use self::{
     config::{
-        ConfigCmd, ConfigFlags, ConfigMode, ConfigNla, CopyMode, Timeout,
+        NfConfigCmd, NfConfigFlags, NfConfigMode, NfConfigNla, NfCopyMode,
+        NfTimeout,
     },
     packet::{
-        HwAddr, HwAddrBuffer, PacketHdr, PacketHdrBuffer, PacketNla, TimeStamp,
-        TimeStampBuffer,
+        NfArpHwType, NfConntrackInfo, NfHwAddr, NfPacketHdr, NfPacketHook,
+        NfPacketNla, NfTimestamp, NfVlanAttribute,
     },
 };

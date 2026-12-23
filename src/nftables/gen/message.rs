@@ -2,17 +2,21 @@
 
 use netlink_packet_core::{DecodeError, ErrorContext as _, Parseable};
 
-use crate::nftables::gen::GenAttribute;
-use crate::nlas::parse_all_nlas;
+use crate::nftables::gen::NfGenAttribute;
 
-#[derive(Debug, PartialEq, Eq, Clone)]
-pub struct GenMessage {
-    pub attributes: Vec<GenAttribute>,
+use crate::NfNlaList;
+
+/// Generation message attributes for `NFT_MSG_NEWGEN` and `NFT_MSG_GETGEN`.
+#[derive(Debug, PartialEq, Eq, Clone, Default)]
+#[non_exhaustive]
+pub struct NfGenMessage {
+    /// Generation attributes.
+    pub attributes: NfNlaList<NfGenAttribute>,
 }
 
-impl Parseable<[u8]> for GenMessage {
+impl Parseable<[u8]> for NfGenMessage {
     fn parse(buf: &[u8]) -> Result<Self, DecodeError> {
-        let attributes = parse_all_nlas(buf, |buf| GenAttribute::parse(&buf))
+        let attributes = NfNlaList::<NfGenAttribute>::parse(buf)
             .context("failed to parse gen message nla")?;
         Ok(Self { attributes })
     }

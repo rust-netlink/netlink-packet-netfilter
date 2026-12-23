@@ -1,36 +1,44 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use netlink_packet_core::{
-    DecodeError, DefaultNla, Emitable, Parseable, ParseableParametrized,
+    DecodeError, Emitable, Parseable, ParseableParametrized,
 };
 
-use crate::nflog::{ConfigNla, PacketNla};
-use crate::nlas::parse_all_nlas;
+use crate::nflog::{NfConfigNla, NfPacketNla};
+use crate::nlas::parse_nf_nla_list_with;
+use crate::{NfDefaultMessage, NfNlaList, NfProtoFamily};
 use netlink_packet_core::EncodeError;
 
+/// NFLOG (`NFNL_SUBSYS_ULOG`) message payload.
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum ULogMessage {
-    Config(Vec<ConfigNla>),
-    Packet(Vec<PacketNla>),
-    Other {
-        message_type: u8,
-        nlas: Vec<DefaultNla>,
-    },
+pub enum NfUlogMessage {
+    /// NFLOG configuration message (`NFULNL_MSG_CONFIG`).
+    Config(NfNlaList<NfConfigNla>),
+    /// Logged packet message (`NFULNL_MSG_PACKET`).
+    Packet(NfNlaList<NfPacketNla>),
+    /// A Ulog message whose type is unknown to this crate.
+    Other(NfDefaultMessage),
 }
 
 const NFULNL_MSG_CONFIG: u8 = libc::NFULNL_MSG_CONFIG as u8;
 const NFULNL_MSG_PACKET: u8 = libc::NFULNL_MSG_PACKET as u8;
 
+/// NFLOG message type (`NFULNL_MSG_*`).
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
-pub enum ULogMessageType {
+pub enum NfUlogMessageType {
+    /// Configuration message (`NFULNL_MSG_CONFIG`).
     Config,
+    /// Logged packet message (`NFULNL_MSG_PACKET`).
     Packet,
+    /// Unknown or unsupported message type.
     Other(u8),
 }
 
-impl From<u8> for ULogMessageType {
+impl From<u8> for NfUlogMessageType {
     fn from(value: u8) -> Self {
         match value {
             NFULNL_MSG_CONFIG => Self::Config,
@@ -40,57 +48,71 @@ impl From<u8> for ULogMessageType {
     }
 }
 
-impl From<ULogMessageType> for u8 {
-    fn from(value: ULogMessageType) -> Self {
+impl From<NfUlogMessageType> for u8 {
+    fn from(value: NfUlogMessageType) -> Self {
         match value {
-            ULogMessageType::Config => NFULNL_MSG_CONFIG,
-            ULogMessageType::Packet => NFULNL_MSG_PACKET,
-            ULogMessageType::Other(v) => v,
+            NfUlogMessageType::Config => NFULNL_MSG_CONFIG,
+            NfUlogMessageType::Packet => NFULNL_MSG_PACKET,
+            NfUlogMessageType::Other(v) => v,
         }
     }
 }
 
-impl ULogMessage {
-    pub fn message_type(&self) -> ULogMessageType {
+impl NfUlogMessage {
+    /// Return the NFLOG message type.
+    pub fn message_type(&self) -> NfUlogMessageType {
         match self {
-            ULogMessage::Config(_) => ULogMessageType::Config,
-            ULogMessage::Packet(_) => ULogMessageType::Packet,
-            ULogMessage::Other { message_type, .. } => (*message_type).into(),
+            NfUlogMessage::Config(_) => NfUlogMessageType::Config,
+            NfUlogMessage::Packet(_) => NfUlogMessageType::Packet,
+            NfUlogMessage::Other(message) => message.message_type().into(),
         }
     }
 }
 
-impl Emitable for ULogMessage {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+impl Emitable for NfUlogMessage {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            ULogMessage::Config(nlas) => nlas.as_slice().emit(out)?,
-            ULogMessage::Packet(nlas) => nlas.as_slice().emit(out)?,
-            ULogMessage::Other { nlas, .. } => nlas.as_slice().emit(out)?,
+            NfUlogMessage::Config(nlas) => nlas.emit_nested(out)?,
+            NfUlogMessage::Packet(nlas) => nlas.emit_nested(out)?,
+            NfUlogMessage::Other(message) => message.emit_nested(out)?,
         };
         Ok(())
     }
 }
 
-impl ParseableParametrized<[u8], u8> for ULogMessage {
+impl NfUlogMessage {
+    /// Parse an NFLOG message using the `nfgenmsg` protocol family.
+    ///
+    /// The family determines how the hook number in `NFULA_PACKET_HDR` is
+    /// interpreted. Use [`ParseableParametrized::parse_with_param`] when no
+    /// family is available; the hook is then preserved as
+    /// [`crate::nflog::NfPacketHook::Other`].
+    pub fn parse_with_family(
+        buf: &[u8],
+        message_type: u8,
+        family: NfProtoFamily,
+    ) -> Result<Self, DecodeError> {
+        Ok(match NfUlogMessageType::from(message_type) {
+            NfUlogMessageType::Config => {
+                NfUlogMessage::Config(NfNlaList::parse(buf)?)
+            }
+            NfUlogMessageType::Packet => {
+                NfUlogMessage::Packet(parse_nf_nla_list_with(buf, |nla_buf| {
+                    NfPacketNla::parse_with_family(&nla_buf, family)
+                })?)
+            }
+            NfUlogMessageType::Other(message_type) => NfUlogMessage::Other(
+                NfDefaultMessage::new(message_type, buf.to_vec()),
+            ),
+        })
+    }
+}
+
+impl ParseableParametrized<[u8], u8> for NfUlogMessage {
     fn parse_with_param(
         buf: &[u8],
         message_type: u8,
     ) -> Result<Self, DecodeError> {
-        Ok(match ULogMessageType::from(message_type) {
-            ULogMessageType::Config => {
-                let nlas =
-                    parse_all_nlas(buf, |nla_buf| ConfigNla::parse(&nla_buf))?;
-                ULogMessage::Config(nlas)
-            }
-            ULogMessageType::Packet => {
-                let nlas =
-                    parse_all_nlas(buf, |nla_buf| PacketNla::parse(&nla_buf))?;
-                ULogMessage::Packet(nlas)
-            }
-            ULogMessageType::Other(message_type) => ULogMessage::Other {
-                message_type,
-                nlas: crate::nlas::default_nlas(buf)?,
-            },
-        })
+        Self::parse_with_family(buf, message_type, NfProtoFamily::Unspec)
     }
 }

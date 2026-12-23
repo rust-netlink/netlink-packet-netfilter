@@ -5,5 +5,5 @@ mod flags;
 mod message;
 
 pub use self::{
-    attribute::TableAttribute, flags::TableFlags, message::TableMessage,
+    attribute::NfTableAttribute, flags::NfTableFlags, message::NfTableMessage,
 };

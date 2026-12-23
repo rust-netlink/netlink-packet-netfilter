@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
 
+//! Dump connection tracking entries from the kernel.
 use libc::NETLINK_NETFILTER;
 use netlink_packet_core::{
     Emitable, NetlinkHeader, NetlinkMessage, NetlinkPayload, NLM_F_DUMP,
     NLM_F_REQUEST,
 };
 use netlink_packet_netfilter::{
-    conntrack::ConntrackMessage, NetfilterHeader, NetfilterMessage,
-    NetfilterProtoFamily,
+    conntrack::NfConntrackMessage, NfHeader, NfMessage, NfProtoFamily,
 };
 use netlink_sys::{Socket, SocketAddr};
 
 fn main() {
-    let socket = Socket::new(NETLINK_NETFILTER as isize).unwrap();
+    let socket = Socket::new(NETLINK_NETFILTER).unwrap();
     let _port_number = socket.bind_auto().unwrap().port_number();
     socket.connect(&SocketAddr::new(0, 0)).unwrap();
 
@@ -20,9 +20,9 @@ fn main() {
     nl_hdr.flags = NLM_F_REQUEST | NLM_F_DUMP;
     let packet = NetlinkMessage::new(
         nl_hdr,
-        NetlinkPayload::from(NetfilterMessage::new(
-            NetfilterHeader::new(NetfilterProtoFamily::IPv4, 0, 0),
-            ConntrackMessage::Get(vec![]),
+        NetlinkPayload::from(NfMessage::new(
+            NfHeader::new(NfProtoFamily::Ipv4, 0, 0),
+            NfConntrackMessage::Get(vec![].into()),
         )),
     );
 
@@ -39,11 +39,11 @@ fn main() {
 
     // we set the NLM_F_DUMP flag so we expect a multipart rx_packet in
     // response.
-    while let Ok(size) = socket.recv(&mut &mut receive_buffer[..], 0) {
+    while let Ok(size) = socket.recv(&mut receive_buffer[..], 0) {
         loop {
             let bytes = &receive_buffer[offset..];
             let rx_packet =
-                <NetlinkMessage<NetfilterMessage>>::deserialize(bytes).unwrap();
+                <NetlinkMessage<NfMessage>>::deserialize(bytes).unwrap();
             println!("<<< {rx_packet:?}");
 
             if matches!(rx_packet.payload, NetlinkPayload::Done(_)) {

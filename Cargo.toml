@@ -2,7 +2,8 @@
 authors = ["Loïc Damien <loic.damien@dzamlo.ch>"]
 name = "netlink-packet-netfilter"
 version = "0.4.0"
-edition = "2018"
+edition = "2021"
+rust-version = "1.77"
 
 homepage = "https://github.com/rust-netlink/netlink-packet-netfilter"
 keywords = ["netlink", "linux", "netfilter"]
@@ -12,11 +13,58 @@ repository = "https://github.com/rust-netlink/netlink-packet-netfilter"
 description = "netlink packet types for the netfilter subprotocol"
 
 [dependencies]
-netlink-packet-core = "1.0.0-rc2"
+netlink-packet-core = "1.0.0"
 bitflags = "2.10.0"
 libc = "0.2.77"
 derive_more = "0.99.16"
 zerocopy = { version = "0.8", features = ["derive"] }
 
+[features]
+default = ["all"]
+
+# Enable every typed netfilter subsystem. This is the default and matches the
+# behavior of releases from before the subsystem modules became optional.
+all = ["acct", "control", "conntrack", "conntrack-expectation", "conntrack-helper", "conntrack-timeout", "hook", "nflog", "nft-compat", "ipset", "nftables", "osf", "queue"]
+
+# Netfilter accounting messages (`NFNL_SUBSYS_ACCT`).
+acct = []
+# ipset messages (`NFNL_SUBSYS_IPSET`).
+ipset = []
+# nftables compatibility requests (`NFNL_SUBSYS_NFT_COMPAT`).
+nft-compat = []
+# nfnetlink control and batch framing messages (`NFNL_SUBSYS_NONE`).
+control = []
+# Connection tracking messages (`NFNL_SUBSYS_CTNETLINK`).
+conntrack = []
+# Connection tracking expectations (`NFNL_SUBSYS_CTNETLINK_EXP`).
+# Enables `conntrack` because expectation tuples reuse its public tuple types.
+conntrack-expectation = ["conntrack"]
+# Connection tracking helpers (`NFNL_SUBSYS_CTHELPER`).
+conntrack-helper = []
+# Connection tracking timeout policies (`NFNL_SUBSYS_CTNETLINK_TIMEOUT`).
+conntrack-timeout = []
+# Netfilter hook inspection (`NFNL_SUBSYS_HOOK`).
+hook = []
+# NFLOG configuration and packet messages (`NFNL_SUBSYS_ULOG`).
+# Enables `conntrack` and `nftables` because NFLOG packet attributes reuse
+# conntrack attributes and nftables hook-number types.
+nflog = ["conntrack", "nftables"]
+# nftables messages (`NFNL_SUBSYS_NFTABLES`).
+nftables = []
+# OS fingerprint messages (`NFNL_SUBSYS_OSF`).
+osf = []
+# Netfilter queue messages (`NFNL_SUBSYS_QUEUE`).
+# Enables `conntrack` and `conntrack-expectation` because queued packets
+# embed conntrack and expectation attributes.
+queue = ["conntrack", "conntrack-expectation"]
+
 [dev-dependencies]
-netlink-sys = { version = "1.0.0-rc2" }
+netlink-sys = { version = "1.0.0-rc3" }
+
+[[example]]
+name = "dump_conntrack"
+required-features = ["conntrack"]
+
+[[example]]
+name = "nflog"
+required-features = ["nflog"]

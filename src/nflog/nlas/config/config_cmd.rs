@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use netlink_packet_core::EncodeError;
 use netlink_packet_core::Nla;
 
@@ -10,49 +12,56 @@ const NFULNL_CFG_CMD_UNBIND: u8 = libc::NFULNL_CFG_CMD_UNBIND as u8;
 const NFULNL_CFG_CMD_PF_BIND: u8 = libc::NFULNL_CFG_CMD_PF_BIND as u8;
 const NFULNL_CFG_CMD_PF_UNBIND: u8 = libc::NFULNL_CFG_CMD_PF_UNBIND as u8;
 
+/// NFLOG configuration command (`NFULNL_CFG_CMD_*`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum ConfigCmd {
+pub enum NfConfigCmd {
+    /// No command (`NFULNL_CFG_CMD_NONE`).
     None,
+    /// Bind to an NFLOG group (`NFULNL_CFG_CMD_BIND`).
     Bind,
+    /// Unbind from an NFLOG group (`NFULNL_CFG_CMD_UNBIND`).
     Unbind,
+    /// Bind a protocol family to the NFLOG logger (`NFULNL_CFG_CMD_PF_BIND`).
     PfBind,
+    /// Unbind a protocol family (`NFULNL_CFG_CMD_PF_UNBIND`).
     PfUnbind,
+    /// Unknown or unsupported command.
     Other(u8),
 }
 
-impl From<ConfigCmd> for u8 {
-    fn from(cmd: ConfigCmd) -> Self {
+impl From<NfConfigCmd> for u8 {
+    fn from(cmd: NfConfigCmd) -> Self {
         match cmd {
-            ConfigCmd::None => NFULNL_CFG_CMD_NONE,
-            ConfigCmd::Bind => NFULNL_CFG_CMD_BIND,
-            ConfigCmd::Unbind => NFULNL_CFG_CMD_UNBIND,
-            ConfigCmd::PfBind => NFULNL_CFG_CMD_PF_BIND,
-            ConfigCmd::PfUnbind => NFULNL_CFG_CMD_PF_UNBIND,
-            ConfigCmd::Other(cmd) => cmd,
+            NfConfigCmd::None => NFULNL_CFG_CMD_NONE,
+            NfConfigCmd::Bind => NFULNL_CFG_CMD_BIND,
+            NfConfigCmd::Unbind => NFULNL_CFG_CMD_UNBIND,
+            NfConfigCmd::PfBind => NFULNL_CFG_CMD_PF_BIND,
+            NfConfigCmd::PfUnbind => NFULNL_CFG_CMD_PF_UNBIND,
+            NfConfigCmd::Other(cmd) => cmd,
         }
     }
 }
 
-impl From<u8> for ConfigCmd {
+impl From<u8> for NfConfigCmd {
     fn from(cmd: u8) -> Self {
         match cmd {
-            NFULNL_CFG_CMD_NONE => ConfigCmd::None,
-            NFULNL_CFG_CMD_BIND => ConfigCmd::Bind,
-            NFULNL_CFG_CMD_UNBIND => ConfigCmd::Unbind,
-            NFULNL_CFG_CMD_PF_BIND => ConfigCmd::PfBind,
-            NFULNL_CFG_CMD_PF_UNBIND => ConfigCmd::PfUnbind,
-            cmd => ConfigCmd::Other(cmd),
+            NFULNL_CFG_CMD_NONE => NfConfigCmd::None,
+            NFULNL_CFG_CMD_BIND => NfConfigCmd::Bind,
+            NFULNL_CFG_CMD_UNBIND => NfConfigCmd::Unbind,
+            NFULNL_CFG_CMD_PF_BIND => NfConfigCmd::PfBind,
+            NFULNL_CFG_CMD_PF_UNBIND => NfConfigCmd::PfUnbind,
+            cmd => NfConfigCmd::Other(cmd),
         }
     }
 }
 
-impl Nla for ConfigCmd {
+impl Nla for NfConfigCmd {
     fn kind(&self) -> u16 {
         NFULA_CFG_CMD
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         out.push((*self).into());
         Ok(())
     }

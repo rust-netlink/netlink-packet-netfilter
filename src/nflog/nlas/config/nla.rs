@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: MIT
 
-use derive_more::{From, IsVariant};
+use netlink_packet_core::EmitWriter;
+
+use derive_more::From;
 use netlink_packet_core::{
     append_u32_be, parse_u16_be, parse_u32_be, parse_u8, DecodeError,
     DefaultNla, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
-use crate::nflog::nlas::config::{ConfigCmd, ConfigFlags, ConfigMode, Timeout};
+use crate::nflog::nlas::config::{
+    NfConfigCmd, NfConfigFlags, NfConfigMode, NfTimeout,
+};
 use netlink_packet_core::EncodeError;
 
 const NFULA_CFG_CMD: u16 = libc::NFULA_CFG_CMD as u16;
@@ -16,83 +20,150 @@ const NFULA_CFG_NLBUFSIZ: u16 = libc::NFULA_CFG_NLBUFSIZ as u16;
 const NFULA_CFG_QTHRESH: u16 = libc::NFULA_CFG_QTHRESH as u16;
 const NFULA_CFG_TIMEOUT: u16 = libc::NFULA_CFG_TIMEOUT as u16;
 
-#[derive(Clone, Debug, PartialEq, Eq, From, IsVariant)]
+/// NFLOG configuration attribute (`NFULA_CFG_*`).
+#[derive(Clone, Debug, PartialEq, Eq, From)]
 #[non_exhaustive]
-pub enum ConfigNla {
-    Cmd(ConfigCmd),
-    Mode(ConfigMode),
+pub enum NfConfigNla {
+    /// Configuration command (`NFULA_CFG_CMD`).
+    Cmd(NfConfigCmd),
+    /// Copy mode configuration (`NFULA_CFG_MODE`).
+    Mode(NfConfigMode),
+    /// Netlink receive buffer size in bytes (`NFULA_CFG_NLBUFSIZ`).
     #[from(ignore)]
-    NlBufSiz(u32),
-    Timeout(Timeout),
+    NlBufSize(u32),
+    /// Timeout for queued packets (`NFULA_CFG_TIMEOUT`).
+    Timeout(NfTimeout),
+    /// Queue threshold before flushing (`NFULA_CFG_QTHRESH`).
     #[from(ignore)]
     QThresh(u32),
-    Flags(ConfigFlags),
+    /// Configuration flags (`NFULA_CFG_FLAGS`).
+    Flags(NfConfigFlags),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 
-impl Nla for ConfigNla {
+impl NfConfigNla {
+    /// Return whether this is a [`NfConfigNla::Cmd`] attribute.
+    pub fn is_cmd(&self) -> bool {
+        matches!(self, Self::Cmd(_))
+    }
+
+    /// Return whether this is a [`NfConfigNla::Mode`] attribute.
+    pub fn is_mode(&self) -> bool {
+        matches!(self, Self::Mode(_))
+    }
+
+    /// Return whether this is a [`NfConfigNla::NlBufSize`] attribute.
+    pub fn is_nl_buf_size(&self) -> bool {
+        matches!(self, Self::NlBufSize(_))
+    }
+
+    /// Return whether this is a [`NfConfigNla::Timeout`] attribute.
+    pub fn is_timeout(&self) -> bool {
+        matches!(self, Self::Timeout(_))
+    }
+
+    /// Return whether this is a [`NfConfigNla::QThresh`] attribute.
+    pub fn is_q_thresh(&self) -> bool {
+        matches!(self, Self::QThresh(_))
+    }
+
+    /// Return whether this is a [`NfConfigNla::Flags`] attribute.
+    pub fn is_flags(&self) -> bool {
+        matches!(self, Self::Flags(_))
+    }
+
+    /// Return whether this is an unknown [`NfConfigNla::Other`] attribute.
+    pub fn is_other(&self) -> bool {
+        matches!(self, Self::Other(_))
+    }
+}
+
+impl Nla for NfConfigNla {
     fn kind(&self) -> u16 {
         match self {
-            ConfigNla::Cmd(attr) => attr.kind(),
-            ConfigNla::Mode(attr) => attr.kind(),
-            ConfigNla::NlBufSiz(_) => NFULA_CFG_NLBUFSIZ,
-            ConfigNla::Timeout(attr) => attr.kind(),
-            ConfigNla::QThresh(_) => NFULA_CFG_QTHRESH,
-            ConfigNla::Flags(attr) => attr.kind(),
-            ConfigNla::Other(attr) => attr.kind(),
+            NfConfigNla::Cmd(attr) => attr.kind(),
+            NfConfigNla::Mode(attr) => attr.kind(),
+            NfConfigNla::NlBufSize(_) => NFULA_CFG_NLBUFSIZ,
+            NfConfigNla::Timeout(attr) => attr.kind(),
+            NfConfigNla::QThresh(_) => NFULA_CFG_QTHRESH,
+            NfConfigNla::Flags(attr) => attr.kind(),
+            NfConfigNla::Other(attr) => attr.kind(),
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            ConfigNla::Cmd(attr) => return attr.emit_value(out),
-            ConfigNla::Mode(attr) => return attr.emit_value(out),
-            ConfigNla::NlBufSiz(buf_siz) => {
-                append_u32_be(out, *buf_siz);
+            NfConfigNla::Cmd(attr) => return attr.emit_value(out),
+            NfConfigNla::Mode(attr) => return attr.emit_value(out),
+            NfConfigNla::NlBufSize(buf_size) => {
+                append_u32_be(out, *buf_size);
             }
-            ConfigNla::Timeout(attr) => return attr.emit_value(out),
-            ConfigNla::QThresh(q_thresh) => {
+            NfConfigNla::Timeout(attr) => return attr.emit_value(out),
+            NfConfigNla::QThresh(q_thresh) => {
                 append_u32_be(out, *q_thresh);
             }
-            ConfigNla::Flags(attr) => return attr.emit_value(out),
-            ConfigNla::Other(attr) => return attr.emit_value(out),
+            NfConfigNla::Flags(attr) => return attr.emit_value(out),
+            NfConfigNla::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
     }
 }
 
-impl<'buffer> Parseable<NlaBuffer<'buffer>> for ConfigNla {
+impl<'buffer> Parseable<NlaBuffer<'buffer>> for NfConfigNla {
     fn parse(buf: &NlaBuffer<'buffer>) -> Result<Self, DecodeError> {
-        let kind = buf.kind();
+        let kind = buf.kind_bare();
         let payload = buf.value();
         let nla = match kind {
-            NFULA_CFG_CMD => ConfigCmd::from(
+            NFULA_CFG_CMD => NfConfigCmd::from(
                 parse_u8(payload).context("invalid NFULA_CFG_CMD value")?,
             )
             .into(),
-            NFULA_CFG_MODE => ConfigMode::parse(payload)
+            NFULA_CFG_MODE => NfConfigMode::parse(payload)
                 .context("invalid NFULA_CFG_MODE value")?
                 .into(),
-            NFULA_CFG_NLBUFSIZ => ConfigNla::NlBufSiz(
+            NFULA_CFG_NLBUFSIZ => NfConfigNla::NlBufSize(
                 parse_u32_be(payload)
                     .context("invalid NFULA_CFG_NLBUFSIZ value")?,
             ),
-            NFULA_CFG_TIMEOUT => Timeout::new(
+            NFULA_CFG_TIMEOUT => NfTimeout::new(
                 parse_u32_be(payload)
                     .context("invalid NFULA_CFG_TIMEOUT value")?,
             )
             .into(),
-            NFULA_CFG_QTHRESH => ConfigNla::QThresh(
+            NFULA_CFG_QTHRESH => NfConfigNla::QThresh(
                 parse_u32_be(payload)
                     .context("invalid NFULA_CFG_QTHRESH value")?,
             ),
-            NFULA_CFG_FLAGS => ConfigFlags::from_bits_preserve(
+            NFULA_CFG_FLAGS => NfConfigFlags::from_bits_retain(
                 parse_u16_be(payload)
                     .context("invalid NFULA_CFG_FLAGS value")?,
             )
             .into(),
-            _ => ConfigNla::Other(DefaultNla::parse(buf)?),
+            _ => NfConfigNla::Other(DefaultNla::parse(buf)?),
         };
         Ok(nla)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unknown_config_flags_are_preserved() {
+        let mut buffer = Vec::new();
+        NfConfigNla::Flags(NfConfigFlags::from_bits_retain(0x8000))
+            .emit(&mut buffer)
+            .unwrap();
+        let parsed =
+            NfConfigNla::parse(&NlaBuffer::new(&buffer).unwrap()).unwrap();
+
+        match parsed {
+            NfConfigNla::Flags(flags) => assert_eq!(flags.bits(), 0x8000),
+            parsed => {
+                panic!("unexpected attribute: {parsed:?}", parsed = parsed)
+            }
+        }
     }
 }

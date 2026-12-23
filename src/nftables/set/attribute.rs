@@ -1,19 +1,29 @@
 // SPDX-License-Identifier: MIT
 
+use netlink_packet_core::EmitWriter;
+
 use netlink_packet_core::{
     append_u32_be, append_u64_be, parse_string, parse_u32_be, parse_u64_be,
     DecodeError, DefaultNla, Emitable, ErrorContext as _, Nla, NlaBuffer,
-    Parseable, ParseableParametrized, NLA_F_NESTED,
+    Parseable,
 };
 
 use crate::nftables::{
-    attributes::{list::VecListAttribute, ExpressionAttribute, ListAttribute},
-    set::{description::VecSetDescription, SetDescription, SetFlags},
+    attributes::{
+        list::VecListAttribute, NfExpression, NfExpressionAttribute,
+        NfListAttribute,
+    },
+    set::{
+        description::VecSetDescription, NfDataType, NfObjectType,
+        NfSetDescription, NfSetFlags, NfSetPolicy,
+    },
 };
+use crate::nlas::validate_empty_payload;
+use crate::NfNlaList;
 use netlink_packet_core::{append_bytes, EncodeError};
 
 // Defined in Linux kernel: include/uapi/linux/netfilter/nf_tables.h
-const NFTA_SET_UNSEPC: u16 = 0;
+const NFTA_SET_UNSPEC: u16 = 0;
 const NFTA_SET_TABLE: u16 = 1;
 const NFTA_SET_NAME: u16 = 2;
 const NFTA_SET_FLAGS: u16 = 3;
@@ -35,51 +45,60 @@ const NFTA_SET_EXPRESSIONS: u16 = 18;
 const NFTA_SET_TYPE: u16 = 19;
 const NFTA_SET_COUNT: u16 = 20;
 
+/// nftables set attribute (`NFTA_SET_*`).
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum SetAttribute {
+pub enum NfSetAttribute {
+    /// Unspecified attribute (`NFTA_SET_UNSPEC`).
     Unspecified,
     /// Table Name.
     Table(String),
     /// Name of this set.
     Name(String),
-    Flags(SetFlags),
+    /// Set flags (`NFTA_SET_FLAGS`).
+    Flags(NfSetFlags),
     /// Key data type.
     ///
     /// Informational purpose only.
-    KeyType(u32),
+    KeyType(NfDataType),
     /// Key data length.
     KeyLen(u32),
     /// Mapping data type.
-    DataType(u32),
+    DataType(NfDataType),
     /// Mapping data length.
     DataLen(u32),
-    /// Selection policy.
-    Policy(u32),
+    /// Selection policy (`NFTA_SET_POLICY`).
+    Policy(NfSetPolicy),
     /// Set's description.
-    Description(Vec<SetDescription>),
+    Description(NfNlaList<NfSetDescription>),
     /// Uniquely identifies a set in a transaction.
     Id(u32),
-    /// Default timeout value.
+    /// Default timeout value in milliseconds (`NFTA_SET_TIMEOUT`).
     Timeout(u64),
+    /// Garbage collection interval (`NFTA_SET_GC_INTERVAL`).
     GarbageCollectionInterval(u32),
+    /// User data attached to the set (`NFTA_SET_USERDATA`).
     UserData(Vec<u8>),
     /// Stateful object type.
-    ObjectType(u32),
+    ObjectType(NfObjectType),
+    /// Numeric handle of the set (`NFTA_SET_HANDLE`).
     Handle(u64),
-    Expression(ExpressionAttribute),
-    ListExpressions(Vec<ListAttribute<ExpressionAttribute>>),
+    /// Set expression (`NFTA_SET_EXPR`).
+    Expression(NfExpression),
+    /// List of set expressions (`NFTA_SET_EXPRESSIONS`).
+    ListExpressions(NfNlaList<NfListAttribute<NfExpressionAttribute>>),
     /// Backend type.
     Type(String),
     /// Number of set elements.
     Count(u32),
+    /// Unknown or unsupported attribute.
     Other(DefaultNla),
 }
 
-impl Nla for SetAttribute {
+impl Nla for NfSetAttribute {
     fn kind(&self) -> u16 {
         match self {
-            Self::Unspecified => NFTA_SET_UNSEPC,
+            Self::Unspecified => NFTA_SET_UNSPEC,
             Self::Table(_) => NFTA_SET_TABLE,
             Self::Name(_) => NFTA_SET_NAME,
             Self::Flags(_) => NFTA_SET_FLAGS,
@@ -88,22 +107,22 @@ impl Nla for SetAttribute {
             Self::DataType(_) => NFTA_SET_DATA_TYPE,
             Self::DataLen(_) => NFTA_SET_DATA_LEN,
             Self::Policy(_) => NFTA_SET_POLICY,
-            Self::Description(_) => NFTA_SET_DESC | NLA_F_NESTED,
+            Self::Description(_) => NFTA_SET_DESC,
             Self::Id(_) => NFTA_SET_ID,
             Self::Timeout(_) => NFTA_SET_TIMEOUT,
             Self::GarbageCollectionInterval(_) => NFTA_SET_GC_INTERVAL,
             Self::UserData(_) => NFTA_SET_USERDATA,
             Self::ObjectType(_) => NFTA_SET_OBJ_TYPE,
             Self::Handle(_) => NFTA_SET_HANDLE,
-            Self::Expression(_) => NFTA_SET_EXPR | NLA_F_NESTED,
-            Self::ListExpressions(_) => NFTA_SET_EXPRESSIONS | NLA_F_NESTED,
+            Self::Expression(_) => NFTA_SET_EXPR,
+            Self::ListExpressions(_) => NFTA_SET_EXPRESSIONS,
             Self::Type(_) => NFTA_SET_TYPE,
             Self::Count(_) => NFTA_SET_COUNT,
             Self::Other(attr) => attr.kind(),
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspecified => {}
             Self::Table(string) | Self::Name(string) | Self::Type(string) => {
@@ -112,41 +131,36 @@ impl Nla for SetAttribute {
             }
             Self::UserData(bytes) => append_bytes(out, bytes.as_slice()),
             Self::Flags(bits) => append_u32_be(out, bits.bits()),
-            Self::KeyType(value)
-            | Self::KeyLen(value)
-            | Self::DataType(value)
+            Self::KeyType(value) | Self::DataType(value) => {
+                append_u32_be(out, (*value).into())
+            }
+            Self::KeyLen(value)
             | Self::DataLen(value)
-            | Self::Policy(value)
             | Self::Id(value)
             | Self::GarbageCollectionInterval(value)
-            | Self::ObjectType(value)
             | Self::Count(value) => append_u32_be(out, *value),
+            Self::ObjectType(value) => append_u32_be(out, (*value).into()),
+            Self::Policy(policy) => append_u32_be(out, (*policy).into()),
             Self::Timeout(value) | Self::Handle(value) => {
                 append_u64_be(out, *value)
             }
-            Self::Description(desc) => desc.as_slice().emit(out)?,
-            Self::Expression(ex) => ex.emit(out)?,
-            Self::ListExpressions(exps) => exps.as_slice().emit(out)?,
+            Self::Description(desc) => desc.emit_nested(out)?,
+            Self::Expression(ex) => ex.emit_nested(out)?,
+            Self::ListExpressions(exps) => exps.emit_nested(out)?,
             Self::Other(attr) => return attr.emit_value(out),
         }
         Ok(())
     }
-
-    fn is_nested(&self) -> bool {
-        matches!(
-            self,
-            Self::Description(_)
-                | Self::Expression(_)
-                | Self::ListExpressions(_)
-        ) || (self.kind() & NLA_F_NESTED) != 0
-    }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for SetAttribute {
+impl<'a> Parseable<NlaBuffer<'a>> for NfSetAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
-            NFTA_SET_UNSEPC => Self::Unspecified,
+        Ok(match buf.kind_bare() {
+            NFTA_SET_UNSPEC => {
+                validate_empty_payload(payload, "NFTA_SET_UNSPEC")?;
+                Self::Unspecified
+            }
             NFTA_SET_TABLE => Self::Table(
                 parse_string(payload)
                     .context("invalid NFTA_SET_TABLE value")?,
@@ -154,13 +168,14 @@ impl<'a> Parseable<NlaBuffer<'a>> for SetAttribute {
             NFTA_SET_NAME => Self::Name(
                 parse_string(payload).context("invalid NFTA_SET_NAME value")?,
             ),
-            NFTA_SET_FLAGS => Self::Flags(SetFlags::from_bits_retain(
+            NFTA_SET_FLAGS => Self::Flags(NfSetFlags::from_bits_retain(
                 parse_u32_be(payload)
                     .context("invalid NFTA_SET_FLAGS value")?,
             )),
             NFTA_SET_KEY_TYPE => Self::KeyType(
                 parse_u32_be(payload)
-                    .context("invalid NFTA_SET_KEY_TYPE value")?,
+                    .context("invalid NFTA_SET_KEY_TYPE value")?
+                    .into(),
             ),
             NFTA_SET_KEY_LEN => Self::KeyLen(
                 parse_u32_be(payload)
@@ -168,7 +183,8 @@ impl<'a> Parseable<NlaBuffer<'a>> for SetAttribute {
             ),
             NFTA_SET_DATA_TYPE => Self::DataType(
                 parse_u32_be(payload)
-                    .context("invalid NFTA_SET_DATA_TYPE value")?,
+                    .context("invalid NFTA_SET_DATA_TYPE value")?
+                    .into(),
             ),
             NFTA_SET_DATA_LEN => Self::DataLen(
                 parse_u32_be(payload)
@@ -176,7 +192,8 @@ impl<'a> Parseable<NlaBuffer<'a>> for SetAttribute {
             ),
             NFTA_SET_POLICY => Self::Policy(
                 parse_u32_be(payload)
-                    .context("invalid NFTA_SET_POLICY value")?,
+                    .context("invalid NFTA_SET_POLICY value")?
+                    .into(),
             ),
             NFTA_SET_DESC => Self::Description(
                 VecSetDescription::parse(payload)
@@ -197,19 +214,16 @@ impl<'a> Parseable<NlaBuffer<'a>> for SetAttribute {
             NFTA_SET_USERDATA => Self::UserData(payload.to_vec()),
             NFTA_SET_OBJ_TYPE => Self::ObjectType(
                 parse_u32_be(payload)
-                    .context("invalid NFTA_SET_OBJ_TYPE value")?,
+                    .context("invalid NFTA_SET_OBJ_TYPE value")?
+                    .into(),
             ),
             NFTA_SET_HANDLE => Self::Handle(
                 parse_u64_be(payload)
                     .context("invalid NFTA_SET_HANDLE value")?,
             ),
             NFTA_SET_EXPR => Self::Expression(
-                ExpressionAttribute::parse_with_param(
-                    &NlaBuffer::new(payload)?,
-                    None, /* FIXME: Figure out how the legacy behavior
-                           * determined the name */
-                )
-                .context("invalid NFTA_SET_EXPR value")?,
+                NfExpression::parse(payload)
+                    .context("invalid NFTA_SET_EXPR value")?,
             ),
             NFTA_SET_EXPRESSIONS => Self::ListExpressions(
                 VecListAttribute::parse(payload)

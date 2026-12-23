@@ -2,17 +2,22 @@
 
 use netlink_packet_core::{DecodeError, ErrorContext as _, Parseable};
 
-use crate::nftables::table::TableAttribute;
-use crate::nlas::parse_all_nlas;
+use crate::nftables::table::NfTableAttribute;
 
-#[derive(Debug, PartialEq, Eq, Clone)]
-pub struct TableMessage {
-    pub attributes: Vec<TableAttribute>,
+use crate::NfNlaList;
+
+/// Table message attributes for `NFT_MSG_NEWTABLE`, `NFT_MSG_GETTABLE`, and
+/// `NFT_MSG_DELTABLE`.
+#[derive(Debug, PartialEq, Eq, Clone, Default)]
+#[non_exhaustive]
+pub struct NfTableMessage {
+    /// Table attributes.
+    pub attributes: NfNlaList<NfTableAttribute>,
 }
 
-impl Parseable<[u8]> for TableMessage {
+impl Parseable<[u8]> for NfTableMessage {
     fn parse(buf: &[u8]) -> Result<Self, DecodeError> {
-        let attributes = parse_all_nlas(buf, |buf| TableAttribute::parse(&buf))
+        let attributes = NfNlaList::<NfTableAttribute>::parse(buf)
             .context("failed to parse table message nla")?;
         Ok(Self { attributes })
     }

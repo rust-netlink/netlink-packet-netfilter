@@ -3,4 +3,4 @@
 mod attribute;
 mod message;
 
-pub use self::{attribute::GenAttribute, message::GenMessage};
+pub use self::{attribute::NfGenAttribute, message::NfGenMessage};

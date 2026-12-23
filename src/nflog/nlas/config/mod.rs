@@ -5,8 +5,8 @@ mod config_mode;
 mod nla;
 mod timeout;
 
-pub use config_cmd::ConfigCmd;
-pub use config_flags::ConfigFlags;
-pub use config_mode::{ConfigMode, CopyMode};
-pub use nla::ConfigNla;
-pub use timeout::Timeout;
+pub use config_cmd::NfConfigCmd;
+pub use config_flags::NfConfigFlags;
+pub use config_mode::{NfConfigMode, NfCopyMode};
+pub use nla::NfConfigNla;
+pub use timeout::NfTimeout;
