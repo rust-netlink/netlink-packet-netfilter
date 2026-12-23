@@ -98,6 +98,11 @@ use netlink_packet_netfilter::{
         NfXtMatchAttribute, NfXtTargetAttribute, NftablesMessage,
         NftablesMessageType,
     },
+    osf::{
+        NfOsfFingerprint, NfOsfMessage, NfOsfMessageAttribute,
+        NfOsfMessageType, NfOsfNames, NfOsfOption, NfOsfOptionKind,
+        NfOsfWindowSize, NfOsfWindowSizeMode,
+    },
     queue::{
         NfQueueAttribute as NfQueuePacketAttribute, NfQueueConfigAttribute,
         NfQueueConfigCommand, NfQueueConfigCommandType, NfQueueConfigFlags,
@@ -209,6 +214,59 @@ fn public_values_are_constructible() {
     let core_opaque: DefaultMessage = DefaultMessage::new(0x42fe, vec![0xcc]);
     assert_eq!(core_opaque.message_type(), 0x42fe);
     assert_eq!(core_opaque.payload(), &[0xcc]);
+
+    // OS fingerprint values.
+    let other_nla = DefaultNla::new(0x1234, vec![0xaa]);
+    assert_u8_roundtrip(NfOsfMessageType::Add, 0);
+    assert_u8_roundtrip(NfOsfMessageType::Remove, 1);
+    assert_u8_roundtrip(NfOsfMessageType::Other(0xfe), 0xfe);
+    assert_u32_roundtrip(NfOsfWindowSizeMode::Plain, 0);
+    assert_u32_roundtrip(NfOsfWindowSizeMode::Mss, 1);
+    assert_u32_roundtrip(NfOsfWindowSizeMode::Mtu, 2);
+    assert_u32_roundtrip(NfOsfWindowSizeMode::Modulo, 3);
+    assert_u32_roundtrip(NfOsfWindowSizeMode::Other(0xfe), 0xfe);
+    let window_size = NfOsfWindowSize::new(NfOsfWindowSizeMode::Mss, 4);
+    assert_eq!(window_size.mode(), NfOsfWindowSizeMode::Mss);
+    assert_eq!(window_size.value(), 4);
+    let option =
+        NfOsfOption::new(NfOsfOptionKind::MaximumSegmentSize, 4, window_size);
+    assert_eq!(option.kind(), NfOsfOptionKind::MaximumSegmentSize);
+    assert_eq!(option.length(), 4);
+    assert_eq!(option.window_size(), window_size);
+    let names = NfOsfNames::new("Linux", "3.x", "generic").unwrap();
+    assert_eq!(names.genre(), b"Linux");
+    assert_eq!(names.version(), b"3.x");
+    assert_eq!(names.subtype(), b"generic");
+    assert_eq!(names.genre_str(), Some("Linux"));
+    assert_eq!(names.version_str(), Some("3.x"));
+    assert_eq!(names.subtype_str(), Some("generic"));
+    assert_eq!(names.raw_genre()[5], 0);
+    let fingerprint = NfOsfFingerprint::new(
+        window_size,
+        64,
+        0,
+        60,
+        1460,
+        names,
+        vec![option],
+    )
+    .unwrap();
+    assert_eq!(fingerprint.window_size(), window_size);
+    assert_eq!(fingerprint.ttl(), 64);
+    assert_eq!(fingerprint.df(), 0);
+    assert!(!fingerprint.dont_fragment());
+    assert_eq!(fingerprint.segment_size(), 60);
+    assert_eq!(fingerprint.mss(), 1460);
+    assert_eq!(fingerprint.names().genre(), b"Linux");
+    assert_eq!(fingerprint.option_count(), 1);
+    assert_eq!(fingerprint.options(), &[option]);
+    assert_eq!(fingerprint.raw_options().len(), 40);
+    let _ = NfOsfMessageAttribute::Unspecified;
+    let _ = NfOsfMessageAttribute::Fingerprint(fingerprint.clone());
+    let _ = NfOsfMessageAttribute::Other(other_nla.clone());
+    let _ = NfOsfMessage::Add(vec![].into());
+    let _ = NfOsfMessage::Remove(vec![].into());
+    let _ = NfOsfMessage::Other(NfDefaultMessage::new(0xfe, vec![]));
 
     // Netfilter queue values.
     let other_nla = DefaultNla::new(0x1234, vec![0xaa]);
@@ -2386,6 +2444,30 @@ fn message_variants_encode_expected_type() {
         let nf = NfMessage::new(nf_header(), message);
         assert_eq!(nf.message_type(), raw);
         assert_eq!(nf.subsystem(), NfSubsystem::Acct);
+    }
+
+    let osf_msgs = [
+        (
+            NfOsfMessage::Add(vec![].into()),
+            0x0500u16,
+            NfOsfMessageType::Add,
+        ),
+        (
+            NfOsfMessage::Remove(vec![].into()),
+            0x0501,
+            NfOsfMessageType::Remove,
+        ),
+        (
+            NfOsfMessage::Other(NfDefaultMessage::new(0xfe, vec![])),
+            0x05fe,
+            NfOsfMessageType::Other(0xfe),
+        ),
+    ];
+    for (message, raw, expected_type) in osf_msgs {
+        assert_eq!(message.message_type(), expected_type);
+        let nf = NfMessage::new(nf_header(), message);
+        assert_eq!(nf.message_type(), raw);
+        assert_eq!(nf.subsystem(), NfSubsystem::Osf);
     }
 
     let queue_msgs = [

@@ -29,6 +29,8 @@ use crate::nflog::NfUlogMessage;
 use crate::nft_compat::NfNftCompatMessage;
 #[cfg(feature = "nftables")]
 use crate::nftables::NftablesMessage;
+#[cfg(feature = "osf")]
+use crate::osf::NfOsfMessage;
 #[cfg(feature = "queue")]
 use crate::queue::NfQueueMessage;
 
@@ -298,6 +300,9 @@ pub enum NfMessageInner {
     /// Connection tracking timeout message.
     #[cfg(feature = "conntrack-timeout")]
     ConntrackTimeout(NfConntrackTimeoutMessage),
+    /// OS fingerprint message.
+    #[cfg(feature = "osf")]
+    Osf(NfOsfMessage),
     /// Netfilter queue message.
     #[cfg(feature = "queue")]
     Queue(NfQueueMessage),
@@ -365,6 +370,13 @@ impl From<NfConntrackTimeoutMessage> for NfMessageInner {
     }
 }
 
+#[cfg(feature = "osf")]
+impl From<NfOsfMessage> for NfMessageInner {
+    fn from(message: NfOsfMessage) -> Self {
+        Self::Osf(message)
+    }
+}
+
 #[cfg(feature = "queue")]
 impl From<NfQueueMessage> for NfMessageInner {
     fn from(message: NfQueueMessage) -> Self {
@@ -418,6 +430,8 @@ impl Emitable for NfMessageInner {
             NfMessageInner::ConntrackTimeout(message) => {
                 message.emit_nested(out)?
             }
+            #[cfg(feature = "osf")]
+            NfMessageInner::Osf(message) => message.emit_nested(out)?,
             #[cfg(feature = "queue")]
             NfMessageInner::Queue(message) => message.emit_nested(out)?,
             #[cfg(feature = "nft-compat")]
@@ -477,6 +491,8 @@ impl NfMessage {
             NfMessageInner::ConntrackTimeout(_) => {
                 NfSubsystem::ConntrackTimeout
             }
+            #[cfg(feature = "osf")]
+            NfMessageInner::Osf(_) => NfSubsystem::Osf,
             #[cfg(feature = "queue")]
             NfMessageInner::Queue(_) => NfSubsystem::Queue,
             #[cfg(feature = "nft-compat")]
@@ -520,6 +536,8 @@ impl NfMessage {
             NfMessageInner::ConntrackTimeout(message) => {
                 message.message_type().into()
             }
+            #[cfg(feature = "osf")]
+            NfMessageInner::Osf(message) => message.message_type().into(),
             #[cfg(feature = "queue")]
             NfMessageInner::Queue(message) => message.message_type().into(),
             #[cfg(feature = "nft-compat")]
@@ -609,6 +627,14 @@ impl ParseableParametrized<[u8], u16> for NfMessage {
                     message_type,
                 )
                 .context("failed to parse conntrack timeout payload")?,
+            ),
+            #[cfg(feature = "osf")]
+            NfSubsystem::Osf => NfMessageInner::Osf(
+                NfOsfMessage::parse_with_param(
+                    &buf[NETFILTER_HEADER_LEN..],
+                    message_type,
+                )
+                .context("failed to parse OS fingerprint payload")?,
             ),
             #[cfg(feature = "queue")]
             NfSubsystem::Queue => NfMessageInner::Queue(

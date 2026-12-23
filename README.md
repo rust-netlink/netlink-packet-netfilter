@@ -19,6 +19,7 @@ The crate provides typed modules for the implemented netfilter subsystems:
 - `nftables`: tables, chains, rules, sets, set elements, generations, the
   common expression families used by `nft`, and typed stateful object data.
 - `nft_compat`: xtables match/target compatibility queries.
+- `osf`: OS fingerprint add and remove messages.
 - `queue`: NFQUEUE packets, verdicts, batches, and configuration.
 - `control`: nfnetlink control and batch framing messages.
 
@@ -29,7 +30,7 @@ unknown subsystems retain their full message type and raw payload.
 
 Each typed subsystem has a Cargo feature of the same name: `acct`, `control`,
 `conntrack`, `conntrack-expectation`, `conntrack-helper`,
-`conntrack-timeout`, `hook`, `nflog`, `nft-compat`, `nftables`, and
+`conntrack-timeout`, `hook`, `nflog`, `nft-compat`, `nftables`, `osf`, and
 `queue`. The default `all` feature enables every module and
 preserves the pre-feature-gate API. Disabled subsystems remain available as opaque
 `NfMessageInner::Other` payloads. `conntrack-expectation` enables `conntrack`

@@ -2,7 +2,7 @@
 
 ## API coverage
 
-- Add typed modules for the named but opaque nfnetlink subsystems: `Osf` and `IpSet`.
+- Add typed modules for the named but opaque nfnetlink subsystems: `IpSet`.
 
 ## Wire fidelity
 

@@ -30,6 +30,7 @@
 //!   rules, sets, set elements, generations, and expressions.
 //! - `nft_compat`: nftables compatibility subsystem (`NFNL_SUBSYS_NFT_COMPAT`)
 //!   queries for xtables matches and targets.
+//! - `osf`: OS fingerprint subsystem (`NFNL_SUBSYS_OSF`) fingerprint messages.
 //! - `queue`: netfilter queue subsystem (`NFNL_SUBSYS_QUEUE`) packet, verdict,
 //!   and configuration messages.
 //! - `control`: nfnetlink control messages (`NFNL_SUBSYS_NONE`), including
@@ -50,6 +51,7 @@
 //! - `nflog`: NFLOG configuration and packet messages.
 //! - `nftables`: nftables messages.
 //! - `nft-compat`: nftables compatibility requests.
+//! - `osf`: OS fingerprint messages.
 //! - `queue`: netfilter queue packet, verdict, and configuration messages.
 //!
 //! Disabling a subsystem removes its module, [`NfMessageInner`] variants, and
@@ -89,9 +91,9 @@
 //! - `NftCompat` (11), and `Hook` (12)
 //!
 //! `Acct`, `Control`, `Conntrack`, `ConntrackExpectation`,
-//! `ConntrackHelper`, `ConntrackTimeout`, `Hook`, `NftCompat`,
-//! `Queue`, `Ulog`, and `Nftables` have typed message modules. `Osf` and
-//! `IpSet` are named for dispatch, while their payloads remain opaque.
+//! `ConntrackHelper`, `ConntrackTimeout`, `Hook`, `NftCompat`, `Osf`,
+//! `Queue`, `Ulog`, and `Nftables` have typed message modules. `IpSet` is
+//! named for dispatch, while its payload remains opaque.
 //! [`NfSubsystem::Other`] preserves IDs unknown to this crate.
 //!
 //! # Unknown messages and attributes
@@ -211,6 +213,8 @@ pub mod nflog;
 pub mod nft_compat;
 #[cfg(feature = "nftables")]
 pub mod nftables;
+#[cfg(feature = "osf")]
+pub mod osf;
 #[cfg(feature = "queue")]
 pub mod queue;
 pub use self::default::NfDefaultMessage;
