@@ -8,7 +8,7 @@ use crate::nftables::{
     set::NfSetMessage, set_element::NfSetElementMessage, table::NfTableMessage,
     trace::NfTraceMessage,
 };
-use crate::{NfDefaultMessage, NfProtoFamily};
+use crate::{NfDefaultMessage, NfNlaParseMode, NfProtoFamily};
 
 use netlink_packet_core::EncodeError;
 use netlink_packet_core::{
@@ -459,6 +459,10 @@ impl NftablesMessage {
     /// [`ParseableParametrized::parse_with_param`] only when the family is
     /// unavailable; ambiguous hook numbers are then preserved as
     /// [`crate::nftables::NfHookNumber::Other`].
+    /// This uses legacy `NLA_F_NESTED` parsing and accepts both the kernel
+    /// dump and userspace request conventions. Use
+    /// [`NftablesMessage::parse_with_family_strict`] to require the kernel
+    /// dump convention used by constructors in this crate.
     pub fn parse_with_family(
         buf: &[u8],
         message_type: u8,
@@ -580,6 +584,106 @@ impl NftablesMessage {
                 NfDefaultMessage::new(message_type, buf.to_vec()),
             ),
         })
+    }
+
+    /// Parse an nftables message using an explicit `NLA_F_NESTED` mode.
+    pub fn parse_with_family_mode(
+        buf: &[u8],
+        message_type: u8,
+        family: NfProtoFamily,
+        mode: NfNlaParseMode,
+    ) -> Result<Self, DecodeError> {
+        let message = Self::parse_with_family(buf, message_type, family)?;
+        message.validate_nested_mode(mode)?;
+        Ok(message)
+    }
+
+    /// Parse an nftables message in strict `NLA_F_NESTED` mode.
+    pub fn parse_with_family_strict(
+        buf: &[u8],
+        message_type: u8,
+        family: NfProtoFamily,
+    ) -> Result<Self, DecodeError> {
+        Self::parse_with_family_mode(
+            buf,
+            message_type,
+            family,
+            NfNlaParseMode::Strict,
+        )
+    }
+
+    /// Parse an nftables message in legacy `NLA_F_NESTED` mode.
+    pub fn parse_with_family_legacy(
+        buf: &[u8],
+        message_type: u8,
+        family: NfProtoFamily,
+    ) -> Result<Self, DecodeError> {
+        Self::parse_with_family_mode(
+            buf,
+            message_type,
+            family,
+            NfNlaParseMode::Legacy,
+        )
+    }
+
+    /// Validate the top-level attribute flags using an explicit
+    /// `NLA_F_NESTED` mode.
+    pub fn validate_nested_mode(
+        &self,
+        mode: NfNlaParseMode,
+    ) -> Result<(), DecodeError> {
+        match self {
+            Self::NewTable(message)
+            | Self::GetTable(message)
+            | Self::DeleteTable(message)
+            | Self::DestroyTable(message) => {
+                message.attributes.validate_mode(mode)
+            }
+            Self::NewChain(message)
+            | Self::GetChain(message)
+            | Self::DeleteChain(message)
+            | Self::DestroyChain(message) => {
+                message.attributes.validate_mode(mode)
+            }
+            Self::NewRule(message)
+            | Self::GetRule(message)
+            | Self::DeleteRule(message)
+            | Self::GetRuleReset(message)
+            | Self::DestroyRule(message) => {
+                message.attributes.validate_mode(mode)
+            }
+            Self::NewSet(message)
+            | Self::GetSet(message)
+            | Self::DeleteSet(message)
+            | Self::DestroySet(message) => {
+                message.attributes.validate_mode(mode)
+            }
+            Self::NewSetElement(message)
+            | Self::GetSetElement(message)
+            | Self::DeleteSetElement(message)
+            | Self::GetSetElementReset(message)
+            | Self::DestroySetElement(message) => {
+                message.attributes.validate_mode(mode)
+            }
+            Self::NewGen(message) | Self::GetGen(message) => {
+                message.attributes.validate_mode(mode)
+            }
+            Self::NewFlowTable(message)
+            | Self::GetFlowTable(message)
+            | Self::DeleteFlowTable(message)
+            | Self::DestroyFlowTable(message) => {
+                message.attributes.validate_mode(mode)
+            }
+            Self::NewObject(message)
+            | Self::GetObject(message)
+            | Self::DeleteObject(message)
+            | Self::GetObjectReset(message)
+            | Self::DestroyObject(message) => {
+                message.attributes.validate_mode(mode)
+            }
+            Self::Trace(message) => message.attributes.validate_mode(mode),
+            Self::Other(_) => Ok(()),
+        }
     }
 }
 

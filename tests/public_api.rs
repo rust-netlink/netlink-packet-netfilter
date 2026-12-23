@@ -119,7 +119,7 @@ use netlink_packet_netfilter::{
         NfQueueVerdictHeader, NfQueueVlanAttribute,
     },
     DefaultMessage, EthernetProtocol, NfDefaultMessage, NfHeader, NfMessage,
-    NfMessageInner, NfNlaList, NfProtoFamily, NfSubsystem,
+    NfMessageInner, NfNlaList, NfNlaParseMode, NfProtoFamily, NfSubsystem,
 };
 
 fn assert_u8_roundtrip<T>(value: T, raw: u8)
@@ -181,6 +181,8 @@ fn public_values_are_constructible() {
     assert_u8_roundtrip(NfProtoFamily::Decnet, 12);
     assert_u8_roundtrip(NfProtoFamily::Other(0xfe), 0xfe);
 
+    let _ = NfNlaParseMode::Strict;
+    let _ = NfNlaParseMode::Legacy;
     let _ = NfSubsystem::Control;
     let _ = NfSubsystem::Ulog;
     let _ = NfSubsystem::Conntrack;

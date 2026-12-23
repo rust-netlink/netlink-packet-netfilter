@@ -25,6 +25,7 @@ use crate::nftables::{
     NfTableMessage, NfVerdict, NfVerdictAttribute, NftablesMessage,
     NftablesMessageType,
 };
+use crate::NfNlaParseMode;
 
 const NFNL_SUBSYS_NFTABLES: u8 = libc::NFNL_SUBSYS_NFTABLES as u8;
 use crate::control::NfControlMessage;
@@ -2554,4 +2555,97 @@ fn test_nftables_constructed_nested_attrs_use_kernel_dump_convention() {
     let mut raw = Vec::new();
     message.emit(&mut raw).unwrap();
     assert_eq!(&raw[2..4], &[1, 0]);
+}
+
+#[test]
+fn test_nftables_strict_and_legacy_nested_modes() {
+    // Canonical constructor emission has no NLA_F_NESTED.
+    let canonical = NftablesMessage::NewTable(NfTableMessage {
+        attributes: vec![NfTableAttribute::Name("t".to_string())].into(),
+    });
+    let mut canonical_raw = Vec::new();
+    canonical.emit(&mut canonical_raw).unwrap();
+    assert!(NftablesMessage::parse_with_family_strict(
+        &canonical_raw,
+        0,
+        NfProtoFamily::Unspec
+    )
+    .is_ok());
+    assert!(NftablesMessage::parse_with_family_legacy(
+        &canonical_raw,
+        0,
+        NfProtoFamily::Unspec
+    )
+    .is_ok());
+
+    // A userspace-style nested flag is rejected by strict mode.
+    let userspace_style = NftablesMessage::NewTable(NfTableMessage {
+        attributes: NfNlaList::with_raw_kinds(
+            vec![NfTableAttribute::Name("t".to_string())],
+            vec![0x8001],
+        )
+        .unwrap(),
+    });
+    let mut userspace_raw = Vec::new();
+    userspace_style.emit(&mut userspace_raw).unwrap();
+    assert!(NftablesMessage::parse_with_family_strict(
+        &userspace_raw,
+        0,
+        NfProtoFamily::Unspec
+    )
+    .is_err());
+    let legacy = NftablesMessage::parse_with_family_legacy(
+        &userspace_raw,
+        0,
+        NfProtoFamily::Unspec,
+    )
+    .unwrap();
+    assert_eq!(legacy, userspace_style);
+
+    // NfMessage exposes the same modes for a complete nfnetlink payload.
+    let canonical_nf = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Unspec, 0, 0),
+        canonical.clone(),
+    );
+    let mut canonical_nf_raw = Vec::new();
+    canonical_nf.emit(&mut canonical_nf_raw).unwrap();
+    assert_eq!(
+        NfMessage::parse_with_param_strict(
+            &canonical_nf_raw,
+            canonical_nf.message_type()
+        )
+        .unwrap(),
+        canonical_nf
+    );
+    let userspace_nf = NfMessage::new(
+        NfHeader::new(NfProtoFamily::Unspec, 0, 0),
+        userspace_style.clone(),
+    );
+    let mut userspace_nf_raw = Vec::new();
+    userspace_nf.emit(&mut userspace_nf_raw).unwrap();
+    assert!(NfMessage::parse_with_param_strict(
+        &userspace_nf_raw,
+        userspace_nf.message_type()
+    )
+    .is_err());
+    assert_eq!(
+        NfMessage::parse_with_param_legacy(
+            &userspace_nf_raw,
+            userspace_nf.message_type()
+        )
+        .unwrap(),
+        userspace_nf
+    );
+
+    // The generic list mode has the same behavior.
+    let data = [0x0c, 0x00, 0x01, 0x80, 1, 2, 3, 4, 0, 0, 0, 0];
+    assert!(NfNlaList::<NfDataAttribute>::parse_strict(&data).is_err());
+    assert!(NfNlaList::<NfDataAttribute>::parse_legacy(&data).is_ok());
+    assert_eq!(
+        NfNlaList::<NfDataAttribute>::parse_legacy(&data)
+            .unwrap()
+            .raw_kinds(),
+        &[0x8001]
+    );
+    assert_eq!(NfNlaParseMode::Strict, NfNlaParseMode::Strict);
 }

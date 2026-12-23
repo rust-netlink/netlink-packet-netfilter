@@ -2,6 +2,8 @@
 
 use netlink_packet_core::EmitWriter;
 
+use crate::NfNlaParseMode;
+
 use netlink_packet_core::{
     append_bytes, DecodeError, DefaultMessage, Emitable, EncodeError,
     ErrorContext, NetlinkDeserializable, NetlinkHeader, NetlinkMessagePayload,
@@ -563,6 +565,52 @@ impl NfMessage {
             #[cfg(feature = "nftables")]
             NfMessageInner::Nftables(message) => message.message_type().into(),
             NfMessageInner::Other(message) => message.message_type() as u8,
+        }
+    }
+}
+
+impl NfMessage {
+    /// Parse a netfilter message using an explicit `NLA_F_NESTED` mode.
+    ///
+    /// The mode currently applies to nftables payloads; other subsystems are
+    /// parsed as before.
+    pub fn parse_with_param_mode(
+        buf: &[u8],
+        message_type: u16,
+        mode: NfNlaParseMode,
+    ) -> Result<Self, DecodeError> {
+        let message = Self::parse_with_param(buf, message_type)?;
+        message.validate_nested_mode(mode)?;
+        Ok(message)
+    }
+
+    /// Parse a netfilter message in strict `NLA_F_NESTED` mode.
+    pub fn parse_with_param_strict(
+        buf: &[u8],
+        message_type: u16,
+    ) -> Result<Self, DecodeError> {
+        Self::parse_with_param_mode(buf, message_type, NfNlaParseMode::Strict)
+    }
+
+    /// Parse a netfilter message in legacy `NLA_F_NESTED` mode.
+    pub fn parse_with_param_legacy(
+        buf: &[u8],
+        message_type: u16,
+    ) -> Result<Self, DecodeError> {
+        Self::parse_with_param_mode(buf, message_type, NfNlaParseMode::Legacy)
+    }
+
+    /// Validate the payload using an explicit `NLA_F_NESTED` mode.
+    pub fn validate_nested_mode(
+        &self,
+        mode: NfNlaParseMode,
+    ) -> Result<(), DecodeError> {
+        match &self.inner {
+            #[cfg(feature = "nftables")]
+            NfMessageInner::Nftables(message) => {
+                message.validate_nested_mode(mode)
+            }
+            _ => Ok(()),
         }
     }
 }

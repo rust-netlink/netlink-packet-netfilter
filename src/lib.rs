@@ -130,6 +130,14 @@
 //! reason: kernel replies may omit `NLA_F_NESTED` on the inner
 //! `NFTA_DATA_VERDICT` wrapper.
 //!
+//! [`NfNlaList`] provides explicit [`NfNlaParseMode::Strict`] and
+//! [`NfNlaParseMode::Legacy`] parsing modes. Strict mode requires the raw
+//! `NLA_F_NESTED` flag to match the canonical constructor form; legacy mode
+//! accepts both the kernel dump and userspace request conventions.
+//! [`NftablesMessage::parse_with_family_strict`] applies strict mode to the
+//! top-level nftables attribute list. The default `parse` methods remain
+//! legacy because some kernel replies still set `NLA_F_NESTED`.
+//!
 //!
 //! # Example
 //!
@@ -223,5 +231,5 @@ pub use self::default::NfDefaultMessage;
 pub use self::message::{
     NfHeader, NfMessage, NfMessageInner, NfProtoFamily, NfSubsystem,
 };
-pub use self::typed_nla::{NfNla, NfNlaList};
+pub use self::typed_nla::{NfNla, NfNlaList, NfNlaParseMode};
 pub use netlink_packet_core::{DefaultMessage, EthernetProtocol};

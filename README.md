@@ -59,10 +59,15 @@ Typed attribute lists use `NfNlaList`, which retains each raw NLA type word.
 Nested nftables data attributes use `NfNla<NfDataAttribute>` so the inner
 `NFTA_DATA_*` type word is retained as well. Parsing and re-emitting an
 unmodified captured message is byte-exact, including the presence or absence
-of flags such as `NLA_F_NESTED`. Constructed values derive canonical flags
-from their values. See the crate documentation for details and examples.
+of flags such as `NLA_F_NESTED`.
 
-Known remaining work is tracked in [`TODO.md`](TODO.md).
+Newly constructed nftables nested attributes follow the kernel dump
+convention and are emitted without `NLA_F_NESTED`. `NfNlaList` provides
+strict and legacy parsing modes: strict mode requires the raw
+`NLA_F_NESTED` flag to match the canonical constructor form, while legacy
+mode accepts both the kernel dump and userspace request conventions. The
+default `parse` methods remain legacy because some kernel replies still set
+`NLA_F_NESTED`. See the crate documentation for details and examples.
 
 ## Development
 

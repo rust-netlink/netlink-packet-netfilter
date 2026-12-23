@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 use netlink_packet_core::{
-    DecodeError, EmitWriter, EncodeError, Nla, NlaBuffer, Parseable,
-    ParseableParametrized,
+    DecodeError, DecodeErrorKind, EmitWriter, EncodeError, Nla, NlaBuffer,
+    Parseable, ParseableParametrized, NLA_F_NESTED,
 };
 
 /// A typed netlink attribute together with its raw wire type.
@@ -229,6 +229,21 @@ mod tests {
     }
 }
 
+/// How strictly a parsed NLA list checks the `NLA_F_NESTED` flag.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum NfNlaParseMode {
+    /// Require the raw `NLA_F_NESTED` flag to match the canonical flag of the
+    /// parsed value.
+    ///
+    /// After the nftables constructors switched to the kernel dump
+    /// convention, this rejects `NLA_F_NESTED` on nftables attributes while
+    /// requiring it on subsystems whose constructors still set it.
+    Strict,
+    /// Accept both the kernel dump and userspace `NLA_F_NESTED` conventions.
+    Legacy,
+}
+
 /// An ordered list of typed netlink attributes with their raw wire types.
 ///
 /// The list keeps one raw 16-bit NLA type word for each value. Parsing a
@@ -267,6 +282,88 @@ impl<T> NfNlaList<T> {
     /// the number of values and raw type words differs.
     pub fn with_raw_kinds(values: Vec<T>, raw_kinds: Vec<u16>) -> Option<Self> {
         (values.len() == raw_kinds.len()).then_some(Self { values, raw_kinds })
+    }
+
+    fn parse_parts(buf: &[u8]) -> Result<(Vec<T>, Vec<u16>), DecodeError>
+    where
+        T: for<'a> Parseable<NlaBuffer<'a>>,
+    {
+        let mut values = Vec::new();
+        let mut raw_kinds = Vec::new();
+        for nla in netlink_packet_core::NlasIterator::new(buf)? {
+            raw_kinds.push(nla.kind());
+            values.push(T::parse(&nla)?);
+        }
+        Ok((values, raw_kinds))
+    }
+
+    /// Parse an attribute list using an explicit `NLA_F_NESTED` mode.
+    pub fn parse_with_mode(
+        buf: &[u8],
+        mode: NfNlaParseMode,
+    ) -> Result<Self, DecodeError>
+    where
+        T: Nla + for<'a> Parseable<NlaBuffer<'a>>,
+    {
+        let (values, raw_kinds) = Self::parse_parts(buf)?;
+        let list = Self { values, raw_kinds };
+        list.validate_mode(mode)?;
+        Ok(list)
+    }
+
+    /// Parse an attribute list in strict `NLA_F_NESTED` mode.
+    pub fn parse_strict(buf: &[u8]) -> Result<Self, DecodeError>
+    where
+        T: Nla + for<'a> Parseable<NlaBuffer<'a>>,
+    {
+        Self::parse_with_mode(buf, NfNlaParseMode::Strict)
+    }
+
+    /// Parse an attribute list in legacy mode, accepting both
+    /// `NLA_F_NESTED` conventions.
+    pub fn parse_legacy(buf: &[u8]) -> Result<Self, DecodeError>
+    where
+        T: Nla + for<'a> Parseable<NlaBuffer<'a>>,
+    {
+        Self::parse_with_mode(buf, NfNlaParseMode::Legacy)
+    }
+
+    /// Validate the raw `NLA_F_NESTED` flags against the canonical flags of
+    /// the parsed values.
+    pub fn validate_mode(&self, mode: NfNlaParseMode) -> Result<(), DecodeError>
+    where
+        T: Nla,
+    {
+        if mode == NfNlaParseMode::Legacy {
+            return Ok(());
+        }
+        for (value, raw_kind) in
+            self.values.iter().zip(self.raw_kinds.iter().copied())
+        {
+            let canonical = value.kind();
+            if (raw_kind ^ canonical) & NLA_F_NESTED != 0 {
+                return Err(DecodeError::new(
+                    DecodeErrorKind::InvalidValue,
+                    format!(
+                        "NLA type {} has NLA_F_NESTED {}, but the canonical \
+                         type {} requires it {}",
+                        raw_kind & !NLA_F_NESTED,
+                        if raw_kind & NLA_F_NESTED != 0 {
+                            "set"
+                        } else {
+                            "clear"
+                        },
+                        canonical & !NLA_F_NESTED,
+                        if canonical & NLA_F_NESTED != 0 {
+                            "set"
+                        } else {
+                            "clear"
+                        }
+                    ),
+                ));
+            }
+        }
+        Ok(())
     }
 
     /// Return the raw type words for every value.
@@ -446,12 +543,7 @@ where
     T: for<'a> Parseable<NlaBuffer<'a>>,
 {
     fn parse(buf: &[u8]) -> Result<Self, DecodeError> {
-        let mut values = Vec::new();
-        let mut raw_kinds = Vec::new();
-        for nla in netlink_packet_core::NlasIterator::new(buf)? {
-            raw_kinds.push(nla.kind());
-            values.push(T::parse(&nla)?);
-        }
+        let (values, raw_kinds) = Self::parse_parts(buf)?;
         Ok(Self { values, raw_kinds })
     }
 }

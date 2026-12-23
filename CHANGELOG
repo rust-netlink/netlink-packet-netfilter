@@ -7,6 +7,10 @@
 - Emit newly constructed nftables nested attributes without
   `NLA_F_NESTED`, following the kernel dump convention. Existing captured
   messages still parse and re-emit their original flags.
+- Add `NfNlaParseMode` and strict/legacy parsing entry points on
+  `NfNlaList`, `NftablesMessage`, and `NfMessage`. Strict mode requires raw
+  `NLA_F_NESTED` flags to match the canonical constructor form; legacy mode
+  remains the default because some kernel replies still set the flag.
 - Correct NFLOG conntrack-state decoding so reply states no longer map to
   request-side state values.
 - Type `NfPacketHdr` hardware protocols as `EthernetProtocol` and TCP flag
