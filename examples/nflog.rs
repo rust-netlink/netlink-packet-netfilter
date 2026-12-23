@@ -36,7 +36,7 @@ fn main() {
     let mut receive_buffer = vec![0; 4096];
 
     // First, we bind the socket
-    let socket = Socket::new(NETLINK_NETFILTER as isize).unwrap();
+    let socket = Socket::new(NETLINK_NETFILTER).unwrap();
     socket.bind_auto().unwrap();
 
     // Then we issue the PfBind command

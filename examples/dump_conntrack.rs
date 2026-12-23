@@ -12,7 +12,7 @@ use netlink_packet_netfilter::{
 use netlink_sys::{Socket, SocketAddr};
 
 fn main() {
-    let socket = Socket::new(NETLINK_NETFILTER as isize).unwrap();
+    let socket = Socket::new(NETLINK_NETFILTER).unwrap();
     let _port_number = socket.bind_auto().unwrap().port_number();
     socket.connect(&SocketAddr::new(0, 0)).unwrap();
 

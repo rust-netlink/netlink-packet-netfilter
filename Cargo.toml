@@ -59,7 +59,7 @@ osf = []
 queue = ["conntrack", "conntrack-expectation"]
 
 [dev-dependencies]
-netlink-sys = { version = "1.0.0-rc2" }
+netlink-sys = { version = "1.0.0-rc3" }
 
 [[example]]
 name = "dump_conntrack"
