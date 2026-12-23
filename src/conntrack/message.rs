@@ -25,7 +25,7 @@ pub enum NfConntrackMessage {
     /// Delete a connection tracking entry.
     Delete(NfNlaList<NfConntrackAttribute>),
     /// Query entries and zero their counters (`IPCTNL_MSG_CT_GET_CTRZERO`).
-    GetCtrZero(NfNlaList<NfConntrackAttribute>),
+    GetCounterZero(NfNlaList<NfConntrackAttribute>),
     /// Per-CPU connection tracking statistics
     /// (`IPCTNL_MSG_CT_GET_STATS_CPU`).
     GetStatsCpu(NfNlaList<NfConntrackStatsCpuAttribute>),
@@ -66,7 +66,7 @@ pub enum NfConntrackMessageType {
     /// Delete a connection tracking entry.
     Delete,
     /// Query entries and zero their counters (`IPCTNL_MSG_CT_GET_CTRZERO`).
-    GetCtrZero,
+    GetCounterZero,
     /// Query per-CPU connection tracking statistics
     /// (`IPCTNL_MSG_CT_GET_STATS_CPU`).
     GetStatsCpu,
@@ -89,7 +89,7 @@ impl From<u8> for NfConntrackMessageType {
             IPCTNL_MSG_CT_NEW => Self::New,
             IPCTNL_MSG_CT_GET => Self::Get,
             IPCTNL_MSG_CT_DELETE => Self::Delete,
-            IPCTNL_MSG_CT_GET_CTRZERO => Self::GetCtrZero,
+            IPCTNL_MSG_CT_GET_CTRZERO => Self::GetCounterZero,
             IPCTNL_MSG_CT_GET_STATS_CPU => Self::GetStatsCpu,
             IPCTNL_MSG_CT_GET_STATS => Self::GetStats,
             IPCTNL_MSG_CT_GET_DYING => Self::GetDying,
@@ -105,7 +105,7 @@ impl From<NfConntrackMessageType> for u8 {
             NfConntrackMessageType::New => IPCTNL_MSG_CT_NEW,
             NfConntrackMessageType::Get => IPCTNL_MSG_CT_GET,
             NfConntrackMessageType::Delete => IPCTNL_MSG_CT_DELETE,
-            NfConntrackMessageType::GetCtrZero => IPCTNL_MSG_CT_GET_CTRZERO,
+            NfConntrackMessageType::GetCounterZero => IPCTNL_MSG_CT_GET_CTRZERO,
             NfConntrackMessageType::GetStatsCpu => IPCTNL_MSG_CT_GET_STATS_CPU,
             NfConntrackMessageType::GetStats => IPCTNL_MSG_CT_GET_STATS,
             NfConntrackMessageType::GetDying => IPCTNL_MSG_CT_GET_DYING,
@@ -124,8 +124,8 @@ impl NfConntrackMessage {
             NfConntrackMessage::New(_) => NfConntrackMessageType::New,
             NfConntrackMessage::Get(_) => NfConntrackMessageType::Get,
             NfConntrackMessage::Delete(_) => NfConntrackMessageType::Delete,
-            NfConntrackMessage::GetCtrZero(_) => {
-                NfConntrackMessageType::GetCtrZero
+            NfConntrackMessage::GetCounterZero(_) => {
+                NfConntrackMessageType::GetCounterZero
             }
             NfConntrackMessage::GetStatsCpu(_) => {
                 NfConntrackMessageType::GetStatsCpu
@@ -152,7 +152,7 @@ impl Emitable for NfConntrackMessage {
             NfConntrackMessage::Delete(attributes) => {
                 attributes.emit_nested(out)?
             }
-            NfConntrackMessage::GetCtrZero(attributes) => {
+            NfConntrackMessage::GetCounterZero(attributes) => {
                 attributes.emit_nested(out)?
             }
             NfConntrackMessage::GetStatsCpu(attributes) => {
@@ -184,8 +184,8 @@ impl ParseableParametrized<[u8], u8> for NfConntrackMessage {
             NfConntrackMessageType::Delete => {
                 NfConntrackMessage::Delete(NfNlaList::parse(buf)?)
             }
-            NfConntrackMessageType::GetCtrZero => {
-                NfConntrackMessage::GetCtrZero(NfNlaList::parse(buf)?)
+            NfConntrackMessageType::GetCounterZero => {
+                NfConntrackMessage::GetCounterZero(NfNlaList::parse(buf)?)
             }
             NfConntrackMessageType::GetStatsCpu => {
                 NfConntrackMessage::GetStatsCpu(NfNlaList::parse(buf)?)

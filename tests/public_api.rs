@@ -205,7 +205,7 @@ fn public_values_are_constructible() {
     assert_u8_roundtrip(NfConntrackMessageType::New, 0);
     assert_u8_roundtrip(NfConntrackMessageType::Get, 1);
     assert_u8_roundtrip(NfConntrackMessageType::Delete, 2);
-    assert_u8_roundtrip(NfConntrackMessageType::GetCtrZero, 3);
+    assert_u8_roundtrip(NfConntrackMessageType::GetCounterZero, 3);
     assert_u8_roundtrip(NfConntrackMessageType::GetStatsCpu, 4);
     assert_u8_roundtrip(NfConntrackMessageType::GetStats, 5);
     assert_u8_roundtrip(NfConntrackMessageType::GetDying, 6);
@@ -577,7 +577,7 @@ fn public_values_are_constructible() {
     let _ = NfConntrackMessage::New(conntrack_attrs.clone().into());
     let _ = NfConntrackMessage::Get(conntrack_attrs.clone().into());
     let _ = NfConntrackMessage::Delete(conntrack_attrs.clone().into());
-    let _ = NfConntrackMessage::GetCtrZero(conntrack_attrs.into());
+    let _ = NfConntrackMessage::GetCounterZero(conntrack_attrs.into());
     let _ = NfConntrackMessage::GetStatsCpu(cpu_stats.into());
     let _ = NfConntrackMessage::GetStats(global_stats.into());
     let _ = NfConntrackMessage::GetDying;
@@ -2475,9 +2475,9 @@ fn message_variants_encode_expected_type() {
             NfConntrackMessageType::Delete,
         ),
         (
-            NfConntrackMessage::GetCtrZero(vec![].into()),
+            NfConntrackMessage::GetCounterZero(vec![].into()),
             0x0103,
-            NfConntrackMessageType::GetCtrZero,
+            NfConntrackMessageType::GetCounterZero,
         ),
         (
             NfConntrackMessage::GetStatsCpu(vec![].into()),
@@ -2720,7 +2720,7 @@ fn nlmon_captured_messages_round_trip() {
                 0x14, 0x00, 0x00, 0x00, 0x03, 0x01, 0x01, 0x03, 0x9c, 0x36,
                 0x25, 0x6b, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
             ],
-            NfConntrackMessage::GetCtrZero(vec![].into()),
+            NfConntrackMessage::GetCounterZero(vec![].into()),
         ),
         (
             &[

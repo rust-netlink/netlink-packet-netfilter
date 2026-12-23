@@ -32,6 +32,9 @@
 - Wrap nested `NfDataAttribute` values in `NfNla` for nftables `cmp`,
   `immediate`, `bitwise`, set-element key/data/key-end attributes, and
   verdict data so the inner `NFTA_DATA_*` raw type is preserved.
+- Rename `NfConntrackMessage::GetCtrZero` and
+  `NfConntrackMessageType::GetCtrZero` to `GetCounterZero`, matching the
+  accounting messages and the kernel's `counter` meaning.
 
 ### New features
 

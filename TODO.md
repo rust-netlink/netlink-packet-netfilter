@@ -4,8 +4,6 @@
 
 - Add typed modules for the named but opaque nfnetlink subsystems: `Queue`,
   `Osf`, and `IpSet`.
-- Decide whether to expand the abbreviated
-  `NfConntrackMessage::GetCtrZero` name before API stabilization.
 
 ## Wire fidelity
 
@@ -18,8 +16,3 @@
   using `nla_parse_nested_deprecated()` accept both forms.
 - Capture additional nlmon fixtures for nftables trace, object, flow table,
   reset, and destroy traffic, and for the remaining untyped subsystems.
-
-## Build and compatibility
-
-- Run the public API and semver review again once the remaining typed message
-  families are implemented.
